@@ -37,3 +37,32 @@ The standalone change does not modify Board96, moves2 or a physical
 database format. The new crate identity requires coordinated dependency
 alignment; two different Cargo sources/versions of the same crate name
 are not nominally identical.
+
+## Standalone qualification receipt
+
+[Initial ChessDB CI 47686876878](https://github.com/itshak/chessdb/actions/runs/47686876878)
+passed all nine qualification jobs on source 0d1af8a. The native integration
+job aligned both exact backend baselines to this single common crate and
+registry GigaChess 0.4.0; native CBVault queries, PlyByte native preview and
+paired plain annotation membership/attachment fixtures passed, including
+the independent nominal type identity check. All six platform jobs, the
+Rust 1.88 minimum-version test, rustdoc and external crate archive consumer
+passed. Receipts are in evidence/qualification/47686876878.
+The source-level extraction preserves semantics; the new Git/Cargo identity
+has not yet been adopted in downstream authoritative branches.
+
+After ChessDB is published, the coordinated migration may temporarily keep
+the former Rust import alias without introducing another crate identity:
+
+```toml
+chessdb-core-poc = { package = "chessdb", version = "=0.1.0" }
+gigachess = "=0.4.0"
+```
+
+Prefer the public name `chessdb` in new code. In the next coordinated
+backend change, switch all manifests and locks together, remove the old
+active shared source from PlyByte after migrating its research harnesses,
+and keep historical evidence. Retain existing public re-exports where
+appropriate; do not add another wrapper or dual dependency. Update the
+CI pinned downstream pair once those branches have been independently
+qualified. The standalone crate does not own storage implementations.

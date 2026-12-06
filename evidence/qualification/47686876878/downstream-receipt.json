@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "pins": {
+    "cbvault": "53cf6a942b778adf5f63550f8d44f273883e3869",
+    "plybyte": "07503cd44cb1e180d9be60b4be2f623a12f6568d",
+    "previous_common": "0d36b3067bfe9f429ba80cf29b4bb76607020c51",
+    "previous_gigachess": "b1859ee7d03b0cc9b3e422fac6e1b2c2aa929ff4",
+    "gigachess": "0.4.0"
+  },
+  "common_ids": {
+    "cbvault": "path+file:///home/runner/work/chessdb/chessdb#0.1.0",
+    "plybyte": "path+file:///home/runner/work/chessdb/chessdb#0.1.0",
+    "paired": "path+file:///home/runner/work/chessdb/chessdb#0.1.0"
+  },
+  "chessdb_revision": "0d1af8addb24f54dcd01805228eb285049f04a4a"
+}
