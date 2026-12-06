@@ -21,3 +21,21 @@ Cursor bindings SHALL be deterministic, bounded and source/snapshot/query bound.
 #### Scenario: Obsolete cursor
 - **WHEN** the reader receives a version 1 token
 - **THEN** the reader SHALL reject it as an unsupported version
+
+### Requirement: One native query vocabulary
+The common crate SHALL expose one typed expression model and no obsolete
+dialog query compatibility surface.
+
+#### Scenario: Rating pair
+- **WHEN** a query requests an exact mean or difference of two ratings
+- **THEN** both required fields SHALL be validated before record access
+- **AND** an unavailable rating SHALL remain unknown under negation
+
+#### Scenario: Incomplete ECO subcode
+- **WHEN** the base ECO code is known but the required subcode is not
+- **THEN** a partially overlapping interval SHALL evaluate to Unknown
+
+#### Scenario: Native identity and evidence
+- **WHEN** a backend uses the common source-local game and snapshot identity
+- **THEN** equivalent stored ID representations SHALL use the same nominal common type
+- **AND** page and single-record witness capabilities SHALL be checked separately

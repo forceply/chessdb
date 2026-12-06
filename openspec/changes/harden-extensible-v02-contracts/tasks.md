@@ -4,7 +4,10 @@
 - [x] Explicit capability preflight and static QuerySession.
 - [x] Versioned cursor extension binding; reject v1.
 - [x] Extensible annotation constructors and streaming Unicode fold.
-- [ ] Finish obsolete dialog API removal and canonical identity/evidence audit.
+- [x] Remove obsolete common dialog query models and duplicate validation type.
+- [x] Add portable metadata coverage needed by backend consolidation.
+- [x] Provide common serde identity contracts and distinct evidence capabilities.
+- [ ] Complete backend identity migration and verify native storage/export semantics.
 - [ ] Validate annotation traversal short-circuit policy and error context.
 - [ ] Migrate both backends and restore exact downstream CI gates.
 - [ ] Six-platform, MSRV, package, performance and independent review.

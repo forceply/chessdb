@@ -1,9 +1,10 @@
 //! Experimental extraction of CBVault v0.4.0's compiled position matcher.
 //! Original source: cbvault query/position.rs, contributor Tulio Vianna and
 //! maintainer integration (MIT), revision 09326bbcd8232ac766ff0d5530d38267db956930.
-//! Call Pattern::new only after validating the PositionQuery. Native replay
+//! Compile the canonical FragmentCondition. Native replay
 //! and branch traversal stay in the caller.
-use super::{Fragment, Man, MoveNumbering, PositionQuery};
+use super::{Fragment, Man};
+use crate::query::{FragmentCondition, Result};
 use gigachess::{Board, Color, Role};
 
 /// One board compiled for one orientation: bitboards per colour and role
@@ -160,25 +161,20 @@ impl Oriented {
     }
 }
 
-/// A [`PositionQuery`] ready to test positions.
+/// A compiled canonical fragment condition; temporal state belongs to ReplayPlan.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pattern {
     orientations: Vec<Oriented>,
-    first: u16,
-    length: u16,
-    last: u16,
-    numbering: MoveNumbering,
-    include_variations: bool,
 }
 
 impl Pattern {
-    pub fn new(query: &PositionQuery) -> Pattern {
-        debug_assert!(query.validate().is_ok());
+    pub fn new(query: &FragmentCondition) -> Result<Self> {
+        query.validate()?;
         let mut orientations: Vec<Oriented> = Vec::with_capacity(4);
         let mut add = |flip_files: bool, flip_ranks: bool| {
             let o = Oriented::compile(
                 Masks::of(&query.look_for, flip_files, flip_ranks),
-                Masks::of(&query.or, flip_files, flip_ranks),
+                Masks::of(&query.alternatives, flip_files, flip_ranks),
                 Masks::of(&query.exclude, flip_files, flip_ranks),
             );
             // A symmetric fragment reflects onto itself: test it once.
@@ -199,117 +195,12 @@ impl Pattern {
         if query.mirror_horizontal && query.mirror_vertical {
             add(true, true);
         }
-        Pattern {
-            orientations,
-            first: query.first,
-            length: query.length,
-            last: query.last,
-            numbering: query.numbering,
-            include_variations: query.include_variations,
-        }
-    }
-
-    #[inline]
-    pub fn include_variations(&self) -> bool {
-        self.include_variations
+        Ok(Self { orientations })
     }
 
     #[inline]
     pub fn holds(&self, board: &Board) -> bool {
         self.orientations.iter().any(|o| o.holds(board))
-    }
-}
-
-/// Follows a game's line(s) through a [`Pattern`].
-#[derive(Clone, Copy, Debug)]
-pub struct Tracker<'a> {
-    pattern: &'a Pattern,
-    run: u16,
-    /// `Some` once the answer for the whole record is known.
-    decided: Option<bool>,
-}
-
-impl<'a> Tracker<'a> {
-    pub fn new(pattern: &'a Pattern) -> Tracker<'a> {
-        Tracker {
-            pattern,
-            run: 0,
-            decided: None,
-        }
-    }
-
-    #[inline]
-    pub fn numbering(&self) -> MoveNumbering {
-        self.pattern.numbering
-    }
-
-    #[inline]
-    pub fn run(&self) -> u16 {
-        self.run
-    }
-
-    /// Restore branch-local persistence run when resuming a pending variation.
-    #[inline]
-    pub fn restore_branch(&mut self, run: u16) {
-        self.run = run;
-    }
-
-    /// Evaluates the initial board at its configured starting move number.
-    #[inline]
-    pub fn start(&mut self, board: &Board, start_move: u16) {
-        self.position(board, start_move);
-    }
-
-    /// Evaluates a position at `move_number` against the bounded window
-    /// `first..=last`.
-    #[inline]
-    pub fn position(&mut self, board: &Board, move_number: u16) {
-        if self.decided.is_some() {
-            return;
-        }
-        if move_number < self.pattern.first {
-            self.run = 0;
-            return;
-        }
-        if move_number > self.pattern.last {
-            if !self.pattern.include_variations {
-                self.decided = Some(false);
-            }
-            self.run = 0;
-            return;
-        }
-        if self.pattern.holds(board) {
-            self.run = persistence(self.run, true);
-            if self.run >= self.pattern.length {
-                self.decided = Some(true);
-            }
-        } else {
-            self.run = 0;
-        }
-    }
-
-    /// The move to come is `next_move`: past `last` on a mainline-only search,
-    /// no further counted position can follow.
-    #[inline]
-    pub fn passed(&mut self, next_move: u16) {
-        if !self.pattern.include_variations
-            && self.decided.is_none()
-            && next_move > self.pattern.last
-        {
-            self.decided = Some(false);
-        }
-    }
-
-    /// Whether the answer is known before the walk ends.
-    #[inline]
-    pub fn decided(&self) -> bool {
-        self.decided.is_some()
-    }
-
-    /// Whether the fragment matched.
-    #[inline]
-    pub fn matched(&self) -> bool {
-        self.decided == Some(true)
     }
 }
 

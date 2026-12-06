@@ -1,10 +1,10 @@
 //! Experimental typed native query contracts. No database layout or replay
-//! engine here. Legacy dialog adapters remain separate migration surfaces.
+//! engine here. Query construction and execution share one typed model.
 use crate::matcher;
 pub use crate::material::{Count, MaterialCondition, PawnFlags, SideMaterial};
-pub use crate::metadata::{DateRange, PartialDate, TimeControl};
+pub use crate::metadata::{DateRange, EcoCode, EcoRange, PartialDate, Range, TimeControl};
 use crate::text::{Needle, TextMatch, fold_into};
-use crate::{Fragment, GameId, MoveNumbering, OccurrenceRef, PositionQuery, ValidationError};
+use crate::{Fragment, GameId, MoveNumbering, OccurrenceRef};
 pub use crate::{annotation, events};
 use gigachess::{Board, Color, Role};
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,14 +25,6 @@ pub enum QueryError {
     SnapshotConflict,
     ResourceLimit,
     Backend(&'static str),
-}
-impl From<ValidationError> for QueryError {
-    fn from(e: ValidationError) -> Self {
-        match e {
-            ValidationError::Invalid(s) => Self::Invalid(s),
-            ValidationError::Unsupported(s) => Self::Unsupported(s),
-        }
-    }
 }
 impl std::fmt::Display for QueryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -178,6 +170,14 @@ pub enum TextField {
     Round,
     Annotator,
     Source,
+    WhiteLastName,
+    WhiteFirstName,
+    BlackLastName,
+    BlackFirstName,
+    AnalysisTitle,
+    AnalysisAuthor,
+    GuidingTextTitle,
+    GuidingTextBody,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -186,6 +186,9 @@ pub enum NumberField {
     WhiteElo,
     BlackElo,
     MainlinePlies,
+    /// Source-reported mainline full-move count, possibly saturated by
+    /// the source format. Never substitute this for exact replay plies.
+    ReportedMainlineMoves,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -195,6 +198,7 @@ pub enum Field {
     Date,
     Score,
     TimeControl,
+    EcoCode,
 }
 /// A decoded outcome, with forfeits mapped to their actual result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -205,6 +209,15 @@ pub enum Score {
     Draw,
     BothLost,
     Unfinished,
+}
+/// A relation of the two known ratings. Mean comparisons are exact,
+/// including half points, without rounding or integer division.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RatingRelation {
+    Mean,
+    WhiteMinusBlack,
+    AbsoluteDifference,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -220,21 +233,36 @@ pub enum MetadataAtom {
         max: Option<u32>,
     },
     Date(DateRange),
+    RatingPair {
+        relation: RatingRelation,
+        range: Range,
+    },
+    EcoRange(EcoRange),
     Score(Score),
     TimeControl(TimeControl),
     Missing(Field),
     Present(Field),
 }
 impl MetadataAtom {
-    pub fn field(&self) -> Field {
+    /// All required source facts, without allocation. Pair predicates
+    /// require both ratings even if a Boolean branch cannot be reached.
+    pub fn fields(&self) -> impl Iterator<Item = Field> {
+        let single = |f| [Some(f), None];
         match self {
-            Self::Text { field, .. } => Field::Text(*field),
-            Self::Number { field, .. } => Field::Number(*field),
-            Self::Date(_) => Field::Date,
-            Self::Score(_) => Field::Score,
-            Self::TimeControl(_) => Field::TimeControl,
-            Self::Missing(f) | Self::Present(f) => *f,
+            Self::Text { field, .. } => single(Field::Text(*field)),
+            Self::Number { field, .. } => single(Field::Number(*field)),
+            Self::Date(_) => single(Field::Date),
+            Self::RatingPair { .. } => [
+                Some(Field::Number(NumberField::WhiteElo)),
+                Some(Field::Number(NumberField::BlackElo)),
+            ],
+            Self::EcoRange(_) => single(Field::EcoCode),
+            Self::Score(_) => single(Field::Score),
+            Self::TimeControl(_) => single(Field::TimeControl),
+            Self::Missing(f) | Self::Present(f) => single(*f),
         }
+        .into_iter()
+        .flatten()
     }
     fn validate(&self) -> Result<()> {
         match self {
@@ -247,6 +275,21 @@ impl MetadataAtom {
                 if min.is_none() && max.is_none() || min.zip(*max).is_some_and(|(a, b)| a > b) =>
             {
                 Err(QueryError::Invalid("invalid numeric bounds"))
+            }
+            Self::RatingPair { relation, range }
+                if (range.from.is_none() && range.to.is_none())
+                    || range.from.zip(range.to).is_some_and(|(a, b)| a > b)
+                    || (*relation != RatingRelation::WhiteMinusBlack
+                        && [range.from, range.to].into_iter().flatten().any(|v| v < 0)) =>
+            {
+                Err(QueryError::Invalid("rating relation bounds"))
+            }
+            Self::EcoRange(r)
+                if !eco_valid(r.from)
+                    || !eco_valid(r.to)
+                    || eco_interval(r.from).0 > eco_interval(r.to).1 =>
+            {
+                Err(QueryError::Invalid("ECO range"))
             }
             Self::Date(r) if r.from.is_none() && r.to.is_none() => {
                 Err(QueryError::Invalid("empty date range"))
@@ -313,6 +356,55 @@ fn date_matches(value: PartialDate, range: DateRange) -> Result<Truth> {
         Truth::Unknown
     })
 }
+fn eco_valid(code: EcoCode) -> bool {
+    code.code <= 499 && code.sub.is_none_or(|s| s <= 127)
+}
+fn eco_interval(code: EcoCode) -> (u32, u32) {
+    let base = u32::from(code.code) * 128;
+    (
+        base + u32::from(code.sub.unwrap_or(0)),
+        base + u32::from(code.sub.unwrap_or(127)),
+    )
+}
+fn eco_matches(code: EcoCode, range: EcoRange) -> Result<Truth> {
+    if !eco_valid(code) {
+        return Err(QueryError::Undecodable("ECO"));
+    }
+    let (lo, hi) = eco_interval(code);
+    let from = eco_interval(range.from).0;
+    let to = eco_interval(range.to).1;
+    Ok(if lo >= from && hi <= to {
+        Truth::Yes
+    } else if hi < from || lo > to {
+        Truth::No
+    } else {
+        Truth::Unknown
+    })
+}
+fn rating_pair(view: &impl MetadataView, relation: RatingRelation, range: Range) -> Result<Truth> {
+    fn read(r: Fact<u32>) -> Result<Option<i64>> {
+        match r {
+            Fact::Value(v) if v > 0 => Ok(Some(i64::from(v))),
+            Fact::Missing | Fact::Value(_) => Ok(None),
+            Fact::Undecodable => Err(QueryError::Undecodable("rating")),
+            Fact::Unsupported => Err(QueryError::Unsupported("rating")),
+        }
+    }
+    let w = read(view.number(NumberField::WhiteElo))?;
+    let b = read(view.number(NumberField::BlackElo))?;
+    let (Some(w), Some(b)) = (w, b) else {
+        return Ok(Truth::Unknown);
+    };
+    let (value, scale) = match relation {
+        RatingRelation::Mean => (w + b, 2),
+        RatingRelation::WhiteMinusBlack => (w - b, 1),
+        RatingRelation::AbsoluteDifference => ((w - b).abs(), 1),
+    };
+    Ok(Truth::known(
+        range.from.is_none_or(|n| value >= i64::from(n) * scale)
+            && range.to.is_none_or(|n| value <= i64::from(n) * scale),
+    ))
+}
 pub trait MetadataView {
     /// Lazy non-header fact; invoked only during complete expression evaluation.
     fn annotation(
@@ -324,6 +416,9 @@ pub trait MetadataView {
     }
     fn text(&self, field: TextField) -> Fact<&str>;
     fn number(&self, field: NumberField) -> Fact<u32>;
+    fn eco_code(&self) -> Fact<EcoCode> {
+        Fact::Unsupported
+    }
     fn date(&self) -> Fact<PartialDate> {
         Fact::Unsupported
     }
@@ -338,6 +433,7 @@ pub trait MetadataView {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum RecordKind {
     Game,
     Analysis,
@@ -347,6 +443,7 @@ pub enum RecordKind {
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Eligibility {
     #[default]
     Games,
@@ -383,15 +480,23 @@ impl FragmentCondition {
             ..Self::default()
         }
     }
-    fn legacy(&self) -> PositionQuery {
-        PositionQuery {
-            look_for: self.look_for.clone(),
-            or: self.alternatives.clone(),
-            exclude: self.exclude.clone(),
-            mirror_horizontal: self.mirror_horizontal,
-            mirror_vertical: self.mirror_vertical,
-            ..PositionQuery::default()
+    pub fn validate(&self) -> Result<()> {
+        let boards = [&self.look_for, &self.alternatives, &self.exclude];
+        if boards.iter().all(|b| b.is_empty()) {
+            return Err(QueryError::Invalid("empty fragment"));
         }
+        if boards.iter().any(|b| b.men.iter().any(|&(sq, _)| sq > 63)) {
+            return Err(QueryError::Invalid("fragment square outside board"));
+        }
+        let mut seen = 0u64;
+        for &(sq, _) in &self.look_for.men {
+            let bit = 1u64 << sq;
+            if seen & bit != 0 {
+                return Err(QueryError::Invalid("multiple required men on one square"));
+            }
+            seen |= bit;
+        }
+        Ok(())
     }
 }
 /// Only existing, qualified pure role-count/exact-pawn primitives here.
@@ -524,7 +629,7 @@ pub enum BoardAtom {
 impl BoardAtom {
     fn validate(&self) -> Result<()> {
         match self {
-            Self::Fragment(f) => f.legacy().validate().map_err(Into::into),
+            Self::Fragment(f) => f.validate(),
             Self::Material(m) => m.validate(),
             Self::RoleCount { min, max, .. } if min > max || *max > 64 => {
                 Err(QueryError::Invalid("role count bounds"))
@@ -554,7 +659,7 @@ impl CompiledBoard {
                     checkers = true;
                     BoardOp::Exact(p.clone())
                 }
-                BoardAtom::Fragment(f) => BoardOp::Fragment(matcher::Pattern::new(&f.legacy())),
+                BoardAtom::Fragment(f) => BoardOp::Fragment(matcher::Pattern::new(f)?),
                 BoardAtom::Material(m) => {
                     material_bounds = true;
                     let slot = material_slots;
@@ -1002,7 +1107,7 @@ impl Query {
     pub fn references(&self, field: Field) -> bool {
         fn has(e: &Expr<RecordAtom>, field: Field) -> bool {
             match e {
-                Expr::Atom(RecordAtom::Metadata(m)) => m.field() == field,
+                Expr::Atom(RecordAtom::Metadata(m)) => m.fields().any(|f| f == field),
                 Expr::All(v) | Expr::Any(v) => v.iter().any(|e| has(e, field)),
                 Expr::Not(e) => has(e, field),
                 _ => false,
@@ -1098,7 +1203,7 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
             return Err(QueryError::Unsupported("record predicate"));
         }
         match atom {
-            RecordAtom::Metadata(m) if !caps.field(m.field()) => {
+            RecordAtom::Metadata(m) if !m.fields().all(|f| caps.field(f)) => {
                 Err(QueryError::Unsupported("metadata field"))
             }
             RecordAtom::Annotation(p) if !caps.annotation(p) => {
@@ -1125,7 +1230,17 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
 pub trait QuerySession {
     type Error: std::error::Error;
     fn snapshot(&self) -> Snapshot;
+    /// Capabilities of ID pagination. A Page does not contain witnesses.
     fn capabilities(&self) -> impl Capabilities + '_;
+    /// Capabilities of single-record evidence collection. Distinct from
+    /// pagination because the result carries the requested witnesses.
+    fn witness_capabilities(&self) -> impl Capabilities + '_;
+    fn record_witnesses(
+        &self,
+        id: GameId,
+        query: &Query,
+        cancel: Cancellation<'_>,
+    ) -> std::result::Result<Option<Vec<Witness>>, Self::Error>;
     fn page(
         &self,
         query: &Query,
@@ -1139,6 +1254,8 @@ enum MetadataOp {
     Text(TextField, Needle),
     Number(NumberField, Option<u32>, Option<u32>),
     Date(DateRange),
+    RatingPair(RatingRelation, Range),
+    EcoRange(EcoRange),
     Score(Score),
     TimeControl(TimeControl),
     Presence(Field, bool),
@@ -1183,7 +1300,7 @@ impl CompiledMetadata {
 
 impl MetadataOp {
     fn compile(m: &MetadataAtom, caps: &impl Capabilities) -> Result<Self> {
-        if !caps.field(m.field()) {
+        if !m.fields().all(|f| caps.field(f)) {
             return Err(QueryError::Unsupported("metadata field"));
         }
         Ok(match m {
@@ -1192,6 +1309,8 @@ impl MetadataOp {
             }
             MetadataAtom::Number { field, min, max } => Self::Number(*field, *min, *max),
             MetadataAtom::Date(r) => Self::Date(*r),
+            MetadataAtom::RatingPair { relation, range } => Self::RatingPair(*relation, *range),
+            MetadataAtom::EcoRange(r) => Self::EcoRange(*r),
             MetadataAtom::Score(s) => Self::Score(*s),
             MetadataAtom::TimeControl(t) => Self::TimeControl(*t),
             MetadataAtom::Missing(f) => Self::Presence(*f, false),
@@ -1214,6 +1333,13 @@ impl MetadataOp {
                 Fact::Undecodable => Err(QueryError::Undecodable("date")),
                 Fact::Unsupported => Err(QueryError::Unsupported("date")),
             },
+            Self::RatingPair(relation, range) => rating_pair(view, *relation, *range),
+            Self::EcoRange(r) => match view.eco_code() {
+                Fact::Value(code) => eco_matches(code, *r),
+                Fact::Missing => Ok(Truth::Unknown),
+                Fact::Undecodable => Err(QueryError::Undecodable("ECO")),
+                Fact::Unsupported => Err(QueryError::Unsupported("ECO")),
+            },
             Self::Score(s) => fact(view.score(), |v| v == *s),
             Self::TimeControl(t) => fact(view.time_control_flags(), |v| match t {
                 TimeControl::Classical => v & 0xe0 == 0,
@@ -1221,6 +1347,10 @@ impl MetadataOp {
                 TimeControl::Blitz => v & 0x20 != 0,
                 TimeControl::Correspondence => v & 0x80 != 0,
             }),
+            Self::Presence(Field::EcoCode, p) => match view.eco_code() {
+                Fact::Value(c) if !eco_valid(c) => Err(QueryError::Undecodable("ECO")),
+                f => presence(f, *p),
+            },
             Self::Presence(Field::Date, p) => presence(view.date(), *p),
             Self::Presence(Field::Score, p) => presence(view.score(), *p),
             Self::Presence(Field::TimeControl, p) => presence(view.time_control_flags(), *p),
@@ -1887,7 +2017,8 @@ impl ReplayState<'_> {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Snapshot {
     pub source: [u8; 16],
     pub generation: u64,
@@ -1954,6 +2085,7 @@ pub struct Page {
 /// Observed execution facts, not storage-independent cost estimates.
 /// Counts refer to eligible header records, not physical slots or I/O.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ExecutionDiagnostics {
     pub header_only: bool,
     pub resumed_id_scan: bool,
@@ -1966,6 +2098,12 @@ pub struct ExecutionDiagnostics {
     pub summary_sample_possible: u64,
     pub replayed_records: u64,
     pub matches: u64,
+    /// Distinct records whose annotation payloads were inspected.
+    /// None means the operation did not measure this counter.
+    pub annotation_payload_records: Option<u64>,
+    /// Distinct records whose move topology was traversed for annotation
+    /// attachment resolution. This is not necessarily a board replay.
+    pub annotation_topology_records: Option<u64>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MeasuredPage {
@@ -2767,6 +2905,106 @@ mod tests {
         assert_eq!(next.continuations, p.continuations);
     }
 
+    #[test]
+    fn portable_rating_and_eco_ranges() {
+        struct Header(Fact<u32>, Fact<u32>, Fact<EcoCode>);
+        impl MetadataView for Header {
+            fn text(&self, _: TextField) -> Fact<&str> {
+                Fact::Missing
+            }
+            fn number(&self, f: NumberField) -> Fact<u32> {
+                match f {
+                    NumberField::WhiteElo => self.0,
+                    NumberField::BlackElo => self.1,
+                    _ => Fact::Missing,
+                }
+            }
+            fn eco_code(&self) -> Fact<EcoCode> {
+                self.2
+            }
+        }
+        let code = |code, sub| EcoCode { code, sub };
+        let mean = MetadataAtom::RatingPair {
+            relation: RatingRelation::Mean,
+            range: Range::at_least(2400),
+        };
+        let gap = MetadataAtom::RatingPair {
+            relation: RatingRelation::WhiteMinusBlack,
+            range: Range::new(-2, -2),
+        };
+        let abs = MetadataAtom::RatingPair {
+            relation: RatingRelation::AbsoluteDifference,
+            range: Range::new(2, 2),
+        };
+        let eco = MetadataAtom::EcoRange(EcoRange {
+            from: code(120, Some(3)),
+            to: code(120, Some(7)),
+        });
+        let eval = |atom: MetadataAtom, h: &Header, negate: bool| {
+            let e = Expr::atom(RecordAtom::Metadata(atom));
+            let q = Query::new(if negate { e.negate() } else { e });
+            CompiledMetadata::new(&q, &Caps)
+                .unwrap()
+                .evaluate(h, &mut String::new())
+        };
+        let h = Header(
+            Fact::Value(2399),
+            Fact::Value(2400),
+            Fact::Value(code(120, None)),
+        );
+        assert_eq!(eval(mean.clone(), &h, false), Ok(Truth::No));
+        assert_eq!(eval(eco.clone(), &h, false), Ok(Truth::Unknown));
+        assert_eq!(eval(eco.clone(), &h, true), Ok(Truth::Unknown));
+        let h = Header(
+            Fact::Value(2399),
+            Fact::Value(2401),
+            Fact::Value(code(120, Some(3))),
+        );
+        for a in [mean.clone(), gap, abs, eco.clone()] {
+            assert_eq!(eval(a, &h, false), Ok(Truth::Yes));
+        }
+        let h = Header(
+            Fact::Missing,
+            Fact::Value(4800),
+            Fact::Value(code(120, Some(128))),
+        );
+        assert_eq!(eval(mean.clone(), &h, true), Ok(Truth::Unknown));
+        assert!(matches!(
+            eval(eco, &h, false),
+            Err(QueryError::Undecodable(_))
+        ));
+        let h = Header(Fact::Missing, Fact::Undecodable, Fact::Missing);
+        assert!(matches!(
+            eval(mean.clone(), &h, true),
+            Err(QueryError::Undecodable(_))
+        ));
+        let q = Query::new(Expr::atom(RecordAtom::Metadata(mean)));
+        assert!(q.references(Field::Number(NumberField::WhiteElo)));
+        assert!(q.references(Field::Number(NumberField::BlackElo)));
+        assert!(!q.references(Field::EcoCode));
+        struct OneRating;
+        impl Capabilities for OneRating {
+            fn field(&self, f: Field) -> bool {
+                f != Field::Number(NumberField::BlackElo)
+            }
+            fn eligibility(&self, _: Eligibility) -> bool {
+                true
+            }
+            fn sort(&self, _: Sort) -> bool {
+                true
+            }
+            fn record_atom(&self, _: &RecordAtom) -> bool {
+                true
+            }
+            fn projection(&self, _: Projection) -> bool {
+                true
+            }
+        }
+        assert!(matches!(
+            ReplayPlan::new(&q, &OneRating),
+            Err(QueryError::Unsupported(_))
+        ));
+    }
     #[test]
     fn typed_dates_and_scores() {
         let d = |y, m, day| PartialDate {

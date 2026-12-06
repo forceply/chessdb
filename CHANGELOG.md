@@ -8,7 +8,15 @@
 - Fail-closed record, board, scope and projection capability checks; ReplayPlan takes two arguments.
 - Extensible annotation and event types use constructors/defaults.
 - New CDBCUR02 canonical cursor extension binding; version 1 tokens are rejected.
-- Minimal static QuerySession contract.
+- Static QuerySession with separate ID-page and record-evidence capabilities.
+- Remove legacy PositionQuery, MetadataQuery, Tracker, ReadSearch and
+  dialog-oriented metadata helpers in favor of the canonical model.
+- Typed rating-pair relations, ordered ECO ranges with partial-subcode
+  truth, explicit player name components, analysis/guiding-text fields
+  and source-reported move counts. All required facts are preflighted.
+- Canonical GameId, Snapshot, RecordKind and Eligibility optionally
+  implement serde for actual native records; no duplicate identity types.
+- Extensible diagnostics distinguish annotation topology and payload work.
 - Remove the old backend error without context.
 - Public library dependencies use compatible version ranges; locked qualification stays exact.
 

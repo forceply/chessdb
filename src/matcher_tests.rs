@@ -1,8 +1,9 @@
-use crate::matcher::{Pattern, Tracker};
-use crate::{Fragment, Man, PositionQuery};
+use crate::matcher::Pattern;
+use crate::query::{FragmentCondition, Persistence, VariationScope, Window};
+use crate::{Fragment, Man, MoveNumbering};
 use gigachess::{Board, Color, Role, Square};
 
-fn expected(q: &PositionQuery, b: &Board) -> bool {
+fn expected(q: &FragmentCondition, b: &Board) -> bool {
     for h in [false, true] {
         for v in [false, true] {
             if h && !q.mirror_horizontal || v && !q.mirror_vertical {
@@ -32,7 +33,7 @@ fn expected(q: &PositionQuery, b: &Board) -> bool {
                     })
             };
             if q.look_for.men.iter().copied().all(one)
-                && (q.or.is_empty() || q.or.men.iter().copied().any(one))
+                && (q.alternatives.is_empty() || q.alternatives.men.iter().copied().any(one))
                 && !q.exclude.men.iter().copied().any(one)
             {
                 return true;
@@ -77,9 +78,9 @@ fn independent_square_oracle() {
         )
     };
     for i in 0..4096 {
-        let q = PositionQuery {
+        let q = FragmentCondition {
             look_for: Fragment { men: vec![man()] },
-            or: Fragment {
+            alternatives: Fragment {
                 men: vec![man(), man()],
             },
             exclude: Fragment { men: vec![man()] },
@@ -88,7 +89,7 @@ fn independent_square_oracle() {
             ..Default::default()
         };
         q.validate().unwrap();
-        let p = Pattern::new(&q);
+        let p = Pattern::new(&q).unwrap();
         for b in &boards {
             assert_eq!(p.holds(b), expected(&q, b), "{q:?}");
         }
@@ -127,43 +128,27 @@ fn deliberate_mirror_or_exclude_controls() {
             false,
         ),
     ] {
-        let q = PositionQuery {
+        let q = FragmentCondition {
             look_for: Fragment { men: vec![look] },
-            or: Fragment { men: vec![or] },
+            alternatives: Fragment { men: vec![or] },
             exclude: Fragment { men: vec![exclude] },
             mirror_horizontal: mirror,
             ..Default::default()
         };
         assert_eq!(expected(&q, &b), want);
-        assert_eq!(Pattern::new(&q).holds(&b), want);
+        assert_eq!(Pattern::new(&q).unwrap().holds(&b), want);
     }
 }
 #[test]
 fn branch_local_and_inclusive() {
-    let b = Board::startpos();
-    let q = PositionQuery {
-        look_for: Fragment {
-            men: vec![(12, Man::Piece(Color::White, Role::Pawn))],
-        },
-        first: 10,
-        last: 10,
-        length: 2,
-        include_variations: true,
-        ..Default::default()
-    };
-    let p = Pattern::new(&q);
-    let mut t = Tracker::new(&p);
-    t.start(&b, 9);
-    assert_eq!(t.run(), 0);
-    t.position(&b, 10);
-    assert_eq!(t.run(), 1);
-    let parent = t.run();
-    t.position(&b, 11);
-    assert!(!t.matched());
-    assert_eq!(t.run(), 0);
-    t.restore_branch(parent);
-    t.position(&b, 10);
-    assert!(t.matched());
+    let w = Window::new(10, 10, 2, MoveNumbering::Fen, VariationScope::AllVariations).unwrap();
+    let mut t = Persistence::default();
+    assert_eq!(t.observe(w, 0, 9, true), None);
+    assert_eq!(t.observe(w, 1, 10, true), None);
+    let parent = t;
+    assert_eq!(t.observe(w, 2, 11, true), None);
+    t = parent;
+    assert_eq!(t.observe(w, 2, 10, true), Some(1));
 }
 #[test]
 fn id_width_checked() {

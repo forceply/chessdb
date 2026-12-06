@@ -51,18 +51,11 @@ passed. Receipts are in evidence/qualification/47686876878.
 The source-level extraction preserves semantics; the new Git/Cargo identity
 has not yet been adopted in downstream authoritative branches.
 
-After ChessDB is published, the coordinated migration may temporarily keep
-the former Rust import alias without introducing another crate identity:
+## Pre-1.0 migration policy
 
-```toml
-chessdb-core-poc = { package = "chessdb", version = "=0.1.0" }
-gigachess = "=0.4.0"
-```
-
-Prefer the public name `chessdb` in new code. In the next coordinated
-backend change, switch all manifests and locks together, remove the old
-active shared source from PlyByte after migrating its research harnesses,
-and keep historical evidence. Retain existing public re-exports where
-appropriate; do not add another wrapper or dual dependency. Update the
-CI pinned downstream pair once those branches have been independently
-qualified. The standalone crate does not own storage implementations.
+The 0.1 release and historical evidence remain immutable. Version 0.2 is
+a clean breaking consolidation. No prototype aliases, legacy cursor
+decoder, duplicate query language or compatibility wrappers are retained
+in the new API. See [migration-v02.md](migration-v02.md). Downstream
+qualification must use the exact new consumer revisions, not the historical
+0.1 harness. Do not infer final integration from standalone CI.

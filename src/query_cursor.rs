@@ -79,6 +79,14 @@ impl Encoder {
             TextField::Round => 5,
             TextField::Annotator => 6,
             TextField::Source => 7,
+            TextField::WhiteLastName => 8,
+            TextField::WhiteFirstName => 9,
+            TextField::BlackLastName => 10,
+            TextField::BlackFirstName => 11,
+            TextField::AnalysisTitle => 12,
+            TextField::AnalysisAuthor => 13,
+            TextField::GuidingTextTitle => 14,
+            TextField::GuidingTextBody => 15,
         })
     }
     fn number_field(&mut self, f: NumberField) -> Result<()> {
@@ -87,6 +95,7 @@ impl Encoder {
             NumberField::WhiteElo => 1,
             NumberField::BlackElo => 2,
             NumberField::MainlinePlies => 3,
+            NumberField::ReportedMainlineMoves => 4,
         })
     }
     fn field(&mut self, f: Field) -> Result<()> {
@@ -102,6 +111,7 @@ impl Encoder {
             Field::Date => self.byte(2),
             Field::Score => self.byte(3),
             Field::TimeControl => self.byte(4),
+            Field::EcoCode => self.byte(5),
         }
     }
     fn date(&mut self, d: PartialDate) -> Result<()> {
@@ -160,6 +170,24 @@ impl Encoder {
             MetadataAtom::Present(f) => {
                 self.byte(6)?;
                 self.field(*f)
+            }
+            MetadataAtom::RatingPair { relation, range } => {
+                self.byte(7)?;
+                self.byte(match relation {
+                    RatingRelation::Mean => 0,
+                    RatingRelation::WhiteMinusBlack => 1,
+                    RatingRelation::AbsoluteDifference => 2,
+                })?;
+                self.option(range.from, |e, v| e.put(&v.to_le_bytes()))?;
+                self.option(range.to, |e, v| e.put(&v.to_le_bytes()))
+            }
+            MetadataAtom::EcoRange(r) => {
+                self.byte(8)?;
+                for c in [r.from, r.to] {
+                    self.u16(c.code)?;
+                    self.option(c.sub, Self::byte)?;
+                }
+                Ok(())
             }
         }
     }
@@ -550,6 +578,64 @@ impl Cursor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rating_and_eco_cursor_bindings_are_distinct() {
+        let snapshot = Snapshot {
+            source: [8; 16],
+            generation: 1,
+        };
+        let query = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::RatingPair {
+            relation: RatingRelation::WhiteMinusBlack,
+            range: Range::new(-100, 100),
+        })));
+        let cursor = Cursor {
+            snapshot,
+            query: query.clone(),
+            opening: None,
+            after: SortKey {
+                missing: false,
+                value: 0,
+                tie: 0,
+                id: GameId(1),
+            },
+        };
+        let wire = cursor.encode().unwrap();
+        assert_eq!(
+            Cursor::decode(&wire, snapshot, &query, None).unwrap(),
+            cursor
+        );
+        let mean = Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::RatingPair {
+            relation: RatingRelation::AbsoluteDifference,
+            range: Range::new(0, 100),
+        })));
+        assert_eq!(
+            Cursor::decode(&wire, snapshot, &mean, None),
+            Err(QueryError::CursorQueryMismatch)
+        );
+        let eco = |sub| {
+            Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::EcoRange(
+                EcoRange {
+                    from: EcoCode {
+                        code: 120,
+                        sub: Some(0),
+                    },
+                    to: EcoCode { code: 120, sub },
+                },
+            ))))
+        };
+        let q = eco(Some(15));
+        let c = Cursor {
+            query: q.clone(),
+            ..cursor
+        };
+        let wire = c.encode().unwrap();
+        assert_eq!(Cursor::decode(&wire, snapshot, &q, None).unwrap(), c);
+        assert_eq!(
+            Cursor::decode(&wire, snapshot, &eco(None), None),
+            Err(QueryError::CursorQueryMismatch)
+        );
+    }
+
     #[test]
     fn portable_cursor_exact_binding_and_bounded_errors() {
         let snapshot = Snapshot {
