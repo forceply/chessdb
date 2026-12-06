@@ -22,3 +22,7 @@ database format, chess rules engine or application adapter here.
   accepted, version-matching release tag after all qualification gates.
   Never publish from ordinary pushes or pull requests. Keep secrets out of
   source, logs and artifacts.
+
+For every search extension, follow docs/search-extension-policy.md; preserve
+existing source compatibility and logical/cursor semantics. New pages are
+additive and capability-gated, not a new competing query API.
