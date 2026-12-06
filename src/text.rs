@@ -189,6 +189,39 @@ mod tests {
     }
 
     #[test]
+    fn streamed_folding_matches_independent_buffered_reference() {
+        // A reference used only in tests, not a second production API.
+        fn reference(text: &str) -> String {
+            let mut intermediate = String::new();
+            let mut latin = false;
+            for c in text.nfd() {
+                if is_combining_mark(c) {
+                    if !latin {
+                        intermediate.push(c);
+                    }
+                    continue;
+                }
+                latin = c.is_ascii_alphabetic() || base_letter(c).is_some();
+                match base_letter(c) {
+                    Some(base) => intermediate.push_str(base),
+                    None if c == 'ς' => intermediate.push('σ'),
+                    None => intermediate.extend(c.to_lowercase()),
+                }
+            }
+            intermediate.nfc().collect()
+        }
+        for start in (0..=0x10ffff).step_by(256) {
+            let text: String = (start..(start + 256).min(0x110000))
+                .filter_map(char::from_u32)
+                .collect();
+            assert_eq!(folded(&text), reference(&text), "Unicode block {start:x}");
+        }
+        let mut out = String::from("prefix:");
+        fold_into("González Й Ὀδυσσεύς", &mut out);
+        assert_eq!(out, format!("prefix:{}", reference("González Й Ὀδυσσεύς")));
+    }
+
+    #[test]
     fn a_blank_text_is_no_criterion() {
         assert!(Needle::new("   ", TextMatch::Prefix).is_none());
     }

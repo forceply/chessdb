@@ -1,6 +1,6 @@
 # Releasing ChessDB
 
-Publication is automatic only for an explicitly accepted version tag.
+Publication additionally requires the owner-enabled CHESSDB_PUBLICATION_ENABLED repository variable, successful exact downstream qualification and the crates-io environment gate. Configure required reviewers or an equivalent explicit manual authorization control before enabling the release. An accepted matching version tag alone is no longer sufficient.
 Ordinary pushes, pull requests and manual qualification runs never publish.
 
 1. Keep the manifest version, lock, changelog, compatibility matrix and
@@ -20,8 +20,8 @@ Ordinary pushes, pull requests and manual qualification runs never publish.
    A rerun may skip an existing upload only if the published checksum is
    identical and not yanked. If any gate fails, investigate; do not
    blindly retry or create a different tag for the same version.
-5. Coordinate exact downstream dependency changes to `chessdb = "=0.1.0"`
-   and `gigachess = "=0.4.0"`. Do not advance CBVault/PlyByte publication
+5. Coordinate downstream dependency changes to the newly qualified common
+   minor version using compatible library constraints and exact tested locks. Do not advance CBVault/PlyByte publication
    merely because ChessDB is published.
 
 Use protected release tags and restrict tag creation to authorized

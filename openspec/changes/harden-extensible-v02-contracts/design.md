@@ -15,3 +15,8 @@ Remove legacy dialog model, unify identities after semantic audit, finish
 evidence construction, visitor short circuit with structural validation,
 typed backend errors and native consumer migration. All require exact
 cross-backend tests and independent re-review.
+
+## Superseded policy
+The earlier unarchived establish-additive-search-api proposal is withdrawn
+by explicit owner decision. Its historical source remains in Git at
+92cba1388f4c5f1b94a3c05b7eab4b7b56cccbbf; it is not an active requirement.
