@@ -81,22 +81,34 @@ pub fn fold_into(text: &str, out: &mut String) {
     // Drop combining marks following a Latin base; preserve non-Latin marks.
     // Recompose the result so a bare Cyrillic or Greek base does not become
     // an accidental prefix of a different marked letter.
-    let mut normalized = String::with_capacity(text.len());
     let mut latin = false;
-    for c in text.nfd() {
+    // Unicode lowercase expansion is at most three scalar values; the
+    // explicit Latin substitutions above/below are at most two.
+    // Stream through recomposition rather than allocating a temporary String.
+    let normalized = text.nfd().flat_map(|c| {
+        let mut chars = [None; 3];
         if is_combining_mark(c) {
             if !latin {
-                normalized.push(c);
+                chars[0] = Some(c);
             }
-            continue;
+        } else {
+            latin = c.is_ascii_alphabetic() || base_letter(c).is_some();
+            match base_letter(c) {
+                Some(base) => {
+                    for (slot, value) in chars.iter_mut().zip(base.chars()) {
+                        *slot = Some(value);
+                    }
+                }
+                None if c == 'ς' => chars[0] = Some('σ'),
+                None => {
+                    for (slot, value) in chars.iter_mut().zip(c.to_lowercase()) {
+                        *slot = Some(value);
+                    }
+                }
+            }
         }
-        latin = c.is_ascii_alphabetic() || base_letter(c).is_some();
-        match base_letter(c) {
-            Some(base) => normalized.push_str(base),
-            None if c == 'ς' => normalized.push('σ'),
-            None => normalized.extend(c.to_lowercase()),
-        }
-    }
+        chars.into_iter().flatten()
+    });
     out.extend(normalized.nfc());
 }
 

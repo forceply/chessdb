@@ -1,0 +1,11 @@
+## Contract consolidation
+- [x] Owner no-compatibility policy; stage breaking 0.2.0 version.
+- [x] Canonical GigaChess move action and double-check fact.
+- [x] Explicit capability preflight and static QuerySession.
+- [x] Versioned cursor extension binding; reject v1.
+- [x] Extensible annotation constructors and streaming Unicode fold.
+- [ ] Finish obsolete dialog API removal and canonical identity/evidence audit.
+- [ ] Validate annotation traversal short-circuit policy and error context.
+- [ ] Migrate both backends and restore exact downstream CI gates.
+- [ ] Six-platform, MSRV, package, performance and independent review.
+- [ ] Explicit owner release authorization.

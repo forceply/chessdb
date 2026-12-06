@@ -4,40 +4,26 @@ Status: maintainer development policy for the published ChessDB 0.1
 foundation. This policy does not claim that every planned search page
 is implemented. The v0.1.0 registry package and release tag remain immutable.
 
-## Compatibility boundary
+## Pre-1.0 architectural boundary
 
-Consumers construct one typed Query from RecordAtom and BoardAtom,
-compose with Expr, use explicit Eligibility, Window, Persistence and
-VariationScope, compile with ReplayPlan and check actual backend
-Capabilities. Snapshot, cursor binding, three-valued truth, attributed
-occurrences and annotation inventory retain their published meanings.
-Native backend adapters and existing public re-exports remain supported.
-Neither backend introduces a parallel public search expression or matcher.
-CLI/UI search pages are adapters to the common model.
+Owner decision: before 1.0, there is no backward-compatibility obligation.
+Existing consumers may remain on the previously published version. Do not
+retain obsolete public APIs, duplicate query vocabularies, aliases, parallel
+compatibility traits or old cursor decoders merely to support old callers.
+Published versions and tags are immutable. Document intentional breaking
+changes and bump the minor version. Keep the supported logical semantics
+correct, deterministic and independently qualified.
 
-New features may require a new ChessDB release, but must not require
-existing callers to rewrite valid queries. Preserve existing constructors,
-public struct fields and signatures, default behavior, exact results,
-and cursor encodings for old predicates. Do not add required fields to
-public struct literals or required methods to existing public traits.
-Prefer new typed structures with constructors, new modules, optional
-methods/default implementations, and additive variants only in enums
-already marked non_exhaustive. Exhaustive AnnotationRef/Value/Attachment,
-MoveEventRef and EventDemand/Facts shapes require parallel opt-in evidence
-or demand interfaces, not new mandatory fields or new exhaustive variants.
-Do not break these types merely to expose additional detail.
-
-A new predicate is never silently accepted by an old or incapable
-reader. New query atoms must include precise validation, capability
-checks before execution, explicit unknown/error semantics, bounded
-execution and canonical cursor bindings. Use fresh discriminants, preserve
-all existing bindings, and test mixed Boolean/negated expressions,
-eligibility, empty databases, windows, branch paths and witnesses.
-An old backend must reject an unsupported new capability rather than
-return a false negative. Release both consumers against one exact
-ChessDB and GigaChess identity before enabling the new predicate.
-Do not implement a generic opaque string/JSON extension mechanism that
-bypasses validation or nominal typing.
+Use one typed Query, canonical identities, a single evidence model and
+native execution. Keep reusable chess facts in GigaChess, portable search
+semantics in ChessDB, and storage/format specifics in the engines. Use
+constructors and explicit extension points where they improve the real API,
+not speculative abstractions. New features may cleanly replace an earlier
+pre-1.0 contract. Unsupported atoms, projections, scopes and inventory
+requirements must fail validation before record access, including under
+negation and Boolean short circuit. Never manufacture absence from unknown
+facts. Cursor bindings must be canonical, bounded, and versioned; old wire
+versions may be rejected without a compatibility decoder.
 
 ## Roadmap mapping
 
@@ -58,15 +44,9 @@ directions and qualification boundaries, not implemented capabilities.
 ## Delivery gate
 
 Each new page gets a focused OpenSpec change and independent fixtures.
-Before a common change, review the existing types and backend capability
-boundaries; only add what the measured semantics require. Publish a
-compatible ChessDB revision first if a shared addition is required,
-then update the exact dependency in CBVault and PlyByte in coordination.
-Qualify both native readers and old query callers, including exact IDs,
-evidence, cursor compatibility, cancellation, allocation/resource limits
-and equivalent hot-path benchmarks. Document deliberate differences from
-ChessBase; unsupported or engine-dependent features stay unsupported.
-
-No need to delay 0.5.0/0.3.0 for unqualified future classifiers. Existing
-API and physical storage behavior are the baseline; later typed additions
-are permitted, redesign is not part of the next contributor PRs.
+Qualify both native readers against one common version and verify exact
+IDs, attributed evidence, cancellation, bounded resources and comparable
+performance. Consumers migrate to the new version explicitly, rather than
+through a compatibility layer. Public cross-repository dependencies use
+compatible version ranges; locks pin the exact qualified resolution.
+Unverified proprietary or engine-dependent features stay unsupported.

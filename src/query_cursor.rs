@@ -2,7 +2,7 @@
 //! This is not a query parser, database format, or authentication token.
 use super::*;
 
-const MAGIC: &[u8; 8] = b"CDBCUR01";
+const MAGIC: &[u8; 8] = b"CDBCUR02";
 const HEADER: usize = 57;
 /// Maximum encoded cursor size, including the exact query binding.
 pub const CURSOR_WIRE_MAX_BYTES: usize = 256 * 1024;
@@ -444,10 +444,14 @@ impl Encoder {
             Projection::AllWitnesses => 2,
         })?;
         self.expr(expression, Self::record)?;
-        // Optional trailing requirement keeps previous unqualified cursor
-        // bindings byte-identical. Explicit bindings cannot be reused for
-        // an implicit or different inventory.
+        // Canonical ordered extension fields. The entire expected binding is
+        // regenerated and compared, never deserialized into a new query.
+        // Tag zero is reserved; unknown, duplicate and reordered fields
+        // cannot equal the canonical binding.
+        self.u16(u16::from(annotation_inventory.is_some()))?;
         if let Some(inventory) = annotation_inventory {
+            self.u16(1)?;
+            self.u32(1)?;
             self.byte(match inventory {
                 crate::annotation::Inventory::StoredLogical => 1,
                 crate::annotation::Inventory::NativeSource => 2,
@@ -466,7 +470,7 @@ impl Cursor {
         self.snapshot
     }
     /// Encode the exact structural query, sort, target, snapshot and rank boundary.
-    /// The v1 token is bounded and portable between matching experimental contracts.
+    /// The v2 token is bounded and portable between matching experimental contracts.
     /// It contains query text and is not a MAC or encrypted transport credential.
     pub fn encode(&self) -> Result<Vec<u8>> {
         let mut e = Encoder::default();
@@ -529,8 +533,7 @@ impl Cursor {
         if bytes[HEADER..] != expected.0 {
             return Err(QueryError::CursorQueryMismatch);
         }
-        if after.id.0 == 0
-            || (after.missing && after.value != 0)
+        if (after.missing && after.value != 0)
             || (query.sort == Sort::Id && (after.missing || after.value != 0 || after.tie != 0))
         {
             return Err(QueryError::Invalid("cursor rank boundary"));
@@ -622,7 +625,7 @@ mod tests {
             Err(QueryError::Invalid(_))
         ));
         malformed = bytes.clone();
-        malformed[7] = b'2';
+        malformed[7] = b'1';
         assert!(matches!(
             Cursor::decode(&malformed, snapshot, &query, None),
             Err(QueryError::Unsupported(_))
@@ -645,7 +648,47 @@ mod tests {
             Cursor::decode(&encoded, snapshot, &root.query, None),
             Err(QueryError::CursorQueryMismatch)
         );
-        // Fixed header + target marker/key + eligibility/sort/projection + True.
-        assert_eq!(encoded.len(), 166);
+        // Zero is a legal source-local identity in the common contract.
+        let zero = Cursor {
+            after: SortKey {
+                id: GameId(0),
+                ..root.after
+            },
+            ..root.clone()
+        };
+        assert_eq!(
+            Cursor::decode(
+                &zero.encode().unwrap(),
+                snapshot,
+                &zero.query,
+                Some(&target)
+            )
+            .unwrap(),
+            zero
+        );
+        let annotated = Query::new(Expr::atom(RecordAtom::Annotation(
+            crate::annotation::Predicate::new(
+                crate::annotation::Scope::Any,
+                crate::annotation::Criterion::Any,
+            ),
+        )))
+        .with_annotation_inventory(crate::annotation::Inventory::NativeSource);
+        let extended = Cursor {
+            query: annotated.clone(),
+            opening: None,
+            ..root.clone()
+        };
+        let mut wire = extended.encode().unwrap();
+        assert_eq!(
+            Cursor::decode(&wire, snapshot, &annotated, None).unwrap(),
+            extended
+        );
+        wire.push(0);
+        assert_eq!(
+            Cursor::decode(&wire, snapshot, &annotated, None),
+            Err(QueryError::CursorQueryMismatch)
+        );
+        // Fixed header + target marker/key + eligibility/sort/projection + True + extension count.
+        assert_eq!(encoded.len(), 168);
     }
 }

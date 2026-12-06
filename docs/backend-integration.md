@@ -10,9 +10,9 @@ an independently maintained query model.
 
 1. Build a `query::Query` with explicit eligibility, sort and projection.
 2. Implement `query::Capabilities` for the selected reader. Validate
-   required fields, scope, sort, annotation predicate and inventory before
+   required fields, record/board atoms, variation scope, projection, sort, annotation predicate and inventory before
    reading any record, even on an empty database.
-3. Compile `query::ReplayPlan::new(&query, &caps, variations)`. Use its
+3. Compile `query::ReplayPlan::new(&query, &caps)`. Use its
    conservative metadata/material/annotation decisions and native indexes
    only when they prove the same result; possible matches need exact
    verification. Unknown facts are not proof of absence.

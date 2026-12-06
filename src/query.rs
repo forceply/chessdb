@@ -24,7 +24,7 @@ pub enum QueryError {
     CursorQueryMismatch,
     SnapshotConflict,
     ResourceLimit,
-    Backend,
+    Backend(&'static str),
 }
 impl From<ValidationError> for QueryError {
     fn from(e: ValidationError) -> Self {
@@ -1063,7 +1063,77 @@ pub trait Capabilities {
     fn field(&self, field: Field) -> bool;
     fn eligibility(&self, scope: Eligibility) -> bool;
     fn sort(&self, sort: Sort) -> bool;
+    /// No implicit support for new temporal or board semantics.
+    fn variation_scope(&self, _scope: VariationScope) -> bool {
+        false
+    }
+    fn board_atom(&self, _atom: &BoardAtom) -> bool {
+        false
+    }
+    fn record_atom(&self, _atom: &RecordAtom) -> bool {
+        false
+    }
+    fn projection(&self, _projection: Projection) -> bool {
+        false
+    }
 }
+/// Validate every requested capability, even an unreachable Boolean leaf.
+pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<()> {
+    query.validate()?;
+    if query
+        .required_annotation_inventory()
+        .is_some_and(|i| i != caps.annotation_inventory())
+    {
+        return Err(QueryError::Unsupported("required annotation inventory"));
+    }
+    if !caps.eligibility(query.eligibility)
+        || !caps.sort(query.sort)
+        || !caps.projection(query.projection)
+        || query.sort.fields().iter().any(|f| !caps.field(*f))
+    {
+        return Err(QueryError::Unsupported("query scope/sort/projection"));
+    }
+    query.expression.validate(|atom| {
+        if !caps.record_atom(atom) {
+            return Err(QueryError::Unsupported("record predicate"));
+        }
+        match atom {
+            RecordAtom::Metadata(m) if !caps.field(m.field()) => {
+                Err(QueryError::Unsupported("metadata field"))
+            }
+            RecordAtom::Annotation(p) if !caps.annotation(p) => {
+                Err(QueryError::Unsupported("annotation predicate/scope"))
+            }
+            RecordAtom::Exists(p) => {
+                if !caps.variation_scope(p.window.scope()) {
+                    return Err(QueryError::Unsupported("variation execution"));
+                }
+                p.expression.validate(|b| {
+                    if caps.board_atom(b) {
+                        Ok(())
+                    } else {
+                        Err(QueryError::Unsupported("board predicate"))
+                    }
+                })
+            }
+            _ => Ok(()),
+        }
+    })
+}
+/// Minimal statically dispatched read session. Backend-specific write,
+/// borrowed-record and maintenance operations remain separate interfaces.
+pub trait QuerySession {
+    type Error: std::error::Error;
+    fn snapshot(&self) -> Snapshot;
+    fn capabilities(&self) -> impl Capabilities + '_;
+    fn page(
+        &self,
+        query: &Query,
+        request: &PageRequest,
+        cancel: Cancellation<'_>,
+    ) -> std::result::Result<Page, Self::Error>;
+}
+
 #[derive(Clone, Debug)]
 enum MetadataOp {
     Text(TextField, Needle),
@@ -1095,13 +1165,9 @@ impl CompiledMetadata {
     /// have one syntax; unimplemented temporal/terminal projection is refused
     /// rather than silently evaluated as an empty set.
     pub fn new(query: &Query, caps: &impl Capabilities) -> Result<Self> {
-        query.validate()?;
-        if !caps.eligibility(query.eligibility)
-            || !caps.sort(query.sort)
-            || query.projection != Projection::Ids
-            || query.sort.fields().iter().any(|f| !caps.field(*f))
-        {
-            return Err(QueryError::Unsupported("query output/scope/sort"));
+        validate_capabilities(query, caps)?;
+        if query.projection != Projection::Ids {
+            return Err(QueryError::Unsupported("metadata projection"));
         }
         Ok(Self(query.expression.compile(&mut |a| {
             let RecordAtom::Metadata(m) = a else {
@@ -1288,25 +1354,11 @@ pub struct ReplayPlan {
     terminal: bool,
 }
 impl ReplayPlan {
-    pub fn new(query: &Query, caps: &impl Capabilities, variations: bool) -> Result<Self> {
-        query.validate()?;
-        if query
-            .annotation_inventory
-            .is_some_and(|inventory| inventory != caps.annotation_inventory())
-        {
-            return Err(QueryError::Unsupported("required annotation inventory"));
-        }
-
-        if !caps.eligibility(query.eligibility)
-            || !caps.sort(query.sort)
-            || query.sort.fields().iter().any(|f| !caps.field(*f))
-        {
-            return Err(QueryError::Unsupported("query scope/sort"));
-        }
+    pub fn new(query: &Query, caps: &impl Capabilities) -> Result<Self> {
+        validate_capabilities(query, caps)?;
         fn compile(
             e: &Expr<RecordAtom>,
             caps: &impl Capabilities,
-            variations: bool,
             positive: bool,
             clauses: &mut Vec<Clause>,
             terminal: &mut bool,
@@ -1331,9 +1383,6 @@ impl ReplayPlan {
                     if clauses.len() >= 64 {
                         return Err(QueryError::ResourceLimit);
                     }
-                    if !variations && p.window.scope == VariationScope::AllVariations {
-                        return Err(QueryError::Unsupported("variation execution"));
-                    }
                     let i = clauses.len();
                     clauses.push(Clause {
                         board: CompiledBoard::new(&p.expression)?,
@@ -1342,31 +1391,24 @@ impl ReplayPlan {
                     });
                     Expr::Atom(ReplayOp::Exists(i))
                 }
-                Expr::Not(x) => Expr::Not(Box::new(compile(
-                    x, caps, variations, !positive, clauses, terminal,
-                )?)),
+                Expr::Not(x) => {
+                    Expr::Not(Box::new(compile(x, caps, !positive, clauses, terminal)?))
+                }
                 Expr::All(v) => Expr::All(
                     v.iter()
-                        .map(|x| compile(x, caps, variations, positive, clauses, terminal))
+                        .map(|x| compile(x, caps, positive, clauses, terminal))
                         .collect::<Result<_>>()?,
                 ),
                 Expr::Any(v) => Expr::Any(
                     v.iter()
-                        .map(|x| compile(x, caps, variations, positive, clauses, terminal))
+                        .map(|x| compile(x, caps, positive, clauses, terminal))
                         .collect::<Result<_>>()?,
                 ),
             })
         }
         let mut clauses = Vec::new();
         let mut terminal = false;
-        let expression = compile(
-            &query.expression,
-            caps,
-            variations,
-            true,
-            &mut clauses,
-            &mut terminal,
-        )?;
+        let expression = compile(&query.expression, caps, true, &mut clauses, &mut terminal)?;
         Ok(Self {
             expression,
             clauses,
@@ -1816,10 +1858,13 @@ impl ReplayState<'_> {
             ReplayOp::Metadata(m) => m.evaluate(view, scratch),
             ReplayOp::Annotation(a) => view.annotation(a, scratch),
             ReplayOp::Exists(i) => Ok(Truth::known(self.found[*i])),
-            ReplayOp::Terminal(e) => self
-                .ending
-                .map(|v| Truth::known(v == *e))
-                .ok_or(QueryError::Backend),
+            ReplayOp::Terminal(e) => {
+                self.ending
+                    .map(|v| Truth::known(v == *e))
+                    .ok_or(QueryError::Backend(
+                        "terminal classification was not supplied",
+                    ))
+            }
         })?;
         if value == Truth::Yes {
             self.witnesses.sort_unstable_by(|a, b| {
@@ -2312,7 +2357,7 @@ mod tests {
         })))
         .with_annotation_inventory(Inventory::NativeSource);
         assert!(matches!(
-            ReplayPlan::new(&query, &Caps, true),
+            ReplayPlan::new(&query, &Caps),
             Err(QueryError::Unsupported("required annotation inventory"))
         ));
         assert!(
@@ -2329,8 +2374,88 @@ mod tests {
                 .is_err()
         );
     }
+    #[test]
+    fn capabilities_are_fail_closed_under_boolean_short_circuit() {
+        struct MetadataOnly;
+        impl Capabilities for MetadataOnly {
+            fn field(&self, _: Field) -> bool {
+                true
+            }
+            fn eligibility(&self, _: Eligibility) -> bool {
+                true
+            }
+            fn sort(&self, _: Sort) -> bool {
+                true
+            }
+            fn record_atom(&self, a: &RecordAtom) -> bool {
+                matches!(a, RecordAtom::Metadata(_))
+            }
+            fn projection(&self, p: Projection) -> bool {
+                p == Projection::Ids
+            }
+        }
+        let w = Window::new(1, 2, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
+        let ex = Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(Expr::True, w).unwrap(),
+        ));
+        for expr in [
+            Expr::True.or(ex.clone()),
+            Expr::False.and(ex.clone()),
+            ex.negate(),
+        ] {
+            assert!(matches!(
+                ReplayPlan::new(&Query::new(expr), &MetadataOnly),
+                Err(QueryError::Unsupported(_))
+            ));
+        }
+        assert!(ReplayPlan::new(&Query::new(Expr::True), &MetadataOnly).is_ok());
+        assert!(
+            ReplayPlan::new(
+                &Query::new(Expr::True).with_projection(Projection::AllWitnesses),
+                &MetadataOnly
+            )
+            .is_err()
+        );
+    }
     struct Caps;
+    struct MainlineCaps;
+    impl Capabilities for MainlineCaps {
+        fn field(&self, f: Field) -> bool {
+            Caps.field(f)
+        }
+        fn eligibility(&self, e: Eligibility) -> bool {
+            Caps.eligibility(e)
+        }
+        fn sort(&self, s: Sort) -> bool {
+            Caps.sort(s)
+        }
+        fn variation_scope(&self, scope: VariationScope) -> bool {
+            scope == VariationScope::Mainline
+        }
+        fn record_atom(&self, a: &RecordAtom) -> bool {
+            Caps.record_atom(a)
+        }
+        fn board_atom(&self, b: &BoardAtom) -> bool {
+            Caps.board_atom(b)
+        }
+        fn projection(&self, p: Projection) -> bool {
+            Caps.projection(p)
+        }
+    }
     impl Capabilities for Caps {
+        fn variation_scope(&self, _: VariationScope) -> bool {
+            true
+        }
+        fn record_atom(&self, _: &RecordAtom) -> bool {
+            true
+        }
+        fn board_atom(&self, _: &BoardAtom) -> bool {
+            true
+        }
+        fn projection(&self, _: Projection) -> bool {
+            true
+        }
+
         fn field(&self, f: Field) -> bool {
             f != Field::Text(TextField::Round)
         }
@@ -2478,7 +2603,7 @@ mod tests {
         let w = Window::new(1, 40, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
         let exists = Expr::atom(RecordAtom::Exists(PositionSearch::new(m(2), w).unwrap()));
         let query = Query::new(exists.negate());
-        let plan = ReplayPlan::new(&query, &Caps, true).unwrap();
+        let plan = ReplayPlan::new(&query, &Caps).unwrap();
         let mut state = plan.state();
         state
             .observe(
@@ -2515,7 +2640,7 @@ mod tests {
         let query = Query::new(Expr::atom(RecordAtom::Exists(
             PositionSearch::new(m(2), w).unwrap(),
         )));
-        let plan = ReplayPlan::new(&query, &Caps, true).unwrap();
+        let plan = ReplayPlan::new(&query, &Caps).unwrap();
         let mut state = plan.state();
         state
             .observe(
@@ -2814,7 +2939,7 @@ mod tests {
         let mut scratch = String::new();
         let query = Query::new(exists(rook.clone()).and(exists(pawnless.clone())))
             .with_projection(Projection::AllWitnesses);
-        let plan = ReplayPlan::new(&query, &Caps, true).unwrap();
+        let plan = ReplayPlan::new(&query, &Caps).unwrap();
         let mut state = plan.state();
         let ep = |ply, next| OccurrenceRef {
             game: GameId(1),
@@ -2854,7 +2979,7 @@ mod tests {
             (exists(rook.negate()), Truth::Yes),
         ] {
             let q = Query::new(expression);
-            let p = ReplayPlan::new(&q, &Caps, true).unwrap();
+            let p = ReplayPlan::new(&q, &Caps).unwrap();
             let mut s = p.state();
             for (i, b) in boards.iter().enumerate() {
                 s.observe(b, labels, ep(i as u32, None)).unwrap();
@@ -2862,7 +2987,7 @@ mod tests {
             assert_eq!(s.finish(&view, &mut scratch).unwrap().0, expected);
         }
         assert!(matches!(
-            ReplayPlan::new(&query, &Caps, false),
+            ReplayPlan::new(&query, &MainlineCaps),
             Err(QueryError::Unsupported(_))
         ));
         state.reset();
@@ -2907,7 +3032,7 @@ mod tests {
         let query = Query::new(Expr::atom(RecordAtom::Terminal(
             crate::metadata::Ending::Mate,
         )));
-        let plan = ReplayPlan::new(&query, &Caps, true).unwrap();
+        let plan = ReplayPlan::new(&query, &Caps).unwrap();
         let mut state = plan.state();
         assert!(plan.needs_replay() && plan.needs_checkers() && !state.decided());
         let mate = parse("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
@@ -2964,14 +3089,10 @@ mod tests {
             year: Fact::Missing,
         };
         let mut scratch = String::new();
-        let plan = ReplayPlan::new(&Query::new(site.clone().and(ex.clone())), &Caps, true).unwrap();
+        let plan = ReplayPlan::new(&Query::new(site.clone().and(ex.clone())), &Caps).unwrap();
         assert_eq!(plan.header_decision(&view, &mut scratch), Some(false));
-        let plan = ReplayPlan::new(
-            &Query::new(site.clone().negate().or(ex.clone())),
-            &Caps,
-            true,
-        )
-        .unwrap();
+        let plan =
+            ReplayPlan::new(&Query::new(site.clone().negate().or(ex.clone())), &Caps).unwrap();
         assert_eq!(plan.header_decision(&view, &mut scratch), Some(true));
         let absent = View {
             site: Fact::Missing,
@@ -2984,7 +3105,7 @@ mod tests {
         };
         assert_eq!(plan.header_decision(&bad, &mut scratch), None);
         let labels = MoveLabels::new(&Board::startpos());
-        let plan = ReplayPlan::new(&Query::new(ex), &Caps, true).unwrap();
+        let plan = ReplayPlan::new(&Query::new(ex), &Caps).unwrap();
         let state = plan.state();
         assert!(!state.line_exhausted(labels, 4, false));
         assert!(state.line_exhausted(labels, 5, false));

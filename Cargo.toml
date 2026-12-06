@@ -1,6 +1,6 @@
 [package]
 name = "chessdb"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -15,8 +15,8 @@ categories = ["games", "algorithms", "data-structures"]
 include = ["/src/**", "/examples/**", "/tests/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md", "/CHANGELOG.md"]
 
 [dependencies]
-gigachess = "=0.4.0"
-unicode-normalization = "=0.1.26"
+gigachess = "0.4.0"
+unicode-normalization = "0.1.26"
 
 [features]
 active-lanes = []

@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix="chessdb-package-") as tmp:
     unpack = d / f"chessdb-{version}"
     m = tomllib.loads((unpack/"Cargo.toml").read_text())
     assert m["package"]["name"] == "chessdb" and m["package"]["version"] == version
-    assert m["dependencies"]["gigachess"]["version"] == "=0.4.0"
+    assert m["dependencies"]["gigachess"]["version"] == manifest["dependencies"]["gigachess"]
     assert set(m["dependencies"]) == {"gigachess","unicode-normalization"}
     assert all("git" not in dep and "path" not in dep for dep in m["dependencies"].values())
     for name in ("README.md","LICENSE","NOTICE","CHANGELOG.md","docs/backend-integration.md","examples/typed_query.rs"):

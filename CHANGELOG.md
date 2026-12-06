@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0 — Unreleased, architectural consolidation
+
+### Breaking
+- Canonical move action is GigaChess MoveEvent; remove duplicate move-effect structs.
+- Explicit double-check demand and event facts.
+- Fail-closed record, board, scope and projection capability checks; ReplayPlan takes two arguments.
+- Extensible annotation and event types use constructors/defaults.
+- New CDBCUR02 canonical cursor extension binding; version 1 tokens are rejected.
+- Minimal static QuerySession contract.
+- Remove the old backend error without context.
+- Public library dependencies use compatible version ranges; locked qualification stays exact.
+
+### Performance
+- Stream Unicode folding and recomposition without an intermediate String.
+
+This is an incomplete breaking candidate pending native adoption and the
+independent architectural re-review. No compatibility wrappers are promised.
+
 ## 0.1.0 — Initial independent developer preview
 
 - Extract the qualified, storage-independent native query foundation with

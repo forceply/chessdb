@@ -29,18 +29,20 @@ engine bundled into the crate.
 
 ## Installation
 
-After the first release, add to your Rust project:
+This branch develops the breaking 0.2.0 candidate. The currently published
+release is 0.1.0; use its versioned documentation if pinning that release.
+Once 0.2.0 is authorized and published, use:
 
 ```toml
 [dependencies]
-chessdb = "=0.1.0"
-gigachess = "=0.4.0"
+chessdb = "0.2.0"
+gigachess = "0.4.0"
 ```
 
-During the pre-1.0 period, pin the same compatible versions throughout a
-consumer's dependency graph. Rust types from different package identities
-are not interchangeable. For development, use a single exact Git revision
-of ChessDB in all participating backends.
+All participating native backends must resolve one common nominal type
+identity. Compatible library version ranges permit patch updates; the
+qualified lockfile records exact tested versions. Before 1.0 no backward
+compatibility layers are maintained for obsolete APIs.
 
 ## Quick start
 
@@ -57,10 +59,7 @@ let rating = Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
     min: Some(2400),
     max: None,
 }));
-let comment = Expr::atom(RecordAtom::Annotation(Predicate {
-    scope: Scope::Any,
-    criterion: Criterion::WholeWord("sacrifice".into()),
-}));
+let comment = Expr::atom(RecordAtom::Annotation(Predicate::new(Scope::Any, Criterion::WholeWord("sacrifice".into()))));
 let query = Query::new(rating.and(comment))
     .with_annotation_inventory(Inventory::StoredLogical);
 query.validate().unwrap();

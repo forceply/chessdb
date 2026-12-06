@@ -54,6 +54,7 @@ pub enum Placement {
     Unspecified,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Attachment<'a> {
     Record,
     Initial {
@@ -72,6 +73,7 @@ pub enum Attachment<'a> {
     Unknown,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Value<'a> {
     Text(&'a str),
     Symbol(u16),
@@ -83,16 +85,40 @@ pub enum Value<'a> {
     OtherKnown,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct NativeProvenance<'a> {
     pub format: &'a str,
     pub code: u16,
     pub offset: u64,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct AnnotationRef<'a> {
     pub attachment: Attachment<'a>,
     pub value: Value<'a>,
     pub provenance: Option<NativeProvenance<'a>>,
+}
+impl<'a> NativeProvenance<'a> {
+    pub const fn new(format: &'a str, code: u16, offset: u64) -> Self {
+        Self {
+            format,
+            code,
+            offset,
+        }
+    }
+}
+impl<'a> AnnotationRef<'a> {
+    pub const fn new(
+        attachment: Attachment<'a>,
+        value: Value<'a>,
+        provenance: Option<NativeProvenance<'a>>,
+    ) -> Self {
+        Self {
+            attachment,
+            value,
+            provenance,
+        }
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -104,11 +130,16 @@ pub enum Criterion {
     Symbol(u16),
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Predicate {
     pub scope: Scope,
     pub criterion: Criterion,
 }
 impl Predicate {
+    pub fn new(scope: Scope, criterion: Criterion) -> Self {
+        Self { scope, criterion }
+    }
+
     pub fn validate(&self) -> Result<()> {
         match &self.criterion {
             Criterion::Text { value, mode }
@@ -130,11 +161,16 @@ impl Predicate {
 /// can skip decoding text or expanding symbol groups. They still validate
 /// native framing and must not silently drop undecodable items.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Demand {
     pub text: bool,
     pub symbols: bool,
 }
 impl Demand {
+    pub const fn new(text: bool, symbols: bool) -> Self {
+        Self { text, symbols }
+    }
+
     pub const ALL: Self = Self {
         text: true,
         symbols: true,

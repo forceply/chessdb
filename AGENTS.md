@@ -23,6 +23,10 @@ database format, chess rules engine or application adapter here.
   Never publish from ordinary pushes or pull requests. Keep secrets out of
   source, logs and artifacts.
 
-For every search extension, follow docs/search-extension-policy.md; preserve
-existing source compatibility and logical/cursor semantics. New pages are
-additive and capability-gated, not a new competing query API.
+Before 1.0, choose the clean canonical API over source or wire backward
+compatibility. Consumers may pin earlier published versions. Do not retain
+obsolete aliases, adapters, duplicate query vocabularies or legacy cursor
+decoders for compatibility. Deliberate breaking changes require a new
+minor version, migration notes and coordinated qualification. Preserve
+qualified logical semantics unless a documented correctness correction
+requires a change. See docs/search-extension-policy.md.
