@@ -56,7 +56,9 @@ variant exists. Terminal OR uses explicit Ending atoms.
 ## Common identity and diagnostics
 
 With feature serde, GameId, query::Snapshot, RecordKind and Eligibility
-serialize directly. Replace duplicate backend types with these exact
+serialize directly. RecordKind enum order follows the existing native stored
+representation (Game, Analysis, GuidingText, NonPlayable, Inactive);
+bincode discriminants are independently tested. Replace duplicate backend types with these exact
 nominal identities when the meaning is equal. GameId(0) is allowed in
 the common source-local contract; a backend may reject it for its own
 native slot rules. Snapshot is source plus generation; CBVault sessions

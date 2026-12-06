@@ -207,7 +207,28 @@ mod identity_serialization_tests {
     use crate::query::{Eligibility, RecordKind, Snapshot};
     #[test]
     fn canonical_identity_preserves_native_record_representation() {
+        // Bincode serializes enum ordinal, not its Rust discriminant.
+        for (index, kind) in [
+            RecordKind::Game,
+            RecordKind::Analysis,
+            RecordKind::GuidingText,
+            RecordKind::NonPlayable,
+            RecordKind::Inactive,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(
+                bincode::serialize(&kind).unwrap(),
+                (index as u32).to_le_bytes()
+            );
+            assert_eq!(
+                bincode::deserialize::<RecordKind>(&(index as u32).to_le_bytes()).unwrap(),
+                kind
+            );
+        }
         let id = GameId(u64::MAX);
+        assert_eq!(bincode::serialize(&id).unwrap(), u64::MAX.to_le_bytes());
         assert_eq!(serde_json::to_string(&id).unwrap(), "18446744073709551615");
         assert_eq!(serde_json::from_str::<GameId>("0").unwrap(), GameId(0));
         let snapshot = Snapshot {

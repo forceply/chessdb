@@ -438,8 +438,9 @@ pub enum RecordKind {
     Game,
     Analysis,
     GuidingText,
-    Inactive,
+    // Preserve native serialized record discriminants.
     NonPlayable,
+    Inactive,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
