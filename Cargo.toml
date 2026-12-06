@@ -1,19 +1,21 @@
 [package]
-name = "chessdb-core-poc"
-version = "0.0.0"
+name = "chessdb"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
-publish = false
-description = "Experimental format-independent chess database query contracts"
-repository = "https://github.com/itshak/plybyte"
+authors = ["ChessDB Contributors"]
+description = "Storage-independent chess database query semantics, native execution primitives and interoperable Rust APIs."
+repository = "https://github.com/itshak/chessdb"
+homepage = "https://github.com/itshak/chessdb"
+documentation = "https://docs.rs/chessdb"
 readme = "README.md"
-include = ["/src/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/README.md"]
-
-[workspace]
+keywords = ["chess", "database", "search", "query", "chess960"]
+categories = ["games", "algorithms", "data-structures"]
+include = ["/src/**", "/examples/**", "/tests/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md", "/CHANGELOG.md"]
 
 [dependencies]
-gigachess = { git = "https://github.com/itshak/gigachess-rs.git", rev = "b1859ee7d03b0cc9b3e422fac6e1b2c2aa929ff4" }
+gigachess = "=0.4.0"
 unicode-normalization = "=0.1.26"
 
 [features]

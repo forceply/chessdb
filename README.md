@@ -1,37 +1,135 @@
-# Native shared type proof of concept (unpublished)
+# ChessDB
 
-This is an isolated experiment, not a wrapper library or a production
-dependency. The neutral crate contains actual source-derived CBVault v0.4.0
-query definitions, search options, generic membership result and an optional
-static trait. prepare.py modifies only two disposable source trees.
-CBVault's native query/replay/scan code is not replaced; source-provenance
-assertion checks the extracted fragment definitions. The existing P3
-compiler consumes the same borrowed PositionQuery and retains scalar
-settings/masks instead of cloning board vectors. The cross-library example
-checks nominal type and pointer identity, plus exact variation hit equality.
+[![CI](https://github.com/itshak/chessdb/actions/workflows/ci.yml/badge.svg)](https://github.com/itshak/chessdb/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/chessdb.svg)](https://crates.io/crates/chessdb)
+[![docs.rs](https://docs.rs/chessdb/badge.svg)](https://docs.rs/chessdb)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Pinned CBVault: 09326bbcd8232ac766ff0d5530d38267db956930 (tree
-ca0b7d7e60680f13d68ad1a01a30d758b287f609); P0 input 5e40acd.
-Local before/after builds: Rust 1.97.1 release optimization, LTO disabled,
-8 codegen units, same cached CBVault lock dependency versions and hardware.
-The generated 25k synthetic collection has four short opening lines; it is
-not a representative annotated corpus. The paired rerun uses three rounds,
-seven samples/arm/round, six cases, 1 and 4 workers, 756 timed calls.
-Original native direct, extracted native direct and extracted static
-generic call use identical ordered results and scan/replay counters.
-One four-worker queenside and the negative control show slower extracted
-direct medians; the first screen also showed four-worker variance. Do not
-claim zero runtime regression from this shared server. Static trait
-monomorphization and no extra record/query cloning follow from code;
-zero measurable overhead across all native workloads still requires CI.
-The first screen mislabeled Pc4 (8,500 matches) as rare; the paired screen
-uses a distinct Pc4 Pg3 case (250 matches). Both raw reports preserved.
+**Native chess database search semantics, without a storage-engine dependency.**
 
-The hosted workflow compares release-profile builds using the verified
-public annotated corpus, with original/modified native APIs and optional
-static dispatch. The proof concerns shared position predicates and result
-shape, not complete metadata queries or full shared database traits.
-A real CBVault GameDataQuery owns the shared PositionQuery; the PlyByte
-matcher accepts a reference to that exact object. Native LMDB integration,
-full query-type convergence and full borrowed record trait compatibility
-remain incremental engineering after owner review.
+ChessDB is the common Rust foundation for interoperable chess database
+readers and search engines. It defines typed queries, precise occurrence
+and annotation semantics, reusable matchers and bounded execution primitives.
+Native backends can retain their own storage, indexes, replay and scheduling
+while accepting the very same Rust query types.
+
+## The chess framework
+
+| Project | Responsibility |
+| --- | --- |
+| [GigaChess](https://github.com/itshak/gigachess-rs) | Board96, moves2, rules, legal moves, Chess960, geometry and static exchange evaluation |
+| **ChessDB** | Shared game identities, query semantics, matching, capabilities and execution contracts |
+| [CBVault](https://github.com/itshak/cbvault) | Native read-only ChessBase formats, decoding, search and opening books |
+| [PlyByte](https://github.com/itshak/plybyte) | Native transactional and reference database storage and search |
+
+ChessDB depends on GigaChess, not on either database backend. Both native
+backends can use ChessDB and GigaChess directly. There is no mandatory
+wrapper layer, dynamic dispatch, intermediate game conversion or database
+engine bundled into the crate.
+
+## Installation
+
+After the first release, add to your Rust project:
+
+```toml
+[dependencies]
+chessdb = "=0.1.0"
+gigachess = "=0.4.0"
+```
+
+During the pre-1.0 period, pin the same compatible versions throughout a
+consumer's dependency graph. Rust types from different package identities
+are not interchangeable. For development, use a single exact Git revision
+of ChessDB in all participating backends.
+
+## Quick start
+
+Build a typed record query combining rating and annotation constraints.
+This example constructs and validates the query; execution is supplied
+by a compatible native database reader.
+
+```rust
+use chessdb::annotation::{Criterion, Inventory, Predicate, Scope};
+use chessdb::query::{Expr, MetadataAtom, NumberField, Query, RecordAtom};
+
+let rating = Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
+    field: NumberField::WhiteElo,
+    min: Some(2400),
+    max: None,
+}));
+let comment = Expr::atom(RecordAtom::Annotation(Predicate {
+    scope: Scope::Any,
+    criterion: Criterion::WholeWord("sacrifice".into()),
+}));
+let query = Query::new(rating.and(comment))
+    .with_annotation_inventory(Inventory::StoredLogical);
+query.validate().unwrap();
+```
+
+See [the executable example](examples/typed_query.rs) for the same query
+and [backend integration](docs/backend-integration.md) for capability
+validation, borrowed evidence, exact positions and native execution.
+
+## What is implemented?
+
+- Typed record-level Boolean expressions and simultaneous board predicates.
+- Metadata, fragments, Material, exact positions and terminal predicates.
+- Inclusive move windows, persistence, explicit move numbering and branch-local occurrences.
+- Annotation kinds, text/symbol predicates, whole-word matching, attachment identity and inventory coverage.
+- Three-valued truth; unknown and unsupported facts are not definite absence.
+- Snapshot-bound portable cursors, bounded result collection, independent opening statistics, ranked rows and exact counts.
+- Borrowed native record/annotation/variation access contracts; reusable replay and material matching.
+- Move-event and bounded sequence witness contracts for future native search extensions.
+
+Capability support is **backend-specific**. This crate does not itself
+read PGN/CBH/2CBH files, manage LMDB, index games, or claim full ChessBase
+search-box equivalence. Move-event/sequence contracts are not an executable
+Manoeuvres or Strategy query language. Individual native medal identities
+and proprietary classifiers require separately qualified definitions.
+
+## Correctness and performance
+
+- Preserve Board96 and canonical moves2 from GigaChess. Variant identity
+  must be explicit for Chess960 positions without castling rights.
+- Compile predicates once; prefer borrowed views and bounded scratch.
+  Backend-specific indexes and conservative pruning remain in each engine.
+- Exact membership and attributed witnesses take precedence over speed.
+  Unknown data cannot become a positive match under negation.
+- Native source annotation inventory is different from stored logical
+  annotations. A negative result against an imported projection does not
+  prove absence in the original source.
+- The library is safe Rust (`#![forbid(unsafe_code)]`); performance is
+  measured with independent oracles and equivalent native workloads, not
+  promised universally.
+
+The original common implementation was qualified with both native backends
+and adopted experimentally in BlindBase. See [provenance and compatibility](docs/compatibility.md)
+for exact source pins and limitations. The standalone CI also exercises
+both downstream native consumers.
+
+## Development
+
+Rust 1.88 minimum (verified by CI); CI also checks the pinned contemporary
+toolchain on Linux, macOS and Windows, x64 and ARM64.
+
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked --all-features
+cargo run --locked --example typed_query
+cargo doc --locked --no-deps --all-features
+```
+
+Use [OpenSpec](https://github.com/Fission-AI/OpenSpec) for semantic or API
+changes. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+Release policy: [docs/releasing.md](docs/releasing.md).
+
+## Stability and license
+
+ChessDB 0.x is an experimental developer preview. Capability matrices,
+logical query semantics and cursor contracts are documented; breaking
+changes may require a new minor version before 1.0. Native database
+physical-format compatibility belongs to the corresponding backend.
+
+MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE). We preserve the
+original CBVault and PlyByte contribution history.

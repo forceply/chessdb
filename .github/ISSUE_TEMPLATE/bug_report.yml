@@ -1,0 +1,24 @@
+name: Bug or semantic discrepancy
+description: Report a reproducible query, occurrence or compatibility issue.
+body:
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions and backend
+      description: ChessDB, GigaChess, backend and platform versions.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Include the exact query, eligibility, window, annotation inventory and expected witnesses where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: fixture
+    attributes:
+      label: Minimal reproducible fixture
+      description: Use synthetic or freely redistributable data; do not attach licensed or private databases.
+    validations:
+      required: true

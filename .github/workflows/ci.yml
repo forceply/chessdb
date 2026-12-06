@@ -1,0 +1,128 @@
+name: ChessDB qualification
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+  CARGO_TERM_COLOR: always
+concurrency:
+  group: chessdb-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+jobs:
+  platform:
+    name: Contracts (${{ matrix.id }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, id: linux-x64}
+          - {os: ubuntu-24.04-arm, id: linux-arm64}
+          - {os: macos-15, id: mac-arm64}
+          - {os: macos-15-intel, id: mac-x64}
+          - {os: windows-2025, id: win-x64}
+          - {os: windows-11-arm, id: win-arm64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo +1.97.1 fmt --all --check
+      - run: cargo +1.97.1 clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo +1.97.1 test --locked
+      - run: cargo +1.97.1 test --locked --all-features
+      - run: cargo +1.97.1 run --locked --example typed_query
+  msrv:
+    name: Minimum Rust 1.88
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: cargo +1.88.0 test --locked --all-features
+  package:
+    name: Documentation and external archive consumer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - run: cargo doc --locked --no-deps --all-features
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+      - run: python3 ci/check-package.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-crate
+          path: |
+            target/package/chessdb-*.crate
+            target/package/receipt.json
+  downstream:
+    name: Native CBVault and PlyByte integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.1
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - run: sudo apt-get update && sudo apt-get install -y libclang-dev
+      - run: |
+          set -euo pipefail
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/native-target"
+          python3 ci/qualify-downstream.py "$RUNNER_TEMP/chessdb-downstream"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: downstream-receipt
+          path: ${{ runner.temp }}/chessdb-downstream/receipt.json
+  publish:
+    name: Publish approved version tag
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [platform, msrv, package, downstream]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - run: python3 ci/check-tag.py
+      - run: cargo package --locked
+      - name: Check existing version without attempting duplicate upload
+        id: registry
+        run: python3 ci/verify-registry.py --before-publish
+      - name: Publish the versioned crate
+        if: steps.registry.outputs.already_published != 'true'
+        run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - name: Verify published bytes and registry-only consumer
+        run: python3 ci/verify-registry.py
+      - name: Create GitHub release
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "ChessDB $GITHUB_REF_NAME" --notes-file CHANGELOG.md
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

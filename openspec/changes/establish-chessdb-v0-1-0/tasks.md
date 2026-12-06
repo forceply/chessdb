@@ -1,0 +1,18 @@
+## 1. Extraction and project setup
+
+- [x] 1.1 Preserve filtered shared source history and original copyright; verify source tree.
+- [x] 1.2 Rename package chessdb, version 0.1.0; use published GigaChess 0.4.0.
+- [x] 1.3 Initialize regular OpenSpec tooling, AGENTS, documentation and example.
+
+## 2. Qualification and release
+
+- [x] 2.1 Generate locked registry dependency graph; run local fmt, lint, tests and rustdoc.
+- [x] 2.2 Configure six-platform, MSRV, real archive/consumer and downstream CI.
+- [x] 2.3 Configure version-tag gate, registry secret, checksum verification and release notes.
+- [ ] 2.4 Verify all initial public workflows; record exact receipts and limitations.
+- [x] 2.5 Configure repository description, topics and contribution/security settings.
+
+## 3. Handoff
+
+- [x] 3.1 Document exact source migration and release procedure; preserve existing backend pins.
+- [ ] 3.2 Record acceptance, leaving release tag and registry upload to the accepted tag boundary.

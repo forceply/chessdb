@@ -9,8 +9,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
-name = "chessdb-core-poc"
-version = "0.0.0"
+name = "chessdb"
+version = "0.1.0"
 dependencies = [
  "gigachess",
  "unicode-normalization",
@@ -49,8 +49,9 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "gigachess"
-version = "0.3.1"
-source = "git+https://github.com/itshak/gigachess-rs.git?rev=b1859ee7d03b0cc9b3e422fac6e1b2c2aa929ff4#b1859ee7d03b0cc9b3e422fac6e1b2c2aa929ff4"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9dd7cb25cd7a6c8478df4c503db1f05bde5679c2179effe28cfd28f8b5929624"
 dependencies = [
  "arrayvec",
  "rayon",

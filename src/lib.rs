@@ -1,4 +1,10 @@
-//! Unpublished shared-type proof of concept. Extracted from CBVault v0.4.0 (MIT).
+//! Storage-independent chess database query contracts and native execution primitives.
+//!
+//! ChessDB defines shared semantics for database readers, writers and consumers.
+//! It does not open database files or implement chess rules: use a native backend
+//! such as CBVault or PlyByte, and GigaChess for board and move operations.
+//! Backend capabilities and annotation inventory must be checked explicitly.
+//! The 0.x API is experimental. See the repository documentation and examples.
 #![forbid(unsafe_code)]
 use gigachess::{Color, Role};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

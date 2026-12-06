@@ -1,0 +1,19 @@
+schema: spec-driven
+
+context: |
+  ChessDB is an independent MIT-licensed Rust library providing shared
+  chess database query semantics and reusable native execution contracts.
+  GigaChess is the rules/board/move dependency; CBVault and PlyByte are
+  independent downstream native engines. No backend dependency or
+  competing query/board/physical format is permitted.
+  Pre-1.0 API: exact shared crate and GigaChess identity across consumers.
+  Explicit inventory, capabilities, truth, windows and attributed witnesses.
+rules:
+  proposal:
+    - State supported and excluded semantics, consumer impact and qualification.
+  specs:
+    - Use Given/When/Then scenarios with independent correctness oracles.
+  design:
+    - Describe native execution, memory bounds, compatibility and ownership.
+  tasks:
+    - Require concrete tests, cross-backend qualification and release boundaries.
