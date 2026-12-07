@@ -2256,6 +2256,7 @@ impl<'a, T> RankedPage<'a, T> {
             total: 0,
         })
     }
+    #[inline]
     pub fn push(&mut self, id: GameId, view: &impl MetadataView, payload: T) -> Result<()> {
         if self.limit == 0 {
             return add(&mut self.total, 1);
@@ -2264,6 +2265,7 @@ impl<'a, T> RankedPage<'a, T> {
     }
     /// Driver already has a canonical key (e.g. from its native index).
     /// No header materialization or generic metadata lookup is required.
+    #[inline]
     pub fn push_ranked(&mut self, key: SortKey, payload: T) -> Result<()> {
         add(&mut self.total, 1)?;
         if self.limit == 0
@@ -2318,24 +2320,52 @@ impl<'a, T> RankedPage<'a, T> {
     }
 }
 
-/// ID-only facade over the shared ranked selection. All eligible matches
-/// must be visited for exact totals; only ordered ID scans may stop early.
-pub struct PageCollector<'a>(RankedPage<'a, ()>);
+/// ID-only facade over the shared ranked selection. Count-only requests
+/// have their own accumulator and never enter the ranking machinery.
+pub struct PageCollector<'a>(PageExecution<'a>);
+enum PageExecution<'a> {
+    Count(u64),
+    Ranked(RankedPage<'a, ()>),
+}
 impl<'a> PageCollector<'a> {
     pub fn new(snapshot: Snapshot, query: &'a Query, request: &'a PageRequest) -> Result<Self> {
-        Ok(Self(RankedPage::new(snapshot, query, request, None)?))
+        if request.is_count_only() {
+            request.validated_boundary(snapshot, query, None)?;
+            Ok(Self(PageExecution::Count(0)))
+        } else {
+            Ok(Self(PageExecution::Ranked(RankedPage::new(
+                snapshot, query, request, None,
+            )?)))
+        }
     }
+    #[inline(always)]
     pub fn push(&mut self, id: GameId, view: &impl MetadataView) -> Result<()> {
-        self.0.push(id, view, ())
+        match &mut self.0 {
+            PageExecution::Count(total) => add(total, 1),
+            PageExecution::Ranked(page) => page.push_ranked(page.sort.key(id, view)?, ()),
+        }
     }
     pub fn ordered_resume_after(&self) -> Option<GameId> {
-        self.0.ordered_resume_after()
+        match &self.0 {
+            PageExecution::Count(_) => None,
+            PageExecution::Ranked(page) => page.ordered_resume_after(),
+        }
     }
     pub fn ordered_id_complete(&self) -> bool {
-        self.0.ordered_id_complete()
+        match &self.0 {
+            PageExecution::Count(_) => false,
+            PageExecution::Ranked(page) => page.ordered_id_complete(),
+        }
     }
     pub fn finish(self) -> Page {
-        self.0.finish().0
+        match self.0 {
+            PageExecution::Count(total) => Page {
+                ids: Vec::new(),
+                next: None,
+                exact_total: Some(total),
+            },
+            PageExecution::Ranked(page) => page.finish().0,
+        }
     }
 }
 /// Exact statistics for one continuation bucket. Each eligible record
@@ -2353,6 +2383,7 @@ pub struct ExplorerStats {
     pub rating_sum: [u64; 2],
     pub rating_count: [u64; 2],
 }
+#[inline]
 fn add(v: &mut u64, n: u64) -> Result<()> {
     *v = v.checked_add(n).ok_or(QueryError::ResourceLimit)?;
     Ok(())
