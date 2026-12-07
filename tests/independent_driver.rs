@@ -224,3 +224,20 @@ fn cursor_is_bound_to_snapshot_and_scope() {
         })
         .unwrap();
 }
+
+#[test]
+fn public_conformance_kit_accepts_sparse_independent_driver() {
+    let db = fixture();
+    let expected: Vec<_> = db.records.values().cloned().collect();
+    chessdb::conformance::check_read(
+        &db,
+        &chessdb::conformance::GoldenRead {
+            scope: Eligibility::Games,
+            records: &expected,
+            inventory: chessdb::annotation::Inventory::StoredLogical,
+            missing: Some(GameId(1)),
+            unsupported: Some(Eligibility::GuidingTexts),
+        },
+    )
+    .unwrap();
+}

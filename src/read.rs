@@ -214,3 +214,50 @@ pub trait OpeningExplorer: ReadSession {
 pub trait SearchCount: ReadSession {
     fn query_count(&self, query: &crate::query::Query) -> Result<u64, Self::Error>;
 }
+
+/// Inventory observed during a complete native stream. Counts describe
+/// records actually present in the source, not an assumed dense ID range.
+/// For a store containing only playable records the other counts are zero.
+/// A failed stream never returns this complete catalogue.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct RecordCatalogue {
+    pub games: u64,
+    pub analysis: u64,
+    pub guiding_texts: u64,
+    pub inactive: u64,
+    pub nonplayable: u64,
+    pub selected: u64,
+}
+impl RecordCatalogue {
+    pub fn observe(&mut self, kind: crate::query::RecordKind) -> Result<(), Error> {
+        use crate::query::RecordKind as K;
+        let counter = match kind {
+            K::Game => &mut self.games,
+            K::Analysis => &mut self.analysis,
+            K::GuidingText => &mut self.guiding_texts,
+            K::Inactive => &mut self.inactive,
+            _ => &mut self.nonplayable,
+        };
+        *counter = counter.checked_add(1).ok_or(Error::ResourceLimit)?;
+        Ok(())
+    }
+    pub fn delivered(&mut self) -> Result<(), Error> {
+        self.selected = self.selected.checked_add(1).ok_or(Error::ResourceLimit)?;
+        Ok(())
+    }
+}
+
+/// Optional bounded native logical stream. Deliver in ascending source-local
+/// ID order, without collecting all IDs or materializing the entire database.
+/// Nonplayable records are inventoried but never delivered as games.
+/// Unsupported scopes (including guiding-text bodies) fail before delivery.
+/// Cancellation and visitor failure stop delivery; a successful callback
+/// does not itself imply a durable write at the destination.
+pub trait RecordStream: ReadSession {
+    fn stream_records(
+        &self,
+        scope: Eligibility,
+        visit: impl FnMut(ReadRecord<Self::Coverage>) -> Result<(), Error>,
+    ) -> Result<RecordCatalogue, Self::Error>;
+}
