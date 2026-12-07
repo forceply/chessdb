@@ -161,6 +161,17 @@ pub trait ReadSession {
     type Coverage: ProjectionCoverage;
 
     fn driver(&self) -> DriverDescriptor;
+    /// Read-scope profile discovery is conservative by default.
+    fn profiles(&self) -> &[crate::profile::SupportedProfile] {
+        const MINIMAL: &[crate::profile::SupportedProfile] =
+            &[crate::profile::SupportedProfile::experimental(
+                crate::profile::Profile::Read,
+            )];
+        MINIMAL
+    }
+    fn extensions(&self) -> &[crate::extension::Descriptor] {
+        &[]
+    }
     fn snapshot(&self) -> Snapshot;
     fn consistency(&self) -> Consistency;
     fn supports_eligibility(&self, scope: Eligibility) -> bool;

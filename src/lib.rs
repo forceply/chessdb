@@ -263,3 +263,6 @@ pub mod extension;
 
 /// Optional durable database mutation and bulk exchange contracts.
 pub mod write;
+
+/// Versioned standard profile and extension discovery.
+pub mod profile;
