@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Qualify the exact public native baselines against this checkout.
+"""Qualify this exact common checkout in the real canonical native backends.
 
-Disposable CI checkouts only: never modify a contributor's branches or the
-accepted dependency pins. The independent historical comparator stays
-pinned to its own old implementation.
+Only disposable CI checkouts are modified. Normal source and manifests stay
+untouched; no publishing or compatibility adapters. The paired fixture
+exercises native and imported annotation truth, coverage and attachments.
 """
 import argparse
 import json
@@ -18,8 +18,8 @@ PINS = json.loads((ROOT / "ci/downstream-pins.json").read_text())
 def run(*args, **kwargs):
     subprocess.run([str(a) for a in args], check=True, **kwargs)
 
-def checkout(name, root):
-    dst = root / name
+def checkout(name, scratch):
+    dst = scratch / name
     dst.mkdir()
     run("git", "init", "-q", dst)
     run("git", "-C", dst, "fetch", "--depth=1", "https://github.com/itshak/" + name + ".git", PINS[name])
@@ -27,78 +27,83 @@ def checkout(name, root):
     assert subprocess.check_output(["git", "-C", str(dst), "rev-parse", "HEAD"], text=True).strip() == PINS[name]
     return dst
 
-def rewrite_manifests(repo, cb, common):
-    common_pin = PINS["previous_common"]
-    gc_pin = PINS["previous_gigachess"]
-    cb_pin = PINS["cbvault"]
-    changes = 0
-    for name in subprocess.check_output(["git", "-C", str(repo), "ls-files", "*Cargo.toml"], text=True).splitlines():
-        p = repo / name
-        old = p.read_text()
-        text = old
-        text = re.sub(r'\{\s*git\s*=\s*"https://github\.com/itshak/plybyte\.git"\s*,\s*rev\s*=\s*"' + common_pin + r'"\s*\}',
-                      '{ package = "chessdb", path = ' + json.dumps(str(common)) + ' }', text)
-        text = re.sub(r'\{\s*git\s*=\s*"https://github\.com/itshak/gigachess-rs\.git"\s*,\s*rev\s*=\s*"' + gc_pin + r'"\s*\}',
-                      '"=' + PINS["gigachess"] + '"', text)
-        if repo != cb:
-            for dep in ("cbvault", "cbvault-format", "cbvault-fixtures", "cbvault-chess"):
-                pattern = r'(?m)^(' + dep + r'\s*=\s*)\{\s*git\s*=\s*"https://github\.com/itshak/cbvault\.git"\s*,\s*rev\s*=\s*"' + cb_pin + r'"([^}]*)\}'
-                text = re.sub(pattern, lambda m: m[1] + "{ path = " + json.dumps(str(cb / "crates" / dep)) + m[2] + "}", text)
-        if old != text:
-            p.write_text(text)
-            tomllib.loads(text)
-            changes += 1
-    assert changes, repo
+def patch_manifest(path, cb, registry):
+    text = path.read_text()
+    start = text.index("[patch.crates-io]")
+    before = text[:start]
+    after = text[start:].splitlines()[1:]
+    # Only change the coordinated overrides; preserve unrelated sections.
+    assert all(not line.strip() or line.strip().startswith("#") or "=" in line for line in after)
+    assert not any(line.strip().startswith("[") for line in after)
+    overrides = {"chessdb": ROOT}
+    for name in ("cbvault","cbvault-format","cbvault-chess","cbvault-fixtures"):
+        overrides[name] = cb/"crates"/name
+    if not registry:
+        before += "[patch.crates-io]\n"
+        before += 'gigachess = { git = "https://github.com/itshak/gigachess-rs.git", rev = "'+PINS["gigachess_revision"]+'" }\n'
+    else:
+        before += "[patch.crates-io]\n"
+    before += "".join(n+" = { path = "+json.dumps(str(p))+" }\n" for n,p in overrides.items())
+    path.write_text(before)
+    tomllib.loads(before)
 
-def resolve(manifest):
+def resolve(manifest, registry):
     run("cargo", "update", "--workspace", "--manifest-path", manifest)
-    meta = json.loads(subprocess.check_output(["cargo", "metadata", "--locked", "--format-version", "1", "--manifest-path", str(manifest)]))
+    meta = json.loads(subprocess.check_output(["cargo", "metadata", "--locked", "--all-features", "--format-version", "1", "--manifest-path", str(manifest)]))
     common = [p for p in meta["packages"] if p["name"] == "chessdb"]
-    assert len(common) == 1 and common[0]["version"] == "0.1.0", common
-    assert pathlib.Path(common[0]["manifest_path"]).resolve() == ROOT / "Cargo.toml"
+    assert len(common) == 1 and common[0]["version"] == "0.2.0", common
+    assert pathlib.Path(common[0]["manifest_path"]).resolve() == ROOT/"Cargo.toml"
     assert not any(p["name"] == "chessdb-core-poc" for p in meta["packages"])
-    return common[0]["id"]
+    gc = [p for p in meta["packages"] if p["name"]=="gigachess"]
+    assert len(gc)==1 and gc[0]["version"]==PINS["gigachess"],gc
+    if registry:
+        assert gc[0]["source"]=="registry+https://github.com/rust-lang/crates.io-index"
+    else:
+        assert gc[0]["source"].endswith("#"+PINS["gigachess_revision"])
+    return common[0]["id"], gc[0]["id"]
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("scratch", type=pathlib.Path)
+    p.add_argument("--registry-gigachess", action="store_true",
+                   help="Require the published upstream identity (mandatory for release).")
     a = p.parse_args()
     scratch = a.scratch.resolve()
     scratch.mkdir(parents=True, exist_ok=False)
     cb = checkout("cbvault", scratch)
     pb = checkout("plybyte", scratch)
-    rewrite_manifests(cb, cb, ROOT)
-    rewrite_manifests(pb, cb, ROOT)
-    # Exercise direct public nominal type identity as well as the existing
-    # independent native annotation membership and attachment fixture.
-    manifest = pb / "research/shared-api-consumer/Cargo.toml"
-    text = manifest.read_text().replace("[dependencies]\n", "[dependencies]\nchessdb = { path = " + json.dumps(str(ROOT)) + " }\n", 1)
-    manifest.write_text(text)
-    fixture = manifest.parent / "tests/annotation_pair.rs"
-    text = fixture.read_text()
-    fixture.write_text(text + """
-#[test]
-fn independent_public_query_identity() {
-    let q = chessdb::query::Query::new(chessdb::query::Expr::True);
-    let _: &cbvault::query::native_expression::contracts::Query = &q;
-    let _: &plybyte::native_query::Query = &q;
-    let board = gigachess::Board::startpos();
-    let _ = chessdb::query::ExactPosition::from_board(&board);
-}
-""")
+    # The existing CBVault direct Git dependency must resolve the exact
+    # current common checkout, not the older common candidate.
+    m = cb/"crates/cbvault/Cargo.toml"
+    s = m.read_text()
+    s,n = re.subn(r'(?m)^chessdb = \{[^\n]+\}$',
+                  lambda _: 'chessdb = { version = "0.2.0", path = '+json.dumps(str(ROOT))+' }',s)
+    assert n==1
+    m.write_text(s)
+    tomllib.loads(s)
+    if a.registry_gigachess:
+        m=cb/"Cargo.toml"
+        s=m.read_text()
+        s,n=re.subn(r'(?m)^\[patch\.crates-io\]\n[^\n]*gigachess[^\n]*\n?', '', s)
+        assert n==1
+        m.write_text(s)
+        tomllib.loads(s)
+    manifest=pb/"research/canonical-api-consumer/Cargo.toml"
+    for m in [pb/"Cargo.toml",manifest]:
+        patch_manifest(m,cb,a.registry_gigachess)
     ids = {
-        "cbvault": resolve(cb / "Cargo.toml"),
-        "plybyte": resolve(pb / "Cargo.toml"),
-        "paired": resolve(manifest),
+        "cbvault": resolve(cb/"Cargo.toml",a.registry_gigachess),
+        "plybyte": resolve(pb/"Cargo.toml",a.registry_gigachess),
+        "paired": resolve(manifest,a.registry_gigachess),
     }
     assert len(set(ids.values())) == 1, ids
-    run("cargo", "test", "--locked", "--manifest-path", cb / "Cargo.toml", "-p", "cbvault",
-        "--lib", "--test", "query_annotations_shared", "--test", "query_game_data", "--test", "query_position")
-    run("cargo", "test", "--locked", "--manifest-path", pb / "Cargo.toml", "-p", "plybyte",
-        "--features", "cbvault", "--test", "native_preview")
-    run("cargo", "test", "--locked", "--manifest-path", manifest, "--test", "annotation_pair")
-    (scratch / "receipt.json").write_text(json.dumps({"passed": True, "pins": PINS, "common_ids": ids,
-        "chessdb_revision": subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()}, indent=2) + "\n")
+    run("cargo","test","--locked","--manifest-path",cb/"Cargo.toml","-p","cbvault",
+        "--lib","--test","query_annotations_shared","--test","query_game_data","--test","query_position","--test","query_material_shared")
+    run("cargo","test","--locked","--manifest-path",pb/"Cargo.toml","-p","plybyte",
+        "--features","native,cbvault,research","--test","native_preview","--test","canonical_native")
+    run("cargo","test","--locked","--manifest-path",manifest,"--test","annotation_pair")
+    (scratch/"receipt.json").write_text(json.dumps({"passed":True,"pins":PINS,"common_and_gigachess_ids":ids,
+        "registry_gigachess":a.registry_gigachess,"chessdb_revision":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()},indent=2)+"\n")
 
 if __name__ == "__main__":
     main()

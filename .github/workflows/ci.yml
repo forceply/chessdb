@@ -72,7 +72,6 @@ jobs:
             target/package/receipt.json
   downstream:
     name: Native CBVault and PlyByte integration
-    if: "!startsWith(github.ref, 'refs/heads/experiment/chessdb-v02-contracts')"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -83,11 +82,14 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal
-      - run: sudo apt-get update && sudo apt-get install -y libclang-dev
       - run: |
           set -euo pipefail
           export CARGO_TARGET_DIR="$RUNNER_TEMP/native-target"
-          python3 ci/qualify-downstream.py "$RUNNER_TEMP/chessdb-downstream"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            python3 ci/qualify-downstream.py "$RUNNER_TEMP/chessdb-downstream" --registry-gigachess
+          else
+            python3 ci/qualify-downstream.py "$RUNNER_TEMP/chessdb-downstream"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: downstream-receipt

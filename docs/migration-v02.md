@@ -81,3 +81,13 @@ Re-run exact membership and witness oracles, both formats, analysis,
 custom starts, annotation source coverage, pagination, Material and
 ranked explorer performance. The CDBCUR02 wire is canonical and bounded;
 CDBCUR01 is rejected. No physical database-format change is authorized.
+
+## Coordinated integration gate
+
+The mandatory downstream CI now selects the actual canonical CBVault and
+PlyByte revisions listed in ci/downstream-pins.json. The exact current
+ChessDB checkout is used directly in isolated copies of both backends.
+The test checks one nominal common identity, native regressions and
+independent paired annotation membership, coverage and attachment evidence.
+Tag qualification requires published GigaChess 0.4.1, not the Git override.
+No tag can publish while the downstream job fails.
