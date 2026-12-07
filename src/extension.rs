@@ -194,7 +194,10 @@ pub trait QueryPredicate {
 /// code, and contains no dynamic callable or per-record trait object.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Predicate {
-    descriptor: Descriptor,
+    // The associated descriptor is immutable, compiler-promoted data.
+    // Keep it outside the inline expression: ordinary built-in predicates
+    // must not pay the size cost of a driver extension schema.
+    descriptor: &'static Descriptor,
     parameters: Box<[u8]>,
 }
 impl Predicate {
@@ -209,12 +212,12 @@ impl Predicate {
             return Err(Error::ResourceLimit);
         }
         Ok(Self {
-            descriptor: P::DESCRIPTOR,
+            descriptor: &P::DESCRIPTOR,
             parameters: parameters.into_boxed_slice(),
         })
     }
     pub const fn descriptor(&self) -> Descriptor {
-        self.descriptor
+        *self.descriptor
     }
     pub fn parameters(&self) -> &[u8] {
         &self.parameters

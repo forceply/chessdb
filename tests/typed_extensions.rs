@@ -225,3 +225,16 @@ fn query_extension_is_fail_closed_and_exactly_cursor_bound() {
         Err(q::QueryError::CursorQueryMismatch)
     ));
 }
+
+#[test]
+fn extension_metadata_does_not_inflate_builtin_query_nodes() {
+    use chessdb::{
+        extension::Predicate,
+        query::{PositionSearch, RecordAtom},
+    };
+    use std::mem::{align_of, size_of};
+    // Internal representation budget, not an ABI promise. Extensions are
+    // cold query data; they should fit within the existing built-in variants.
+    assert!(size_of::<Predicate>() <= size_of::<PositionSearch>());
+    assert!(size_of::<RecordAtom>() <= size_of::<PositionSearch>() + align_of::<RecordAtom>());
+}
