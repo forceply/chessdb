@@ -40,3 +40,34 @@ fn portable_date_preserves_legacy_record_bytes() {
         }
     }
 }
+
+#[test]
+fn provenance_is_versioned_and_validated() {
+    use chessdb::metadata::SourceProvenance;
+    let p = SourceProvenance::new(
+        "org.example.driver",
+        "record-facts",
+        1,
+        Some(chessdb::GameId(0)),
+        &[1, 2, 3],
+    )
+    .unwrap();
+    assert!(p.matches("org.example.driver", "record-facts", 1));
+    assert!(!p.matches("org.example.driver", "record-facts", 2));
+    assert_eq!(p.bytes(), &[1, 2, 3]);
+    assert_eq!(p.source_record(), Some(chessdb::GameId(0)));
+    assert!(SourceProvenance::new("invalid", "record-facts", 1, None, &[]).is_err());
+    assert!(SourceProvenance::new("org.example.driver", "record-facts", 0, None, &[]).is_err());
+    #[cfg(feature = "serde")]
+    {
+        for bytes in [vec![42; 13], vec![19; 32]] {
+            let p = SourceProvenance::new("org.example.driver", "record-facts", 1, None, &bytes)
+                .unwrap();
+            let encoded = bincode::serialize(&p).unwrap();
+            assert_eq!(
+                bincode::deserialize::<SourceProvenance>(&encoded).unwrap(),
+                p
+            );
+        }
+    }
+}

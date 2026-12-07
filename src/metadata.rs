@@ -164,6 +164,9 @@ impl TimeControls {
     pub const fn union(self, other: Self) -> Self {
         Self(self.0 | other.0)
     }
+    pub const fn valid(self) -> bool {
+        self.0 != 0 && self.0 & !15 == 0
+    }
     pub const fn contains(self, class: TimeControl) -> bool {
         self.0 & Self::single(class).0 != 0
     }
@@ -286,3 +289,6 @@ pub trait MetadataView {
         Fact::Unsupported
     }
 }
+
+mod provenance;
+pub use provenance::SourceProvenance;

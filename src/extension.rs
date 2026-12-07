@@ -133,7 +133,7 @@ impl Descriptor {
         Ok(self)
     }
 }
-fn identifier(s: &str) -> bool {
+pub(crate) fn identifier(s: &str) -> bool {
     let bytes = s.as_bytes();
     !bytes.is_empty()
         && bytes.len() <= 63
@@ -143,7 +143,7 @@ fn identifier(s: &str) -> bool {
             .iter()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
 }
-fn namespace(s: &str) -> bool {
+pub(crate) fn namespace(s: &str) -> bool {
     s.len() <= 253 && s.contains('.') && s.split('.').all(identifier)
 }
 
