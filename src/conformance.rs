@@ -119,3 +119,124 @@ pub fn check_read<D: ReadDatabase>(
         Ok(result)
     }).map_err(Failure::Driver)?
 }
+
+/// Independent expectations for an exact, game-derived opening explorer.
+/// Rows are in the requested query's canonical rank order, one per record.
+/// Continuation counts and results must come from the fixture, not the driver.
+pub struct GoldenOpening<'a> {
+    pub query: &'a crate::query::Query,
+    pub target: &'a crate::query::ExactPosition,
+    pub rows: &'a [crate::query::ExplorerRow],
+    pub continuations: &'a std::collections::BTreeMap<Option<u16>, crate::query::ExplorerStats>,
+}
+
+/// Check the optional exact explorer without requiring it of minimal readers.
+/// Validate independent aggregate and count operations, ranked bounded pages,
+/// continuation/ply identity, snapshot binding, and count-free pagination.
+/// The caller supplies a supported query and opens the read scope.
+pub fn check_opening<S: crate::read::OpeningExplorer>(
+    session: &S,
+    golden: &GoldenOpening<'_>,
+) -> Result<(), Failure<S::Error>> {
+    use crate::query::Sort;
+    let bad = Failure::Contract;
+    let total = golden.rows.len() as u64;
+    let mut seen = std::collections::BTreeSet::new();
+    let mut buckets = std::collections::BTreeMap::<Option<u16>, u64>::new();
+    for row in golden.rows {
+        if !seen.insert(row.id) {
+            return Err(bad("duplicate golden opening record"));
+        }
+        *buckets.entry(row.next).or_default() += 1;
+    }
+    if buckets.len() != golden.continuations.len()
+        || golden.continuations.iter().any(|(word, stats)| {
+            buckets.get(word) != Some(&stats.count)
+                || [
+                    stats.white_wins,
+                    stats.black_wins,
+                    stats.draws,
+                    stats.both_lost,
+                    stats.unfinished,
+                    stats.unscored,
+                ]
+                .into_iter()
+                .try_fold(0u64, u64::checked_add)
+                    != Some(stats.count)
+                || stats.rating_count.iter().any(|n| *n > stats.count)
+        })
+    {
+        return Err(bad("inconsistent golden opening aggregates"));
+    }
+
+    let snapshot = session.snapshot();
+    let stats = session
+        .opening_statistics(golden.query, golden.target)
+        .map_err(Failure::Driver)?;
+    if !stats.matches(snapshot, golden.query, golden.target)
+        || stats.selection.sort() != Sort::Id
+        || stats.total != total
+        || &stats.continuations != golden.continuations
+    {
+        return Err(bad("opening statistics mismatch"));
+    }
+    if session
+        .opening_count(golden.query, golden.target)
+        .map_err(Failure::Driver)?
+        != total
+    {
+        return Err(bad("opening exact count mismatch"));
+    }
+
+    for limit in [1, 3] {
+        for exact in [false, true] {
+            let mut offset = 0usize;
+            let mut request = PageRequest::new(limit).expect("valid constant page size");
+            if exact {
+                request = request.with_total();
+            }
+            loop {
+                let page = session
+                    .opening_rows(golden.query, golden.target, &request)
+                    .map_err(Failure::Driver)?;
+                if page.snapshot != snapshot
+                    || page.page.exact_total != exact.then_some(total)
+                    || page.rows.len() > limit
+                    || page.rows.len() != page.page.ids.len()
+                    || page
+                        .rows
+                        .iter()
+                        .zip(&page.page.ids)
+                        .any(|(row, id)| row.id != *id)
+                    || (page.rows.is_empty() && page.page.next.is_some())
+                {
+                    return Err(bad("opening page shape or total mismatch"));
+                }
+                let end = offset
+                    .checked_add(page.rows.len())
+                    .ok_or_else(|| bad("opening row overflow"))?;
+                if golden.rows.get(offset..end) != Some(page.rows.as_slice()) {
+                    return Err(bad("opening ranked rows mismatch"));
+                }
+                offset = end;
+                match page.page.next {
+                    Some(cursor) if offset < golden.rows.len() => {
+                        if cursor.snapshot() != snapshot {
+                            return Err(bad("opening cursor snapshot mismatch"));
+                        }
+                        request = PageRequest::new(limit).unwrap().after(cursor);
+                        if exact {
+                            request = request.with_total();
+                        }
+                    }
+                    None if offset == golden.rows.len() => break,
+                    _ => return Err(bad("opening cursor termination mismatch")),
+                }
+            }
+        }
+    }
+    if session.snapshot() != snapshot {
+        return Err(bad("snapshot changed during opening exploration"));
+    }
+    Ok(())
+}
