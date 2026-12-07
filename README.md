@@ -36,7 +36,7 @@ Once 0.2.0 is authorized and published, use:
 ```toml
 [dependencies]
 chessdb = "0.2.0"
-gigachess = "0.4.0"
+gigachess = "0.4.1"
 ```
 
 All participating native backends must resolve one common nominal type

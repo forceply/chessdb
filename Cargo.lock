@@ -61,9 +61,9 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "gigachess"
-version = "0.4.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9dd7cb25cd7a6c8478df4c503db1f05bde5679c2179effe28cfd28f8b5929624"
+checksum = "c23f788e7b4e46b74d3bf1f23523b36b2322b2c737de8dcc42822e2ba9fbf2fa"
 dependencies = [
  "arrayvec",
  "rayon",

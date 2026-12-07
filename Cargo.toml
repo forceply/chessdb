@@ -15,7 +15,7 @@ categories = ["games", "algorithms", "data-structures"]
 include = ["/src/**", "/examples/**", "/tests/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md", "/CHANGELOG.md"]
 
 [dependencies]
-gigachess = "0.4.0"
+gigachess = "0.4.1"
 unicode-normalization = "0.1.26"
 serde = { version = "1", features = ["derive"], optional = true }
 
