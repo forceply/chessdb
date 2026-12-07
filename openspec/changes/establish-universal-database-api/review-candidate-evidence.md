@@ -92,3 +92,26 @@ on exact coordinated revisions. See performance-qualification.md.
 See scid-feedback-disposition.md for specific F01–F15 dispositions. This packet
 is suitable for inspecting current implementation and identifying missing work;
 it does not override the owner-mandated gate.
+
+## Added independent review fixtures (December 7)
+
+Standalone `examples/minimal_driver.rs` implements a count-free-only
+read session, typed factory, sparse identities and Rc-backed immutable
+source, and selects distinct concrete types at operation boundary. It
+passes independent golden conformance on Rust 1.88; external package
+verification now compiles this example as well as typed_query. The
+independent suite also exercises a ranked page with equal ratings,
+missing rating, exact count and encoded cursor resume, and actual legal
+513-ply replay with the first matching position beyond ply 512. All
+62 tests passed on Rust 1.88, strict all-target/all-feature Clippy on 1.97.1,
+and fmt passed. No production library source changes in these additions;
+the native pins still resolve against the same source contract.
+
+See review-surface-map.md for the concrete consumer/SPI and metadata
+caller audit. The remaining raw-field/coverage decisions are explicit,
+not falsely marked closed. Hosted run 47899381160 passed all six
+platform contract jobs, MSRV and original package job; downstream failed
+on earlier pins. Exact documentation/pin checkpoint 052af3f run
+47900080962 reported startup_failure. Exact downstream and benchmark
+runs remain incomplete. These are review gate blockers, not a reason
+to replace native paths or claim equivalence.

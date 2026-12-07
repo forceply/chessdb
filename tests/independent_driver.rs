@@ -837,3 +837,123 @@ fn deleted_playable_record_retains_body_and_cursor_scope() {
     })
     .unwrap();
 }
+
+#[test]
+fn ranked_native_pagination_keeps_ties_missing_and_exact_total() {
+    let snapshot = fixture().snapshot;
+    let query = q::Query::new(q::Expr::True).with_sort(q::Sort::WhiteEloDescending);
+    let mut db = fixture();
+    db.records
+        .get_mut(&GameId(0))
+        .unwrap()
+        .game
+        .header
+        .white_elo = Some(2400);
+    db.records
+        .get_mut(&GameId(19))
+        .unwrap()
+        .game
+        .header
+        .white_elo = Some(2400);
+    // Equal ratings use the source-local ID as the deterministic tie breaker;
+    // an unknown rating sorts last even for descending rank.
+    let mut keys: Vec<_> = db
+        .records
+        .iter()
+        .rev()
+        .map(|(id, r)| query.sort().key(*id, &GameFacts(&r.game)).unwrap())
+        .collect();
+    keys.sort();
+    assert_eq!(
+        keys.iter().map(|k| k.id()).collect::<Vec<_>>(),
+        [GameId(0), GameId(19), GameId(u64::MAX)]
+    );
+    let request = q::PageRequest::new(1).unwrap().with_total();
+    let first = request
+        .finish_ordered(snapshot, &query, None, &keys[..1], true, Some(3))
+        .unwrap();
+    assert_eq!(first.ids, [GameId(0)]);
+    let token = first.next.unwrap().encode().unwrap();
+    let cursor = q::Cursor::decode(&token, snapshot, &query, None).unwrap();
+    let second = q::PageRequest::new(1)
+        .unwrap()
+        .after(cursor)
+        .with_total()
+        .finish_ordered(snapshot, &query, None, &keys[1..2], true, Some(3))
+        .unwrap();
+    assert_eq!(second.ids, [GameId(19)]);
+    assert_eq!(second.exact_total, Some(3));
+    let end = q::PageRequest::new(1)
+        .unwrap()
+        .after(second.next.unwrap())
+        .with_total()
+        .finish_ordered(snapshot, &query, None, &keys[2..], false, Some(3))
+        .unwrap();
+    assert_eq!(end.ids, [GameId(u64::MAX)]);
+    assert_eq!(end.exact_total, Some(3));
+    assert!(end.next.is_none());
+    assert!(matches!(
+        q::Cursor::decode(
+            &token,
+            snapshot,
+            &query.clone().with_sort(q::Sort::Id),
+            None
+        ),
+        Err(q::QueryError::CursorQueryMismatch)
+    ));
+}
+
+#[test]
+fn independently_replayed_long_game_explorer_finds_position_after_ply_512() {
+    use chessdb::read::OpeningRows;
+    use chessdb::record::{Annotation, Node};
+    let mut db = fixture();
+    let r = db.records.get_mut(&GameId(19)).unwrap();
+    let mut board = gigachess::Board::startpos();
+    let mut append = |from: u8, to: u8| {
+        let mv = *board
+            .legal_moves()
+            .iter()
+            .find(|m| m.from().0 == from && m.to().0 == to)
+            .unwrap();
+        board.play_checkered(mv).unwrap();
+        r.game.line.moves.push(Node {
+            word: mv.word(),
+            annotation: Annotation {
+                before: vec![],
+                after: vec![],
+                nags: vec![],
+            },
+            alternatives: vec![],
+        });
+    };
+    for _ in 0..128 {
+        append(6, 21);
+        append(62, 45);
+        append(21, 6);
+        append(45, 62);
+    }
+    append(12, 28);
+    r.game.header.mainline_plies = 513;
+    r.attributes = RecordAttributes::authored(&r.game).unwrap();
+    let target = q::ExactPosition::from_board(&board);
+    db.read(&Cancel::default(), |s| {
+        let page = s.opening_rows(
+            &q::Query::new(q::Expr::True),
+            &target,
+            &q::PageRequest::new(1)?.with_total(),
+        )?;
+        assert_eq!(
+            page.rows,
+            [q::ExplorerRow {
+                id: GameId(19),
+                ply: 513,
+                next: None
+            }]
+        );
+        assert_eq!(page.page.exact_total, Some(1));
+        assert!(page.page.next.is_none());
+        Ok(())
+    })
+    .unwrap();
+}

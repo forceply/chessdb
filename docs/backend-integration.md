@@ -78,3 +78,16 @@ exists. Prefer a single coherent current contract and borrowed static dispatch. 
 
 For the first coordinated backend implementations see the exact versions
 and qualification links in [compatibility.md](compatibility.md).
+
+## Minimal independent driver
+
+Run `cargo run --example minimal_driver`. The example implements only
+ReadDatabase, ReadSession and an optional typed DatabaseDriver factory, using
+a non-Send/non-Sync Rc-backed sorted record source and no native database
+dependency. It rejects counted browsing, supports sparse IDs including zero
+and u64::MAX, checks snapshot-bound cursors, and passes independent golden
+read conformance. A generic consumer also selects between two distinct
+concrete source implementations once per operation. This demonstrates API
+feasibility, not a native performance benchmark. Opening/search/writer
+profiles are independently optional. The package qualification compiles this
+example from the actual crate archive, not from the workspace source tree.
