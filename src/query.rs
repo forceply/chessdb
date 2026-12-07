@@ -1342,12 +1342,7 @@ impl MetadataOp {
                 Fact::Unsupported => Err(QueryError::Unsupported("ECO")),
             },
             Self::Score(s) => fact(view.score(), |v| v == *s),
-            Self::TimeControl(t) => fact(view.time_control_flags(), |v| match t {
-                TimeControl::Classical => v & 0xe0 == 0,
-                TimeControl::Rapid => v & 0x40 != 0,
-                TimeControl::Blitz => v & 0x20 != 0,
-                TimeControl::Correspondence => v & 0x80 != 0,
-            }),
+            Self::TimeControl(t) => fact(view.time_control_flags(), |v| t.matches_flags(v)),
             Self::Presence(Field::EcoCode, p) => match view.eco_code() {
                 Fact::Value(c) if !eco_valid(c) => Err(QueryError::Undecodable("ECO")),
                 f => presence(f, *p),

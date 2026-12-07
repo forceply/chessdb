@@ -101,6 +101,7 @@ pub struct EcoRange {
 
 /// Logical tournament time-control classification.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum TimeControl {
     /// Neither blitz, rapid nor correspondence.
     Classical,
@@ -114,6 +115,7 @@ pub enum TimeControl {
 
 /// How a game's main line ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Ending {
     /// The side to move is checkmated.
     Mate,
@@ -123,6 +125,17 @@ pub enum Ending {
     Check,
     /// None of the above.
     Other,
+}
+
+impl TimeControl {
+    pub fn matches_flags(self, flags: u8) -> bool {
+        match self {
+            Self::Classical => flags & 0xe0 == 0,
+            Self::Blitz => flags & 0x20 != 0,
+            Self::Rapid => flags & 0x40 != 0,
+            Self::Correspondence => flags & 0x80 != 0,
+        }
+    }
 }
 
 impl PartialDate {

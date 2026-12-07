@@ -25,6 +25,10 @@ pub enum Error {
     Cancelled,
     NotFound,
     StaleCursor,
+    CursorQueryMismatch,
+    ResourceLimit,
+    Unavailable(String),
+    Internal(String),
     Io(String),
 }
 impl std::fmt::Display for Error {
@@ -33,6 +37,22 @@ impl std::fmt::Display for Error {
     }
 }
 impl std::error::Error for Error {}
+impl From<crate::query::QueryError> for Error {
+    fn from(e: crate::query::QueryError) -> Self {
+        use crate::query::QueryError as Q;
+        match e {
+            Q::Invalid(s) => Self::Invalid(s.into()),
+            Q::Unsupported(s) => Self::Unsupported(s),
+            Q::Undecodable(s) => Self::Corrupt(s.into()),
+            Q::Cancelled => Self::Cancelled,
+            Q::StaleCursor => Self::StaleCursor,
+            Q::CursorQueryMismatch => Self::CursorQueryMismatch,
+            Q::SnapshotConflict => Self::Conflict,
+            Q::ResourceLimit => Self::ResourceLimit,
+            Q::Backend(s) => Self::Internal(s.into()),
+        }
+    }
+}
 
 pub use crate::{GameId, query::Snapshot};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -1,0 +1,216 @@
+//! Native read contracts, independent of advanced search and physical storage.
+use crate::{
+    GameId,
+    annotation::Inventory,
+    query::{Eligibility, Page, PageRequest, Snapshot},
+    record::{Cancel, Error, records::PlayableRecord},
+};
+
+/// Stable driver identification, independent of package and format versions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DriverDescriptor {
+    namespace: &'static str,
+    name: &'static str,
+}
+impl DriverDescriptor {
+    pub const fn new(namespace: &'static str, name: &'static str) -> Self {
+        Self { namespace, name }
+    }
+    pub const fn namespace(self) -> &'static str {
+        self.namespace
+    }
+    pub const fn name(self) -> &'static str {
+        self.name
+    }
+}
+
+/// The actual consistency guarantee, not the persistence of cursor bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Consistency {
+    /// The caller must prevent mutation of the source for the session.
+    ImmutableByContract,
+    /// The engine pins a stable read transaction.
+    Transactional,
+    /// The engine owns an immutable snapshot of its records.
+    ImmutableSnapshot,
+}
+
+/// Portable error categories. A native error may retain its original cause.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ErrorKind {
+    Invalid,
+    Unsupported,
+    Missing,
+    Corrupt,
+    Unavailable,
+    Io,
+    Cancelled,
+    ResourceLimit,
+    Busy,
+    Conflict,
+    ReadOnly,
+    StaleCursor,
+    CursorQueryMismatch,
+    Internal,
+}
+pub trait ClassifiedError: std::error::Error {
+    fn kind(&self) -> ErrorKind;
+}
+impl ClassifiedError for Error {
+    fn kind(&self) -> ErrorKind {
+        match self {
+            Error::Invalid(_) => ErrorKind::Invalid,
+            Error::Corrupt(_) => ErrorKind::Corrupt,
+            Error::Unsupported(_) => ErrorKind::Unsupported,
+            Error::ReadOnly => ErrorKind::ReadOnly,
+            Error::Conflict => ErrorKind::Conflict,
+            Error::Busy => ErrorKind::Busy,
+            Error::Cancelled => ErrorKind::Cancelled,
+            Error::NotFound => ErrorKind::Missing,
+            Error::StaleCursor => ErrorKind::StaleCursor,
+            Error::Io(_) => ErrorKind::Io,
+            Error::CursorQueryMismatch => ErrorKind::CursorQueryMismatch,
+            Error::ResourceLimit => ErrorKind::ResourceLimit,
+            Error::Unavailable(_) => ErrorKind::Unavailable,
+            Error::Internal(_) => ErrorKind::Internal,
+        }
+    }
+}
+impl ClassifiedError for crate::query::QueryError {
+    fn kind(&self) -> ErrorKind {
+        use crate::query::QueryError as Q;
+        match self {
+            Q::Invalid(_) => ErrorKind::Invalid,
+            Q::Unsupported(_) => ErrorKind::Unsupported,
+            Q::Undecodable(_) => ErrorKind::Corrupt,
+            Q::Cancelled => ErrorKind::Cancelled,
+            Q::StaleCursor => ErrorKind::StaleCursor,
+            Q::CursorQueryMismatch => ErrorKind::CursorQueryMismatch,
+            Q::SnapshotConflict => ErrorKind::Conflict,
+            Q::ResourceLimit => ErrorKind::ResourceLimit,
+            Q::Backend(_) => ErrorKind::Internal,
+        }
+    }
+}
+
+/// Common annotation projection facts. A complete *stored* inventory says
+/// nothing about the completeness of any proprietary source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum CoverageSummary {
+    /// No assertion about original source coverage is available.
+    StoredLogical,
+    /// The source inventory was not established.
+    Unspecified,
+    /// Counts refer to source items, not individual NAG values.
+    NativeSource {
+        observed: u64,
+        text: u64,
+        symbols: u64,
+        omitted: u64,
+        unresolved_attachments: u64,
+        relocated_text: u64,
+        language_labels_omitted: u64,
+        symbol_roles_omitted: u64,
+        decoding_fallback: u64,
+        metadata_incomplete: bool,
+    },
+}
+impl CoverageSummary {
+    pub fn inventory(self) -> Inventory {
+        match self {
+            Self::StoredLogical => Inventory::StoredLogical,
+            Self::Unspecified => Inventory::Unspecified,
+            Self::NativeSource { .. } => Inventory::NativeSource,
+        }
+    }
+}
+/// A driver retains its complete native receipt; generic consumers may
+/// inspect the portable summary without copying the native details.
+pub trait ProjectionCoverage {
+    fn summary(&self) -> CoverageSummary;
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StoredLogicalCoverage;
+impl ProjectionCoverage for StoredLogicalCoverage {
+    fn summary(&self) -> CoverageSummary {
+        CoverageSummary::StoredLogical
+    }
+}
+
+/// Record identity is source/session-local; it is not an instruction to
+/// preserve the same numeric identifier in a destination database.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct ReadRecord<C> {
+    pub record: PlayableRecord,
+    pub coverage: C,
+}
+
+/// Minimum useful read profile. Browsing uses the same cursor semantics as
+/// Query::new(Expr::True).with_eligibility(scope).with_sort(Sort::Id).
+/// No advanced predicates, writes, threads, filesystem or async runtime are
+/// mandatory. A driver may implement only the eligible kinds it advertises.
+/// A browse must reject unsupported scopes before accessing records.
+/// Operations observe the cancellation supplied to the enclosing read scope.
+pub trait ReadSession {
+    type Error: ClassifiedError + From<Error>;
+    type Scratch: Default;
+    type Coverage: ProjectionCoverage;
+
+    fn driver(&self) -> DriverDescriptor;
+    fn snapshot(&self) -> Snapshot;
+    fn consistency(&self) -> Consistency;
+    fn supports_eligibility(&self, scope: Eligibility) -> bool;
+    fn browse(&self, scope: Eligibility, request: &PageRequest) -> Result<Page, Self::Error>;
+    /// Read a playable record, including its projection receipt. Nonplayable
+    /// identities must not be represented as synthetic games.
+    fn read_record(
+        &self,
+        id: GameId,
+        scratch: &mut Self::Scratch,
+    ) -> Result<ReadRecord<Self::Coverage>, Self::Error>;
+}
+
+/// Scoped acquisition is compatible with native transaction lifetimes.
+/// The callback result cannot borrow from the temporary session.
+pub trait ReadDatabase {
+    type Error: ClassifiedError + From<Error>;
+    type Session<'a>: ReadSession<Error = Self::Error>
+    where
+        Self: 'a;
+
+    fn read<T>(
+        &self,
+        cancel: &Cancel,
+        operation: impl FnOnce(&Self::Session<'_>) -> Result<T, Self::Error>,
+    ) -> Result<T, Self::Error>;
+}
+
+/// Optional exact opening explorer. Statistics and ranked rows are independent
+/// operations; implementations must not materialize ranked rows for statistics.
+pub trait OpeningExplorer: ReadSession {
+    fn opening_statistics(
+        &self,
+        query: &crate::query::Query,
+        target: &crate::query::ExactPosition,
+    ) -> Result<crate::query::OpeningStatistics, Self::Error>;
+    fn opening_rows(
+        &self,
+        query: &crate::query::Query,
+        target: &crate::query::ExactPosition,
+        request: &PageRequest,
+    ) -> Result<crate::query::OpeningRows, Self::Error>;
+    fn opening_count(
+        &self,
+        query: &crate::query::Query,
+        target: &crate::query::ExactPosition,
+    ) -> Result<u64, Self::Error>;
+}
+
+/// Optional exact query counting, independent of pagination or ranking.
+pub trait SearchCount: ReadSession {
+    fn query_count(&self, query: &crate::query::Query) -> Result<u64, Self::Error>;
+}

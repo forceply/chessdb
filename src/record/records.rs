@@ -22,22 +22,7 @@ impl From<GameResult> for Score {
         }
     }
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub enum TimeControl {
-    Classical,
-    Rapid,
-    Blitz,
-    Correspondence,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub enum Ending {
-    Mate,
-    Stalemate,
-    Check,
-    Other,
-}
+pub use crate::metadata::{Ending, TimeControl};
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct NameParts {
@@ -65,16 +50,6 @@ pub struct RecordFacts {
     pub time_control_flags: Option<u8>,
 }
 
-impl TimeControl {
-    pub fn matches_flags(self, flags: u8) -> bool {
-        match self {
-            Self::Classical => flags & 0xe0 == 0,
-            Self::Blitz => flags & 0x20 != 0,
-            Self::Rapid => flags & 0x40 != 0,
-            Self::Correspondence => flags & 0x80 != 0,
-        }
-    }
-}
 /// Storage-independent source metadata. No native record layout escapes the
 /// importer; source IDs are distinct from the local stable GameId.
 /// Missing facts are not inferred from a name, score, or position.
