@@ -41,24 +41,24 @@ jobs:
           REPO: ${{ matrix.repo }}
         run: |
           set -euo pipefail
-          mkdir evidence
+          mkdir universal-baseline-evidence
           read -r repository revision < <(python3 -c 'import json,os; d=json.load(open("ci/universal-api-baseline-pins.json"))[os.environ["REPO"]]; print(d["repository"], d["revision"])')
           git init "$RUNNER_TEMP/baseline"
           git -C "$RUNNER_TEMP/baseline" fetch --depth=1 "https://github.com/$repository.git" "$revision"
           git -C "$RUNNER_TEMP/baseline" checkout --detach FETCH_HEAD
           test "$(git -C "$RUNNER_TEMP/baseline" rev-parse HEAD)" = "$revision"
-          cp "$RUNNER_TEMP/baseline/Cargo.lock" evidence/Cargo.lock
-          { rustc -vV; cargo -V; uname -a; lscpu; free -m; df -h "$RUNNER_TEMP"; } > evidence/environment.txt
+          cp "$RUNNER_TEMP/baseline/Cargo.lock" universal-baseline-evidence/Cargo.lock
+          { rustc -vV; cargo -V; uname -a; lscpu; free -m; df -h "$RUNNER_TEMP"; } > universal-baseline-evidence/environment.txt
       - name: Compile public interface and retain raw compiler evidence
         shell: bash
         env:
           PACKAGE: ${{ matrix.package }}
         run: |
           set -euo pipefail
-          python3 ci/public-api-inventory.py --manifest "$RUNNER_TEMP/baseline/Cargo.toml" --package "$PACKAGE" --target-dir "$RUNNER_TEMP/target" --output evidence/profiles --powerset
+          python3 ci/public-api-inventory.py --manifest "$RUNNER_TEMP/baseline/Cargo.toml" --package "$PACKAGE" --target-dir "$RUNNER_TEMP/target" --output universal-baseline-evidence/profiles --powerset
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: universal-baseline-${{ matrix.package }}
-          path: evidence/
+          path: universal-baseline-evidence/
           retention-days: 30
