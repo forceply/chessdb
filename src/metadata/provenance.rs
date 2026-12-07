@@ -73,11 +73,13 @@ struct OwnedSchema {
 pub struct SourceProvenance {
     schema: Schema,
     source_record: Option<GameId>,
+    origin: Option<crate::query::Snapshot>,
     bytes: Bytes,
 }
 impl PartialEq for SourceProvenance {
     fn eq(&self, other: &Self) -> bool {
         self.matches(other.namespace(), other.schema(), other.revision())
+            && self.origin == other.origin
             && self.source_record == other.source_record
             && self.bytes() == other.bytes()
     }
@@ -110,6 +112,7 @@ impl SourceProvenance {
                 revision,
             })),
             source_record,
+            origin: None,
             bytes: Bytes::new(bytes),
         })
     }
@@ -127,8 +130,23 @@ impl SourceProvenance {
         Ok(Self {
             schema: Schema::Static(schema),
             source_record,
+            origin: None,
             bytes: Bytes::new(bytes),
         })
+    }
+    pub fn with_origin(mut self, origin: crate::query::Snapshot) -> Self {
+        self.origin = Some(origin);
+        self
+    }
+    pub fn view(&self) -> ProvenanceView<'_> {
+        ProvenanceView {
+            namespace: self.namespace(),
+            schema: self.schema(),
+            revision: self.revision(),
+            origin: self.origin,
+            source_record: self.source_record,
+            bytes: self.bytes(),
+        }
     }
     pub fn namespace(&self) -> &str {
         match &self.schema {
@@ -162,11 +180,12 @@ impl SourceProvenance {
 impl serde::Serialize for SourceProvenance {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
-        let mut st = s.serialize_struct("SourceProvenance", 5)?;
+        let mut st = s.serialize_struct("SourceProvenance", 6)?;
         st.serialize_field("namespace", self.namespace())?;
         st.serialize_field("schema", self.schema())?;
         st.serialize_field("revision", &self.revision())?;
         st.serialize_field("source_record", &self.source_record)?;
+        st.serialize_field("origin", &self.origin)?;
         st.serialize_field("bytes", self.bytes())?;
         st.end()
     }
@@ -180,10 +199,56 @@ impl<'de> serde::Deserialize<'de> for SourceProvenance {
             schema: String,
             revision: u16,
             source_record: Option<GameId>,
+            origin: Option<crate::query::Snapshot>,
             bytes: Vec<u8>,
         }
         let w = Wire::deserialize(d)?;
         Self::new(w.namespace, w.schema, w.revision, w.source_record, &w.bytes)
+            .map(|mut p| {
+                p.origin = w.origin;
+                p
+            })
             .map_err(serde::de::Error::custom)
     }
+}
+
+/// A source-scoped native evidence view. The optional snapshot identifies
+/// the origin, not the destination of a later conversion. The view borrows
+/// both schema identity and payload, even for large native index entries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProvenanceView<'a> {
+    pub namespace: &'a str,
+    pub schema: &'a str,
+    pub revision: u16,
+    pub origin: Option<crate::query::Snapshot>,
+    pub source_record: Option<GameId>,
+    pub bytes: &'a [u8],
+}
+impl<'a> ProvenanceView<'a> {
+    pub fn from_static(
+        schema: &'static ProvenanceSchema,
+        origin: Option<crate::query::Snapshot>,
+        source_record: Option<GameId>,
+        bytes: &'a [u8],
+    ) -> Result<Self, Error> {
+        if bytes.len() > SourceProvenance::MAX_BYTES {
+            return Err(Error::ResourceLimit);
+        }
+        Ok(Self {
+            namespace: schema.namespace,
+            schema: schema.schema,
+            revision: schema.revision,
+            origin,
+            source_record,
+            bytes,
+        })
+    }
+}
+/// Optional native evidence access. A driver's record visitor can implement
+/// this trait on an existing borrowed view; no owned payload is required.
+pub trait BorrowedProvenance {
+    fn visit_provenance(
+        &self,
+        visit: impl FnMut(ProvenanceView<'_>) -> Result<(), Error>,
+    ) -> Result<(), Error>;
 }

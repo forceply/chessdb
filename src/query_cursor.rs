@@ -2,7 +2,7 @@
 //! This is not a query parser, database format, or authentication token.
 use super::*;
 
-const MAGIC: &[u8; 8] = b"CDBCUR02";
+const MAGIC: &[u8; 8] = b"CDBCUR03";
 const HEADER: usize = 57;
 /// Maximum encoded cursor size, including the exact query binding.
 pub const CURSOR_WIRE_MAX_BYTES: usize = 256 * 1024;
@@ -98,6 +98,33 @@ impl Encoder {
             NumberField::ReportedMainlineMoves => 4,
         })
     }
+    fn rating_kind(&mut self, side: PlayerSide, kind: RatingKind) -> Result<()> {
+        self.byte(match side {
+            PlayerSide::White => 0,
+            PlayerSide::Black => 1,
+        })?;
+        self.byte(match kind.system {
+            RatingSystem::Elo => 0,
+            RatingSystem::Generic => 1,
+            RatingSystem::Iccf => 2,
+            RatingSystem::Uscf => 3,
+            RatingSystem::Dwz => 4,
+            RatingSystem::Ecf => 5,
+        })?;
+        self.byte(match kind.category {
+            RatingCategory::Unspecified => 0,
+            RatingCategory::Classical => 1,
+            RatingCategory::Rapid => 2,
+            RatingCategory::Blitz => 3,
+            RatingCategory::Correspondence => 4,
+        })
+    }
+    fn count_unit(&mut self, unit: CountUnit) -> Result<()> {
+        self.byte(match unit {
+            CountUnit::Plies => 0,
+            CountUnit::FullMoves => 1,
+        })
+    }
     fn field(&mut self, f: Field) -> Result<()> {
         match f {
             Field::Text(t) => {
@@ -112,6 +139,15 @@ impl Encoder {
             Field::Score => self.byte(3),
             Field::TimeControl => self.byte(4),
             Field::EcoCode => self.byte(5),
+            Field::EventDate => self.byte(6),
+            Field::Rating(side, kind) => {
+                self.byte(7)?;
+                self.rating_kind(side, kind)
+            }
+            Field::ReportedCount(unit) => {
+                self.byte(8)?;
+                self.count_unit(unit)
+            }
         }
     }
     fn date(&mut self, d: PartialDate) -> Result<()> {
@@ -182,11 +218,39 @@ impl Encoder {
                 self.option(range.from, |e, v| e.put(&v.to_le_bytes()))?;
                 self.option(range.to, |e, v| e.put(&v.to_le_bytes()))
             }
+            MetadataAtom::EventDate(DateRange { from, to }) => {
+                self.byte(9)?;
+                self.option(*from, Self::date)?;
+                self.option(*to, Self::date)
+            }
+            MetadataAtom::Rating {
+                side,
+                kind,
+                min,
+                max,
+            } => {
+                self.byte(10)?;
+                self.rating_kind(*side, *kind)?;
+                self.option(*min, Self::u32)?;
+                self.option(*max, Self::u32)
+            }
+            MetadataAtom::ReportedCount { unit, min, max } => {
+                self.byte(11)?;
+                self.count_unit(*unit)?;
+                self.option(*min, Self::u32)?;
+                self.option(*max, Self::u32)
+            }
             MetadataAtom::EcoRange(r) => {
                 self.byte(8)?;
                 for c in [r.from, r.to] {
                     self.u16(c.code)?;
-                    self.option(c.sub, Self::byte)?;
+                    self.option(c.extension, |e, x| {
+                        e.byte(match x.scheme {
+                            EcoScheme::ChessBase => 0,
+                            EcoScheme::Scid => 1,
+                        })?;
+                        e.byte(x.subdivision)
+                    })?;
                 }
                 Ok(())
             }
@@ -651,14 +715,23 @@ mod tests {
             Cursor::decode(&wire, snapshot, &mean, None),
             Err(QueryError::CursorQueryMismatch)
         );
-        let eco = |sub| {
+        let eco = |sub: Option<u8>| {
             Query::new(Expr::atom(RecordAtom::Metadata(MetadataAtom::EcoRange(
                 EcoRange {
                     from: EcoCode {
                         code: 120,
-                        sub: Some(0),
+                        extension: Some(EcoExtension {
+                            scheme: EcoScheme::ChessBase,
+                            subdivision: 0,
+                        }),
                     },
-                    to: EcoCode { code: 120, sub },
+                    to: EcoCode {
+                        code: 120,
+                        extension: sub.map(|subdivision| EcoExtension {
+                            scheme: EcoScheme::ChessBase,
+                            subdivision,
+                        }),
+                    },
                 },
             ))))
         };

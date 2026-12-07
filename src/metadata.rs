@@ -1,5 +1,9 @@
 //! Portable scalar metadata vocabulary. Query composition lives in query.
 pub use crate::text::TextMatch;
+mod owned;
+mod scalars;
+pub use owned::AdditionalMetadata;
+pub use scalars::*;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Range {
     /// The inclusive lower bound; `None` is unbounded below.
@@ -85,15 +89,14 @@ pub struct DateRange {
     pub to: Option<PartialDate>,
 }
 
-/// An ECO code, with an optional sub-code: `B20` or `B20/03`.
+/// A base ECO code and an optional explicitly scheme-qualified subdivision.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct EcoCode {
     /// 0-499: A00-E99.
     pub code: u16,
-    /// The sub-code; `None` is the first as a lower bound and the last as an
-    /// upper bound.
-    pub sub: Option<u8>,
+    /// None means base classification only. Never compare different schemes.
+    pub extension: Option<EcoExtension>,
 }
 
 /// Inclusive ECO interval.
@@ -222,6 +225,7 @@ pub enum Fact<T> {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum TextField {
     White,
     Black,
@@ -260,6 +264,9 @@ pub enum Field {
     Score,
     TimeControl,
     EcoCode,
+    EventDate,
+    Rating(PlayerSide, RatingKind),
+    ReportedCount(CountUnit),
 }
 
 pub trait MetadataView {
@@ -281,6 +288,23 @@ pub trait MetadataView {
     fn date(&self) -> Fact<PartialDate> {
         Fact::Unsupported
     }
+    fn event_date(&self) -> Fact<PartialDate> {
+        Fact::Unsupported
+    }
+    /// Exact rating kind. Non-Elo systems never enter Elo aggregates.
+    fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
+        if kind == RatingKind::ELO {
+            self.number(match side {
+                PlayerSide::White => NumberField::WhiteElo,
+                PlayerSide::Black => NumberField::BlackElo,
+            })
+        } else {
+            Fact::Unsupported
+        }
+    }
+    fn reported_count(&self, _unit: CountUnit) -> Fact<ReportedCount> {
+        Fact::Unsupported
+    }
     fn score(&self) -> Fact<Score> {
         Fact::Unsupported
     }
@@ -291,7 +315,7 @@ pub trait MetadataView {
 }
 
 mod provenance;
-pub use provenance::{ProvenanceSchema, SourceProvenance};
+pub use provenance::{BorrowedProvenance, ProvenanceSchema, ProvenanceView, SourceProvenance};
 
 // The legacy logical Header encoded year as Option<u16>. Keep that exact
 // storage representation even though queries use the compact scalar.

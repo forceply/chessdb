@@ -2,7 +2,9 @@
 //! never an input to portable metadata evaluation.
 use super::*;
 use crate::metadata::{
-    EcoCode, Fact, MetadataView, NumberField, SourceProvenance, TextField, TimeControls,
+    AdditionalMetadata, BorrowedProvenance, CountUnit, EcoCode, Fact, MetadataView, NumberField,
+    PlayerSide, ProvenanceView, RatingKind, ReportedCount, SourceProvenance, TextField,
+    TimeControls,
 };
 pub use crate::metadata::{Ending, Score, TimeControl};
 pub use crate::query::{Eligibility, RecordKind};
@@ -44,6 +46,7 @@ pub struct RecordAttributes {
     pub subround: Option<u32>,
     pub time_controls: Fact<TimeControls>,
     pub provenance: Option<SourceProvenance>,
+    pub additional: Option<Box<AdditionalMetadata>>,
 }
 impl RecordAttributes {
     /// Ordinary explicitly authored record, not a guessed native record kind.
@@ -67,6 +70,7 @@ impl RecordAttributes {
             subround: None,
             time_controls: Fact::Missing,
             provenance: None,
+            additional: None,
         })
     }
     pub fn effective_eco(&self, header: &Header) -> Fact<EcoCode> {
@@ -99,7 +103,8 @@ impl RecordAttributes {
         if !consistent {
             return Err(Error::Invalid("record score mismatch".into()));
         }
-        if matches!(self.eco, Fact::Value(e) if e.code > 499 || e.sub.is_some_and(|v| v > 127))
+        if self.additional.as_ref().is_some_and(|m| !m.valid())
+            || matches!(self.eco, Fact::Value(e) if e.code > 499 || e.extension.is_some_and(|v|!v.valid()))
             || matches!(self.time_controls, Fact::Value(t) if !t.valid())
         {
             return Err(Error::Invalid("invalid semantic metadata".into()));
@@ -120,6 +125,12 @@ impl MetadataView for PlayableRecord {
     fn text(&self, field: TextField) -> Fact<&str> {
         let h = &self.game.header;
         let a = &self.attributes;
+        if a.additional
+            .as_ref()
+            .is_some_and(|m| m.undecodable_text.contains(&field))
+        {
+            return Fact::Undecodable;
+        }
         let value = match field {
             TextField::White => h.white.name.as_deref(),
             TextField::Black => h.black.name.as_deref(),
@@ -162,6 +173,34 @@ impl MetadataView for PlayableRecord {
         let d = self.game.header.date;
         crate::query::date_fact(d.year_opt(), d.month, d.day)
     }
+    fn event_date(&self) -> Fact<PartialDate> {
+        self.attributes
+            .additional
+            .as_ref()
+            .map_or(Fact::Unsupported, |m| m.event_date)
+    }
+    fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
+        if let Some(m) = &self.attributes.additional {
+            let r = m.rating(side, kind);
+            if r != Fact::Unsupported {
+                return r;
+            }
+        }
+        if kind == RatingKind::ELO {
+            self.number(match side {
+                PlayerSide::White => NumberField::WhiteElo,
+                PlayerSide::Black => NumberField::BlackElo,
+            })
+        } else {
+            Fact::Unsupported
+        }
+    }
+    fn reported_count(&self, unit: CountUnit) -> Fact<ReportedCount> {
+        self.attributes
+            .additional
+            .as_ref()
+            .map_or(Fact::Unsupported, |m| m.count(unit))
+    }
     fn score(&self) -> Fact<Score> {
         self.attributes.score
     }
@@ -170,5 +209,22 @@ impl MetadataView for PlayableRecord {
     }
     fn time_controls(&self) -> Fact<TimeControls> {
         self.attributes.time_controls
+    }
+}
+
+impl BorrowedProvenance for PlayableRecord {
+    fn visit_provenance(
+        &self,
+        mut visit: impl FnMut(ProvenanceView<'_>) -> Result<()>,
+    ) -> Result<()> {
+        if let Some(p) = &self.attributes.provenance {
+            visit(p.view())?;
+        }
+        if let Some(m) = &self.attributes.additional {
+            for p in &m.provenance {
+                visit(p.view())?;
+            }
+        }
+        Ok(())
     }
 }

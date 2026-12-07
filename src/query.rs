@@ -152,7 +152,10 @@ impl<A> Expr<A> {
 /// Missing, native undecodable, and backend unsupported are not equivalent.
 /// A backend must preflight unsupported fields; a decode error is reported
 /// when a needed field is read, never converted to Missing or false.
-pub use crate::metadata::{Fact, Field, MetadataView, NumberField, TextField};
+pub use crate::metadata::{
+    CountUnit, EcoExtension, EcoScheme, Fact, Field, MetadataView, NumberField, PlayerSide,
+    RatingCategory, RatingKind, RatingSystem, ReportedCount, TextField,
+};
 pub use crate::metadata::{Score, TimeControls};
 /// A relation of the two known ratings. Mean comparisons are exact,
 /// including half points, without rounding or integer division.
@@ -177,6 +180,18 @@ pub enum MetadataAtom {
         max: Option<u32>,
     },
     Date(DateRange),
+    EventDate(DateRange),
+    Rating {
+        side: PlayerSide,
+        kind: RatingKind,
+        min: Option<u32>,
+        max: Option<u32>,
+    },
+    ReportedCount {
+        unit: CountUnit,
+        min: Option<u32>,
+        max: Option<u32>,
+    },
     RatingPair {
         relation: RatingRelation,
         range: Range,
@@ -196,6 +211,9 @@ impl MetadataAtom {
             Self::Text { field, .. } => single(Field::Text(*field)),
             Self::Number { field, .. } => single(Field::Number(*field)),
             Self::Date(_) => single(Field::Date),
+            Self::EventDate(_) => single(Field::EventDate),
+            Self::Rating { side, kind, .. } => single(Field::Rating(*side, *kind)),
+            Self::ReportedCount { unit, .. } => single(Field::ReportedCount(*unit)),
             Self::RatingPair { .. } => [
                 Some(Field::Number(NumberField::WhiteElo)),
                 Some(Field::Number(NumberField::BlackElo)),
@@ -216,6 +234,8 @@ impl MetadataAtom {
                 Err(QueryError::Invalid("blank or oversized text predicate"))
             }
             Self::Number { min, max, .. }
+            | Self::Rating { min, max, .. }
+            | Self::ReportedCount { min, max, .. }
                 if min.is_none() && max.is_none() || min.zip(*max).is_some_and(|(a, b)| a > b) =>
             {
                 Err(QueryError::Invalid("invalid numeric bounds"))
@@ -231,17 +251,18 @@ impl MetadataAtom {
             Self::EcoRange(r)
                 if !eco_valid(r.from)
                     || !eco_valid(r.to)
-                    || eco_interval(r.from).0 > eco_interval(r.to).1 =>
+                    || eco_scheme(*r).is_err()
+                    || eco_bounds(*r).0 > eco_bounds(*r).1 =>
             {
                 Err(QueryError::Invalid("ECO range"))
             }
             Self::Score(Score::Unknown) => Err(QueryError::Invalid(
                 "unknown score: use missing score predicate",
             )),
-            Self::Date(r) if r.from.is_none() && r.to.is_none() => {
+            Self::Date(r) | Self::EventDate(r) if r.from.is_none() && r.to.is_none() => {
                 Err(QueryError::Invalid("empty date range"))
             }
-            Self::Date(r)
+            Self::Date(r) | Self::EventDate(r)
                 if [r.from, r.to].into_iter().flatten().any(|d| !d.valid())
                     || r.from
                         .zip(r.to)
@@ -303,30 +324,47 @@ fn date_matches(value: PartialDate, range: DateRange) -> Result<Truth> {
         Truth::Unknown
     })
 }
-fn eco_valid(code: EcoCode) -> bool {
-    code.code <= 499 && code.sub.is_none_or(|s| s <= 127)
+fn eco_valid(c: EcoCode) -> bool {
+    c.code <= 499 && c.extension.is_none_or(EcoExtension::valid)
 }
-fn eco_interval(code: EcoCode) -> (u32, u32) {
-    let base = u32::from(code.code) * 128;
-    (
-        base + u32::from(code.sub.unwrap_or(0)),
-        base + u32::from(code.sub.unwrap_or(127)),
-    )
+fn eco_scheme(r: EcoRange) -> Result<Option<EcoScheme>> {
+    let a = r.from.extension.map(|e| e.scheme);
+    let b = r.to.extension.map(|e| e.scheme);
+    if a.zip(b).is_some_and(|(a, b)| a != b) {
+        return Err(QueryError::Invalid("mixed ECO schemes"));
+    }
+    Ok(a.or(b))
+}
+fn eco_bounds(r: EcoRange) -> (u32, u32) {
+    // 256 leaves per base code, independent of native wire encoding.
+    let key = |c: EcoCode, upper: bool| {
+        u32::from(c.code) * 256
+            + c.extension.map_or(if upper { 255 } else { 0 }, |e| {
+                u32::from(e.subdivision) + 1
+            })
+    };
+    (key(r.from, false), key(r.to, true))
 }
 fn eco_matches(code: EcoCode, range: EcoRange) -> Result<Truth> {
     if !eco_valid(code) {
         return Err(QueryError::Undecodable("ECO"));
     }
-    let (lo, hi) = eco_interval(code);
-    let from = eco_interval(range.from).0;
-    let to = eco_interval(range.to).1;
-    Ok(if lo >= from && hi <= to {
-        Truth::Yes
-    } else if hi < from || lo > to {
-        Truth::No
-    } else {
-        Truth::Unknown
-    })
+    let (from, to) = eco_bounds(range);
+    let base = u32::from(code.code) * 256;
+    if base + 255 < from || base > to {
+        return Ok(Truth::No);
+    }
+    if base >= from && base + 255 <= to {
+        return Ok(Truth::Yes);
+    }
+    let Some(e) = code.extension else {
+        return Ok(Truth::Unknown);
+    };
+    if eco_scheme(range)? != Some(e.scheme) {
+        return Ok(Truth::Unknown);
+    }
+    let key = base + u32::from(e.subdivision) + 1;
+    Ok(Truth::known(from <= key && key <= to))
 }
 fn rating_pair(view: &impl MetadataView, relation: RatingRelation, range: Range) -> Result<Truth> {
     fn read(r: Fact<u32>) -> Result<Option<i64>> {
@@ -1099,6 +1137,9 @@ pub trait Capabilities {
         false
     }
     fn field(&self, field: Field) -> bool;
+    fn eco_scheme(&self, _scheme: EcoScheme) -> bool {
+        false
+    }
     fn eligibility(&self, scope: Eligibility) -> bool;
     /// Existing active-only drivers never silently include deleted records.
     fn state(&self, state: crate::lifecycle::StateSelection) -> bool {
@@ -1145,6 +1186,11 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
             return Err(QueryError::Unsupported("record predicate"));
         }
         match atom {
+            RecordAtom::Metadata(MetadataAtom::EcoRange(r))
+                if eco_scheme(*r)?.is_some_and(|s| !caps.eco_scheme(s)) =>
+            {
+                Err(QueryError::Unsupported("ECO extension scheme"))
+            }
             RecordAtom::Metadata(m) if !m.fields().all(|f| caps.field(f)) => {
                 Err(QueryError::Unsupported("metadata field"))
             }
@@ -1201,6 +1247,9 @@ enum MetadataOp {
     Text(TextField, Needle),
     Number(NumberField, Option<u32>, Option<u32>),
     Date(DateRange),
+    EventDate(DateRange),
+    Rating(PlayerSide, RatingKind, Option<u32>, Option<u32>),
+    ReportedCount(CountUnit, Option<u32>, Option<u32>),
     RatingPair(RatingRelation, Range),
     EcoRange(EcoRange),
     Score(Score),
@@ -1256,6 +1305,16 @@ impl MetadataOp {
             }
             MetadataAtom::Number { field, min, max } => Self::Number(*field, *min, *max),
             MetadataAtom::Date(r) => Self::Date(*r),
+            MetadataAtom::EventDate(r) => Self::EventDate(*r),
+            MetadataAtom::Rating {
+                side,
+                kind,
+                min,
+                max,
+            } => Self::Rating(*side, *kind, *min, *max),
+            MetadataAtom::ReportedCount { unit, min, max } => {
+                Self::ReportedCount(*unit, *min, *max)
+            }
             MetadataAtom::RatingPair { relation, range } => Self::RatingPair(*relation, *range),
             MetadataAtom::EcoRange(r) => Self::EcoRange(*r),
             MetadataAtom::Score(s) => Self::Score(*s),
@@ -1274,11 +1333,26 @@ impl MetadataOp {
             Self::Number(f, min, max) => fact(view.number(*f), |v| {
                 min.is_none_or(|n| v >= n) && max.is_none_or(|n| v <= n)
             }),
-            Self::Date(r) => match view.date() {
+            Self::Date(r) | Self::EventDate(r) => match if matches!(self, Self::Date(_)) {
+                view.date()
+            } else {
+                view.event_date()
+            } {
                 Fact::Value(d) => date_matches(d, *r),
                 Fact::Missing => Ok(Truth::Unknown),
                 Fact::Undecodable => Err(QueryError::Undecodable("date")),
                 Fact::Unsupported => Err(QueryError::Unsupported("date")),
+            },
+            Self::Rating(side, kind, min, max) => fact(view.rating(*side, *kind), |v| {
+                min.is_none_or(|n| v >= n) && max.is_none_or(|n| v <= n)
+            }),
+            Self::ReportedCount(unit, min, max) => match view.reported_count(*unit) {
+                Fact::Value(c) if c.unit == *unit => c.matches(*min, *max),
+                Fact::Value(_) | Fact::Undecodable => {
+                    Err(QueryError::Undecodable("reported count"))
+                }
+                Fact::Missing => Ok(Truth::Unknown),
+                Fact::Unsupported => Err(QueryError::Unsupported("reported count")),
             },
             Self::RatingPair(relation, range) => rating_pair(view, *relation, *range),
             Self::EcoRange(r) => match view.eco_code() {
@@ -1294,6 +1368,11 @@ impl MetadataOp {
                 f => presence(f, *p),
             },
             Self::Presence(Field::Date, p) => presence(view.date(), *p),
+            Self::Presence(Field::EventDate, p) => presence(view.event_date(), *p),
+            Self::Presence(Field::Rating(side, kind), p) => presence(view.rating(*side, *kind), *p),
+            Self::Presence(Field::ReportedCount(unit), p) => {
+                presence(view.reported_count(*unit), *p)
+            }
             Self::Presence(Field::Score, p) => presence(view.score(), *p),
             Self::Presence(Field::TimeControl, p) => presence(view.time_controls(), *p),
             Self::Presence(Field::Text(f), p) => presence(view.text(*f), *p),
@@ -2664,6 +2743,9 @@ mod tests {
         }
     }
     impl Capabilities for Caps {
+        fn eco_scheme(&self, _: EcoScheme) -> bool {
+            true
+        }
         fn variation_scope(&self, _: VariationScope) -> bool {
             true
         }
@@ -3006,7 +3088,13 @@ mod tests {
                 self.2
             }
         }
-        let code = |code, sub| EcoCode { code, sub };
+        let code = |code, sub: Option<u8>| EcoCode {
+            code,
+            extension: sub.map(|subdivision| EcoExtension {
+                scheme: EcoScheme::ChessBase,
+                subdivision,
+            }),
+        };
         let mean = MetadataAtom::RatingPair {
             relation: RatingRelation::Mean,
             range: Range::at_least(2400),

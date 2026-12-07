@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use gigachess::{Color, Role};
 
-use crate::metadata::{DateRange, EcoCode, EcoRange, PartialDate, Range};
+use crate::metadata::{DateRange, EcoCode, EcoExtension, EcoRange, EcoScheme, PartialDate, Range};
 use crate::{Fragment, Man};
 
 /// A field whose text could not be read.
@@ -111,13 +111,36 @@ impl FromStr for EcoCode {
 
     /// `B20` or `B20/03`.
     fn from_str(text: &str) -> Result<EcoCode, ParseError> {
-        let bad = || error("an ECO code (A00-E99, optionally /sub)", text);
-        let (code, sub) = match text.trim().split_once('/') {
-            Some((c, s)) => (
+        let bad = || error("ECO A00-E99, /0..127 (ChessBase), or a..z4 (SCID)", text);
+        let text = text.trim();
+        let (code, extension) = if let Some((c, s)) = text.split_once('/') {
+            let subdivision = s.parse::<u8>().ok().filter(|&n| n <= 127).ok_or_else(bad)?;
+            (
                 c,
-                Some(s.parse::<u8>().ok().filter(|s| *s < 128).ok_or_else(bad)?),
-            ),
-            None => (text.trim(), None),
+                Some(EcoExtension {
+                    scheme: EcoScheme::ChessBase,
+                    subdivision,
+                }),
+            )
+        } else if text.len() > 3 {
+            let (c, s) = text.split_at_checked(3).ok_or_else(bad)?;
+            let b = s.as_bytes();
+            if !(b.len() == 1 || b.len() == 2)
+                || !b[0].is_ascii_lowercase()
+                || b.len() == 2 && !(b'1'..=b'4').contains(&b[1])
+            {
+                return Err(bad());
+            }
+            let subdivision = 1 + (b[0] - b'a') * 5 + if b.len() == 2 { b[1] - b'0' } else { 0 };
+            (
+                c,
+                Some(EcoExtension {
+                    scheme: EcoScheme::Scid,
+                    subdivision,
+                }),
+            )
+        } else {
+            (text, None)
         };
         let bytes = code.as_bytes();
         if bytes.len() != 3 || !bytes[1].is_ascii_digit() || !bytes[2].is_ascii_digit() {
@@ -128,7 +151,7 @@ impl FromStr for EcoCode {
             _ => return Err(bad()),
         };
         let code = letter * 100 + u16::from(bytes[1] - b'0') * 10 + u16::from(bytes[2] - b'0');
-        Ok(EcoCode { code, sub })
+        Ok(EcoCode { code, extension })
     }
 }
 
@@ -139,14 +162,17 @@ impl FromStr for EcoRange {
     fn from_str(text: &str) -> Result<EcoRange, ParseError> {
         let (a, b) = split_range(text);
         let from = if a.is_empty() {
-            EcoCode { code: 0, sub: None }
+            EcoCode {
+                code: 0,
+                extension: None,
+            }
         } else {
             a.parse()?
         };
         let to = if b.is_empty() {
             EcoCode {
                 code: 499,
-                sub: None,
+                extension: None,
             }
         } else {
             b.parse()?
@@ -269,21 +295,24 @@ mod tests {
             "b20".parse::<EcoCode>().unwrap(),
             EcoCode {
                 code: 120,
-                sub: None
+                extension: None
             }
         );
         assert_eq!(
             "E99/99".parse::<EcoCode>().unwrap(),
             EcoCode {
                 code: 499,
-                sub: Some(99)
+                extension: Some(EcoExtension {
+                    scheme: EcoScheme::ChessBase,
+                    subdivision: 99
+                })
             }
         );
         assert!("F00".parse::<EcoCode>().is_err());
         assert!("B2".parse::<EcoCode>().is_err());
         let range: EcoRange = "A00-E99/99".parse().unwrap();
         assert_eq!(range.from.code, 0);
-        assert_eq!(range.to.sub, Some(99));
+        assert_eq!(range.to.extension.unwrap().subdivision, 99);
     }
 
     #[test]
