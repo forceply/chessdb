@@ -69,6 +69,15 @@ fn calendar_primitive_matches_independent_oracle() {
                 for day in std::iter::once(None).chain((0..=32).map(Some)) {
                     let d = PartialDate { year, month, day };
                     assert_eq!(c.evaluate(Fact::Value(d)), oracle(d, r), "{d:?}, {r:?}");
+                    assert_eq!(
+                        c.evaluate_parts(Some(year), month, day),
+                        c.evaluate(Fact::Value(d))
+                    );
+                    assert_eq!(
+                        c.evaluate_parts(d.year_opt(), month, day),
+                        c.evaluate(chessdb::metadata::date_fact(d.year_opt(), month, day))
+                    );
+
                     checked += 1;
                 }
             }

@@ -80,6 +80,21 @@ impl CompiledDateRange {
         }
         Ok(Self { from, to })
     }
+    /// Match native decoded components without first constructing a separately
+    /// validated date fact. This performs exactly one calendar validation.
+    #[inline]
+    pub fn evaluate_parts(
+        self,
+        year: Option<u16>,
+        month: Option<u8>,
+        day: Option<u8>,
+    ) -> Result<Truth> {
+        match year {
+            None if month.is_none() && day.is_none() => Ok(Truth::Unknown),
+            None => Err(QueryError::Undecodable("date")),
+            Some(year) => self.evaluate(Fact::Value(PartialDate { year, month, day })),
+        }
+    }
     /// Match an independently decoded fact. Missing cannot become a match
     /// under negation, and malformed dates never become missing.
     #[inline]
