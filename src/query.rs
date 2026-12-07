@@ -2551,6 +2551,7 @@ impl<'a> ExplorerCollector<'a> {
     }
     /// Native adapter calls this exactly once for a qualifying record's
     /// first mainline occurrence. No partial result is delivered on error.
+    #[inline(always)]
     pub fn push(
         &mut self,
         id: GameId,
@@ -2558,13 +2559,16 @@ impl<'a> ExplorerCollector<'a> {
         next: Option<u16>,
         view: &impl MetadataView,
     ) -> Result<()> {
-        if self.output.aggregates() {
-            self.continuations.entry(next).or_default().observe(view)?;
-        }
-        if self.output.ranks() {
-            self.push_rank(id, ply, next, view)
-        } else {
-            add(&mut self.page.total, 1)
+        match self.output {
+            ExplorerOutput::Rows => self.push_rank(id, ply, next, view),
+            ExplorerOutput::Statistics => {
+                self.continuations.entry(next).or_default().observe(view)?;
+                add(&mut self.page.total, 1)
+            }
+            ExplorerOutput::Combined => {
+                self.continuations.entry(next).or_default().observe(view)?;
+                self.push_rank(id, ply, next, view)
+            }
         }
     }
     pub fn ordered_id_complete(&self) -> bool {
@@ -2593,6 +2597,7 @@ impl<'a> ExplorerCollector<'a> {
         self.push_rank(id, ply, next, view)?;
         Ok([aggregate, t.elapsed().as_nanos() as u64])
     }
+    #[inline(always)]
     fn push_rank(
         &mut self,
         id: GameId,
@@ -2600,7 +2605,11 @@ impl<'a> ExplorerCollector<'a> {
         next: Option<u16>,
         view: &impl MetadataView,
     ) -> Result<()> {
-        self.page.push(id, view, ExplorerRow { id, ply, next })
+        if self.page.limit == 0 {
+            return add(&mut self.page.total, 1);
+        }
+        self.page
+            .push_ranked(self.page.sort.key(id, view)?, ExplorerRow { id, ply, next })
     }
     pub fn finish(self) -> ExplorerPage {
         let snapshot = self.page.snapshot;
