@@ -8,21 +8,21 @@ this preliminary report alone. No SCID driver or third-party code reuse is autho
 
 | ID | Disposition | Current evidence and closure requirement |
 |---|---|---|
-| F01 | Accept, critical, OPEN | lifecycle.rs prototypes independent RecordState and RecordIdentityInspection. This is not a complete fix: RecordKind::Inactive, PlayableRecord attributes, eligibility, cursor binding, catalogue and exchange still need coherent migration. Preserve physical discriminants/bytes with driver-owned codec types; no silent active/deleted conversion. Require deleted playable fixture, restoration semantics where supported, and inactive/unknown distinctions. |
-| F02 | Accept, implemented common contract | IdentityLifetime defaults to Snapshot, distinct from consistency. Require driver-specific evidence before advertising SourceLineage, including compaction/replacement. |
-| F03 | Accept, OPEN | Portable selected-field borrowed header contract and bounded ordered batch visitor; no full record or forced string allocation. Evaluate MetadataView as basis, distinguish indexed versus body-derived facts. |
-| F04 | Accept, implemented provisional contract | PageRequest limit/count-only/validated_boundary/finish_ordered; SortKey::id; independent sparse ordered-page fixture. Driver must establish correct sort key and exact membership; shared code validates boundary and page shape. Native paths need tests for non-ID ordering, duplicate IDs and exact totals. |
-| F05 | Accept, OPEN | Split query pages and witness retrieval into independent static traits; migrate downstream call sites and reconcile classified errors. |
-| F06 | Accept, preserve existing exact semantics, OPEN tests | Native SCID placement/turn matches may only be candidates; verify rights, legal EP, variant and full ply width. Add independent long-ply fixture and placement-equal rights/EP negatives. Do not weaken existing semantics. |
-| F07 | Accept, implemented provisional contract | OpeningStatistics, OpeningRows, OpeningCount, blanket composite OpeningExplorer. Both existing native implementations migrated without replacing native execution. Qualification pending. |
-| F08 | Accept, OPEN | Audit Score/date distinctions and portable/native metadata ownership, including time-control flags and format-specific codes; provenance must survive direct conversion or be reported as a loss. No generic source-specific bag on hot header paths. |
-| F09 | Defer borrowed logical exchange until evidence | Owned logical stream remains supported. Measure allocation/replay cost before adding optional borrowed exchange. |
-| F10 | Defer forward state-dependent codec visitor pending evidence | Retain contiguous decoded VariationLine for its existing consumers; future forward visitor need not force a second decode or replay. |
-| F11 | Accept, OPEN | Reconcile classification with split query profiles. |
-| F12 | Accept, OPEN | Count-free browse should be minimal; exact counting must be discoverable and conformance should not require it of all sources. |
-| F13 | Accept, partially implemented | Application-owned enum dispatch with real CBVault/PlyByte consumer; common source factory/discovery conventions remain open. No mandatory path or plugin ABI. |
-| F14 | Accept documentation | Portable limits are not native storage limits; document extension/negotiation rather than silently truncate. |
-| F15 | Accept, OPEN with F08 | Portable coverage categories and native detailed receipts remain distinct; audit universal summary fields for source-specific assumptions. |
+| F01 | Accept; implemented candidate, qualification open | RecordState independent of RecordKind; removed legacy Inactive kind; lifecycle read selection and cursor binding; active/marked-deleted/inactive/unknown-state catalogue with kind counts. Independent fixture retains marked-deleted body; native catalogue and PlyBridge migrated. Native deleted-body and restoration not advertised. Native legacy discriminants 0–3 retained; verify all persisted formats and loss policy. |
+| F02 | Accept; implemented | IdentityLifetime defaults to Snapshot. Driver-specific lineage claims require compaction/replacement evidence. |
+| F03 | Accept; implemented, allocation gate open | HeaderReader selected-field visitor, field origins, bounded ordered batches, duplicate IDs and unsupported-field tests. CBVault and PlyByte implement. PlyByte full text header path still constructs owned strings internally; no zero-copy claim. |
+| F04 | Accept; implemented | Validated ordered page construction, native continuation boundary and independent sparse-key fixture. Drivers retain sorting and membership responsibility; extend independent non-ID and exact-total qualification. |
+| F05 | Accept; implemented | QueryPages and QueryWitnesses separate; QuerySession blanket composite; native consumers migrated. |
+| F06 | Accept; partially qualified | Retained exact legal EP and castling rights; added equal-placement different-rights case and 513-ply collector case. Actual long-game traversal and independent SCID codec evidence remain open. |
+| F07 | Accept; implemented | OpeningStatistics/OpeningRows/OpeningCount and composite OpeningExplorer, native consumers migrated; historical paired explorer parity obtained. |
+| F08 | Accept; partial | Canonical Score and semantic TimeControls; native flag mapping moved to drivers. Legacy raw attributes, PGN GameResult/date distinctions and portable provenance ownership still require audit; no physical rewrite. |
+| F09 | Defer pending evidence | Owned stream retained; measure borrowed logical exchange before standardizing. |
+| F10 | Defer pending evidence | Contiguous decoded variation line retained; forward state-dependent codec visitor not required of drivers. |
+| F11 | Accept; implemented | Shared ReadSession error classification and separate query/witness profiles, composed cancellation. |
+| F12 | Accept; implemented | Count-free browse minimum; optional supports_browse_count, updated conformance. |
+| F13 | Accept; partial | Typed DatabaseDriver factory contract and application-owned operation-boundary enum dispatch. Native factory discovery adoption not complete. |
+| F14 | Accept documentation | Portable limits distinct from native storage limits; no silent truncation. |
+| F15 | Accept; partial | Orthogonal inventory counters and driver-specific coverage retained; universal coverage taxonomy still needs source-neutral audit. |
 
 ## Independent ecosystem findings
 
@@ -35,6 +35,8 @@ results and third-party performance figures are not ChessDB qualification.
 
 ## Gate
 
-F01, F03, F05, F08, F11 and F12 remain substantive pre-review work.
-F06 requires additional golden cases. Native qualification and paired performance
-evidence remain mandatory. The current candidate is deliberately not frozen.
+The major lifecycle, header, pagination and split-profile changes are now
+implemented on a coordinated candidate, not merely proposals. Review readiness
+remains conditional on the missing ownership/SPI audit, source-neutral metadata
+and coverage decisions, application evidence and performance closure. See
+review-candidate-evidence.md for exact revisions and outstanding gates.
