@@ -55,11 +55,15 @@ impl Range {
     }
 }
 
-/// A known calendar year, optionally a known month and day. Absence is Fact::Missing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// One portable calendar representation for logical records, header facts
+/// and query bounds. An entirely absent date is all None; a known date
+/// must have a valid year and consistent month/day. Query bounds require
+/// known valid dates. The serialized record component layout is unchanged.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PartialDate {
     /// The year.
-    pub year: u16,
+    pub year: Option<u16>,
     /// The month, 1-12.
     pub month: Option<u8>,
     /// The day, 1-31.
@@ -82,6 +86,7 @@ pub struct DateRange {
 
 /// An ECO code, with an optional sub-code: `B20` or `B20/03`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct EcoCode {
     /// 0-499: A00-E99.
     pub code: u16,
@@ -145,6 +150,7 @@ pub enum Ending {
 /// Semantic time-control classifications; no native flag positions are
 /// implied. Multiple classifications may be known in the same source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct TimeControls(u8);
 impl TimeControls {
     pub const fn single(class: TimeControl) -> Self {
@@ -165,12 +171,13 @@ impl TimeControls {
 
 impl PartialDate {
     pub fn valid(self) -> bool {
-        if self.year == 0 || (self.month.is_none() && self.day.is_some()) {
+        let Some(year) = self.year else { return false };
+        if year == 0 || (self.month.is_none() && self.day.is_some()) {
             return false;
         }
         let Some(m) = self.month else { return true };
-        let leap = self.year.is_multiple_of(4)
-            && (!self.year.is_multiple_of(100) || self.year.is_multiple_of(400));
+        let leap =
+            year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
         let days = match m {
             1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
             4 | 6 | 9 | 11 => 30,
@@ -187,11 +194,95 @@ mod tests {
     #[test]
     fn dates() {
         let d = PartialDate {
-            year: 2024,
+            year: Some(2024),
             month: Some(2),
             day: Some(29),
         };
         assert!(d.valid());
-        assert!(!PartialDate { year: 2023, ..d }.valid());
+        assert!(
+            !PartialDate {
+                year: Some(2023),
+                ..d
+            }
+            .valid()
+        );
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum Fact<T> {
+    Value(T),
+    Missing,
+    Undecodable,
+    Unsupported,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum TextField {
+    White,
+    Black,
+    Event,
+    Site,
+    Eco,
+    Round,
+    Annotator,
+    Source,
+    WhiteLastName,
+    WhiteFirstName,
+    BlackLastName,
+    BlackFirstName,
+    AnalysisTitle,
+    AnalysisAuthor,
+    GuidingTextTitle,
+    GuidingTextBody,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum NumberField {
+    Year,
+    WhiteElo,
+    BlackElo,
+    MainlinePlies,
+    /// Source-reported mainline full-move count, possibly saturated by
+    /// the source format. Never substitute this for exact replay plies.
+    ReportedMainlineMoves,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Field {
+    Text(TextField),
+    Number(NumberField),
+    Date,
+    Score,
+    TimeControl,
+    EcoCode,
+}
+
+pub trait MetadataView {
+    /// Lazy non-header fact; invoked only during complete expression evaluation.
+    fn annotation(
+        &self,
+        _predicate: &crate::annotation::Compiled,
+        _scratch: &mut String,
+    ) -> crate::query::Result<crate::query::Truth> {
+        Err(crate::query::QueryError::Unsupported(
+            "annotation predicate",
+        ))
+    }
+    fn text(&self, field: TextField) -> Fact<&str>;
+    fn number(&self, field: NumberField) -> Fact<u32>;
+    fn eco_code(&self) -> Fact<EcoCode> {
+        Fact::Unsupported
+    }
+    fn date(&self) -> Fact<PartialDate> {
+        Fact::Unsupported
+    }
+    fn score(&self) -> Fact<Score> {
+        Fact::Unsupported
+    }
+    /// Semantic classifications, never a physical format bit mask.
+    fn time_controls(&self) -> Fact<TimeControls> {
+        Fact::Unsupported
     }
 }

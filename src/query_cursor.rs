@@ -116,7 +116,7 @@ impl Encoder {
     }
     fn date(&mut self, d: PartialDate) -> Result<()> {
         let PartialDate { year, month, day } = d;
-        self.u16(year)?;
+        self.u16(year.ok_or(QueryError::Invalid("unknown query date year"))?)?;
         self.option(month, Self::byte)?;
         self.option(day, Self::byte)
     }

@@ -152,54 +152,7 @@ impl<A> Expr<A> {
 /// Missing, native undecodable, and backend unsupported are not equivalent.
 /// A backend must preflight unsupported fields; a decode error is reported
 /// when a needed field is read, never converted to Missing or false.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Fact<T> {
-    Value(T),
-    Missing,
-    Undecodable,
-    Unsupported,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum TextField {
-    White,
-    Black,
-    Event,
-    Site,
-    Eco,
-    Round,
-    Annotator,
-    Source,
-    WhiteLastName,
-    WhiteFirstName,
-    BlackLastName,
-    BlackFirstName,
-    AnalysisTitle,
-    AnalysisAuthor,
-    GuidingTextTitle,
-    GuidingTextBody,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum NumberField {
-    Year,
-    WhiteElo,
-    BlackElo,
-    MainlinePlies,
-    /// Source-reported mainline full-move count, possibly saturated by
-    /// the source format. Never substitute this for exact replay plies.
-    ReportedMainlineMoves,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Field {
-    Text(TextField),
-    Number(NumberField),
-    Date,
-    Score,
-    TimeControl,
-    EcoCode,
-}
+pub use crate::metadata::{Fact, Field, MetadataView, NumberField, TextField};
 pub use crate::metadata::{Score, TimeControls};
 /// A relation of the two known ratings. Mean comparisons are exact,
 /// including half points, without rounding or integer division.
@@ -302,11 +255,10 @@ impl MetadataAtom {
 }
 /// Inclusive real-calendar interval for a valid partial date.
 fn date_interval(d: PartialDate) -> (i32, i32) {
+    let year = d.year.expect("validated date");
     let month = d.month.unwrap_or(12);
     let last = match month {
-        2 if d.year.is_multiple_of(4)
-            && (!d.year.is_multiple_of(100) || d.year.is_multiple_of(400)) =>
-        {
+        2 if year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400)) => {
             29
         }
         2 => 28,
@@ -314,8 +266,8 @@ fn date_interval(d: PartialDate) -> (i32, i32) {
         _ => 31,
     };
     (
-        crate::metadata::date_key(d.year, d.month.unwrap_or(1), d.day.unwrap_or(1)),
-        crate::metadata::date_key(d.year, month, d.day.unwrap_or(last)),
+        crate::metadata::date_key(year, d.month.unwrap_or(1), d.day.unwrap_or(1)),
+        crate::metadata::date_key(year, month, d.day.unwrap_or(last)),
     )
 }
 /// Validate a decoded date. Entirely absent dates stay absent; contradictory
@@ -325,7 +277,11 @@ pub fn date_fact(year: Option<u16>, month: Option<u8>, day: Option<u8>) -> Fact<
         None if month.is_none() && day.is_none() => Fact::Missing,
         None => Fact::Undecodable,
         Some(year) => {
-            let d = PartialDate { year, month, day };
+            let d = PartialDate {
+                year: Some(year),
+                month,
+                day,
+            };
             if d.valid() {
                 Fact::Value(d)
             } else {
@@ -398,31 +354,6 @@ fn rating_pair(view: &impl MetadataView, relation: RatingRelation, range: Range)
         range.from.is_none_or(|n| value >= i64::from(n) * scale)
             && range.to.is_none_or(|n| value <= i64::from(n) * scale),
     ))
-}
-pub trait MetadataView {
-    /// Lazy non-header fact; invoked only during complete expression evaluation.
-    fn annotation(
-        &self,
-        _predicate: &crate::annotation::Compiled,
-        _scratch: &mut String,
-    ) -> Result<Truth> {
-        Err(QueryError::Unsupported("annotation predicate"))
-    }
-    fn text(&self, field: TextField) -> Fact<&str>;
-    fn number(&self, field: NumberField) -> Fact<u32>;
-    fn eco_code(&self) -> Fact<EcoCode> {
-        Fact::Unsupported
-    }
-    fn date(&self) -> Fact<PartialDate> {
-        Fact::Unsupported
-    }
-    fn score(&self) -> Fact<Score> {
-        Fact::Unsupported
-    }
-    /// Semantic classifications, never a physical format bit mask.
-    fn time_controls(&self) -> Fact<TimeControls> {
-        Fact::Unsupported
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1023,8 +954,11 @@ impl Sort {
                 }
                 (
                     date.map(|d| {
-                        crate::metadata::date_key(d.year, d.month.unwrap_or(0), d.day.unwrap_or(0))
-                            as u64
+                        crate::metadata::date_key(
+                            d.year.expect("validated date"),
+                            d.month.unwrap_or(0),
+                            d.day.unwrap_or(0),
+                        ) as u64
                     }),
                     0,
                 )
@@ -3163,7 +3097,7 @@ mod tests {
     #[test]
     fn typed_dates_and_scores() {
         let d = |y, m, day| PartialDate {
-            year: y,
+            year: Some(y),
             month: m,
             day,
         };

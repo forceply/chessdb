@@ -89,13 +89,7 @@ pub enum GameResult {
     Unfinished,
     Unknown,
 }
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct PartialDate {
-    pub year: Option<u16>,
-    pub month: Option<u8>,
-    pub day: Option<u8>,
-}
+pub use crate::metadata::PartialDate;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Entity {
