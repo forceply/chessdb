@@ -1,5 +1,7 @@
 //! Portable scalar metadata vocabulary. Query composition lives in query.
 pub use crate::text::TextMatch;
+mod calendar;
+pub use calendar::{CompiledDateRange, date_fact};
 mod owned;
 mod scalars;
 pub use owned::AdditionalMetadata;

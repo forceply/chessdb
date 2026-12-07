@@ -256,70 +256,17 @@ impl MetadataAtom {
             {
                 Err(QueryError::Invalid("ECO range"))
             }
-            Self::Date(r) | Self::EventDate(r) if r.from.is_none() && r.to.is_none() => {
-                Err(QueryError::Invalid("empty date range"))
-            }
-            Self::Date(r) | Self::EventDate(r)
-                if [r.from, r.to].into_iter().flatten().any(|d| !d.valid())
-                    || r.from
-                        .zip(r.to)
-                        .is_some_and(|(a, b)| date_interval(a).0 > date_interval(b).1) =>
-            {
-                Err(QueryError::Invalid("invalid or reversed date range"))
+            Self::Date(r) | Self::EventDate(r) => {
+                crate::metadata::CompiledDateRange::new(*r).map(|_| ())
             }
             _ => Ok(()),
         }
     }
 }
-/// Inclusive real-calendar interval for a valid partial date.
-fn date_interval(d: PartialDate) -> (i32, i32) {
-    let month = d.month.unwrap_or(12);
-    let last = match month {
-        2 if d.year.is_multiple_of(4)
-            && (!d.year.is_multiple_of(100) || d.year.is_multiple_of(400)) =>
-        {
-            29
-        }
-        2 => 28,
-        4 | 6 | 9 | 11 => 30,
-        _ => 31,
-    };
-    (
-        crate::metadata::date_key(d.year, d.month.unwrap_or(1), d.day.unwrap_or(1)),
-        crate::metadata::date_key(d.year, month, d.day.unwrap_or(last)),
-    )
-}
-/// Validate a decoded date. Entirely absent dates stay absent; contradictory
-/// components are undecodable. Native import adapters normalize the same way.
-pub fn date_fact(year: Option<u16>, month: Option<u8>, day: Option<u8>) -> Fact<PartialDate> {
-    match year {
-        None if month.is_none() && day.is_none() => Fact::Missing,
-        None => Fact::Undecodable,
-        Some(year) => {
-            let d = PartialDate { year, month, day };
-            if d.valid() {
-                Fact::Value(d)
-            } else {
-                Fact::Undecodable
-            }
-        }
-    }
-}
+pub use crate::metadata::date_fact;
+#[cfg(test)]
 fn date_matches(value: PartialDate, range: DateRange) -> Result<Truth> {
-    if !value.valid() {
-        return Err(QueryError::Undecodable("date"));
-    }
-    let (lo, hi) = date_interval(value);
-    let from = range.from.map_or(i32::MIN, |d| date_interval(d).0);
-    let to = range.to.map_or(i32::MAX, |d| date_interval(d).1);
-    // Partial overlap is uncertain, including under NOT.
-    Ok(if lo >= from && hi <= to {
-        Truth::Yes
-    } else if hi < from || lo > to {
-        Truth::No
-    } else {
-        Truth::Unknown
-    })
+    crate::metadata::CompiledDateRange::new(range)?.evaluate(Fact::Value(value))
 }
 fn eco_valid(c: EcoCode) -> bool {
     c.code <= 499 && c.extension.is_none_or(EcoExtension::valid)
@@ -1243,8 +1190,8 @@ impl<T: QueryPages + QueryWitnesses> QuerySession for T {}
 enum MetadataOp {
     Text(TextField, Needle),
     Number(NumberField, Option<u32>, Option<u32>),
-    Date(DateRange),
-    EventDate(DateRange),
+    Date(crate::metadata::CompiledDateRange),
+    EventDate(crate::metadata::CompiledDateRange),
     Rating(PlayerSide, RatingKind, Option<u32>, Option<u32>),
     ReportedCount(CountUnit, Option<u32>, Option<u32>),
     RatingPair(RatingRelation, Range),
@@ -1301,8 +1248,10 @@ impl MetadataOp {
                 Self::Text(*field, Needle::new(value, *mode).expect("validated needle"))
             }
             MetadataAtom::Number { field, min, max } => Self::Number(*field, *min, *max),
-            MetadataAtom::Date(r) => Self::Date(*r),
-            MetadataAtom::EventDate(r) => Self::EventDate(*r),
+            MetadataAtom::Date(r) => Self::Date(crate::metadata::CompiledDateRange::new(*r)?),
+            MetadataAtom::EventDate(r) => {
+                Self::EventDate(crate::metadata::CompiledDateRange::new(*r)?)
+            }
             MetadataAtom::Rating {
                 side,
                 kind,
@@ -1330,16 +1279,8 @@ impl MetadataOp {
             Self::Number(f, min, max) => fact(view.number(*f), |v| {
                 min.is_none_or(|n| v >= n) && max.is_none_or(|n| v <= n)
             }),
-            Self::Date(r) | Self::EventDate(r) => match if matches!(self, Self::Date(_)) {
-                view.date()
-            } else {
-                view.event_date()
-            } {
-                Fact::Value(d) => date_matches(d, *r),
-                Fact::Missing => Ok(Truth::Unknown),
-                Fact::Undecodable => Err(QueryError::Undecodable("date")),
-                Fact::Unsupported => Err(QueryError::Unsupported("date")),
-            },
+            Self::Date(r) => r.evaluate(view.date()),
+            Self::EventDate(r) => r.evaluate(view.event_date()),
             Self::Rating(side, kind, min, max) => fact(view.rating(*side, *kind), |v| {
                 min.is_none_or(|n| v >= n) && max.is_none_or(|n| v <= n)
             }),
