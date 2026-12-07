@@ -133,18 +133,46 @@ impl Descriptor {
         Ok(self)
     }
 }
-pub(crate) fn identifier(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    !bytes.is_empty()
-        && bytes.len() <= 63
-        && bytes[0].is_ascii_lowercase()
-        && bytes[bytes.len() - 1].is_ascii_alphanumeric()
-        && bytes
-            .iter()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
+const fn identifier_part(bytes: &[u8], start: usize, end: usize) -> bool {
+    if end <= start
+        || end - start > 63
+        || !bytes[start].is_ascii_lowercase()
+        || !bytes[end - 1].is_ascii_alphanumeric()
+    {
+        return false;
+    }
+    let mut i = start;
+    while i < end {
+        let b = bytes[i];
+        if !b.is_ascii_lowercase() && !b.is_ascii_digit() && b != b'-' {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
-pub(crate) fn namespace(s: &str) -> bool {
-    s.len() <= 253 && s.contains('.') && s.split('.').all(identifier)
+pub(crate) const fn identifier(s: &str) -> bool {
+    identifier_part(s.as_bytes(), 0, s.len())
+}
+pub(crate) const fn namespace(s: &str) -> bool {
+    if s.len() > 253 {
+        return false;
+    }
+    let bytes = s.as_bytes();
+    let mut start = 0;
+    let mut i = 0;
+    let mut dotted = false;
+    while i < bytes.len() {
+        if bytes[i] == b'.' {
+            if !identifier_part(bytes, start, i) {
+                return false;
+            }
+            start = i + 1;
+            dotted = true;
+        }
+        i += 1;
+    }
+    dotted && identifier_part(bytes, start, bytes.len())
 }
 
 /// An external crate defines its request and response types together with

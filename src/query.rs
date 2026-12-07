@@ -255,10 +255,11 @@ impl MetadataAtom {
 }
 /// Inclusive real-calendar interval for a valid partial date.
 fn date_interval(d: PartialDate) -> (i32, i32) {
-    let year = d.year.expect("validated date");
     let month = d.month.unwrap_or(12);
     let last = match month {
-        2 if year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400)) => {
+        2 if d.year.is_multiple_of(4)
+            && (!d.year.is_multiple_of(100) || d.year.is_multiple_of(400)) =>
+        {
             29
         }
         2 => 28,
@@ -266,8 +267,8 @@ fn date_interval(d: PartialDate) -> (i32, i32) {
         _ => 31,
     };
     (
-        crate::metadata::date_key(year, d.month.unwrap_or(1), d.day.unwrap_or(1)),
-        crate::metadata::date_key(year, month, d.day.unwrap_or(last)),
+        crate::metadata::date_key(d.year, d.month.unwrap_or(1), d.day.unwrap_or(1)),
+        crate::metadata::date_key(d.year, month, d.day.unwrap_or(last)),
     )
 }
 /// Validate a decoded date. Entirely absent dates stay absent; contradictory
@@ -277,11 +278,7 @@ pub fn date_fact(year: Option<u16>, month: Option<u8>, day: Option<u8>) -> Fact<
         None if month.is_none() && day.is_none() => Fact::Missing,
         None => Fact::Undecodable,
         Some(year) => {
-            let d = PartialDate {
-                year: Some(year),
-                month,
-                day,
-            };
+            let d = PartialDate { year, month, day };
             if d.valid() {
                 Fact::Value(d)
             } else {
@@ -954,11 +951,8 @@ impl Sort {
                 }
                 (
                     date.map(|d| {
-                        crate::metadata::date_key(
-                            d.year.expect("validated date"),
-                            d.month.unwrap_or(0),
-                            d.day.unwrap_or(0),
-                        ) as u64
+                        crate::metadata::date_key(d.year, d.month.unwrap_or(0), d.day.unwrap_or(0))
+                            as u64
                     }),
                     0,
                 )
@@ -3097,7 +3091,7 @@ mod tests {
     #[test]
     fn typed_dates_and_scores() {
         let d = |y, m, day| PartialDate {
-            year: Some(y),
+            year: y,
             month: m,
             day,
         };

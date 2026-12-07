@@ -71,7 +71,7 @@ impl RecordAttributes {
     }
     pub fn effective_eco(&self, header: &Header) -> Fact<EcoCode> {
         match self.eco {
-            Fact::Missing if self.provenance.is_none() => match header.eco.as_deref() {
+            Fact::Missing => match header.eco.as_deref() {
                 None => Fact::Missing,
                 Some(s) => s.parse::<EcoCode>().map_or(Fact::Undecodable, Fact::Value),
             },
@@ -143,7 +143,7 @@ impl MetadataView for PlayableRecord {
         let h = &self.game.header;
         if field == NumberField::Year {
             return match self.date() {
-                Fact::Value(d) => Fact::Value(u32::from(d.year.expect("validated date"))),
+                Fact::Value(d) => Fact::Value(u32::from(d.year)),
                 Fact::Missing => Fact::Missing,
                 Fact::Undecodable => Fact::Undecodable,
                 Fact::Unsupported => Fact::Unsupported,
@@ -160,7 +160,7 @@ impl MetadataView for PlayableRecord {
     }
     fn date(&self) -> Fact<PartialDate> {
         let d = self.game.header.date;
-        crate::query::date_fact(d.year, d.month, d.day)
+        crate::query::date_fact(d.year_opt(), d.month, d.day)
     }
     fn score(&self) -> Fact<Score> {
         self.attributes.score

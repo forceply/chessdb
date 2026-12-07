@@ -74,11 +74,7 @@ impl FromStr for PartialDate {
         if parts.next().is_some() {
             return Err(bad());
         }
-        let date = PartialDate {
-            year: Some(year),
-            month,
-            day,
-        };
+        let date = PartialDate { year, month, day };
         if !date.valid() {
             return Err(bad());
         }
@@ -249,7 +245,7 @@ mod tests {
         assert_eq!(
             range.from,
             Some(PartialDate {
-                year: Some(2020),
+                year: 2020,
                 month: None,
                 day: None
             })
@@ -257,7 +253,7 @@ mod tests {
         assert_eq!(
             range.to,
             Some(PartialDate {
-                year: Some(2026),
+                year: 2026,
                 month: Some(11),
                 day: None
             })

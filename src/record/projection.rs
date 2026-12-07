@@ -64,8 +64,7 @@ pub fn validate_game(game: &Game, cancel: &Cancel) -> Result<()> {
         return Err(Error::Corrupt("header ply count mismatch".into()));
     }
     let d = &h.date;
-    if d.year == Some(0)
-        || d.month.is_some_and(|m| !(1..=12).contains(&m))
+    if d.month.is_some_and(|m| !(1..=12).contains(&m))
         || d.day.is_some_and(|d| !(1..=31).contains(&d))
     {
         return Err(Error::Invalid("invalid partial date".into()));

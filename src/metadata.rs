@@ -56,14 +56,15 @@ impl Range {
 }
 
 /// One portable calendar representation for logical records, header facts
-/// and query bounds. An entirely absent date is all None; a known date
+/// and query bounds. Year zero is the absent-year sentinel; a known date
 /// must have a valid year and consistent month/day. Query bounds require
 /// known valid dates. The serialized record component layout is unchanged.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PartialDate {
     /// The year.
-    pub year: Option<u16>,
+    #[cfg_attr(feature = "serde", serde(with = "date_year_wire"))]
+    pub year: u16,
     /// The month, 1-12.
     pub month: Option<u8>,
     /// The day, 1-31.
@@ -173,8 +174,13 @@ impl TimeControls {
 }
 
 impl PartialDate {
+    /// Optional logical year, without enlarging the hot query representation.
+    #[inline]
+    pub fn year_opt(self) -> Option<u16> {
+        (self.year != 0).then_some(self.year)
+    }
     pub fn valid(self) -> bool {
-        let Some(year) = self.year else { return false };
+        let year = self.year;
         if year == 0 || (self.month.is_none() && self.day.is_some()) {
             return false;
         }
@@ -197,18 +203,12 @@ mod tests {
     #[test]
     fn dates() {
         let d = PartialDate {
-            year: Some(2024),
+            year: 2024,
             month: Some(2),
             day: Some(29),
         };
         assert!(d.valid());
-        assert!(
-            !PartialDate {
-                year: Some(2023),
-                ..d
-            }
-            .valid()
-        );
+        assert!(!PartialDate { year: 2023, ..d }.valid());
     }
 }
 
@@ -291,4 +291,20 @@ pub trait MetadataView {
 }
 
 mod provenance;
-pub use provenance::SourceProvenance;
+pub use provenance::{ProvenanceSchema, SourceProvenance};
+
+// The legacy logical Header encoded year as Option<u16>. Keep that exact
+// storage representation even though queries use the compact scalar.
+#[cfg(feature = "serde")]
+mod date_year_wire {
+    pub fn serialize<S: serde::Serializer>(year: &u16, s: S) -> Result<S::Ok, S::Error> {
+        serde::Serialize::serialize(&(*year != 0).then_some(*year), s)
+    }
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u16, D::Error> {
+        let year = <Option<u16> as serde::Deserialize>::deserialize(d)?;
+        match year {
+            Some(0) => Err(serde::de::Error::custom("zero is not a known date year")),
+            other => Ok(other.unwrap_or(0)),
+        }
+    }
+}
