@@ -35,7 +35,9 @@ impl ReadSession for Session<'_> {
         use chessdb::profile::{Profile as P, SupportedProfile as S};
         const PROFILES: &[S] = &[
             S::experimental(P::Read),
-            S::experimental(P::OpeningExplorer),
+            S::experimental(P::OpeningStatistics),
+            S::experimental(P::OpeningRows),
+            S::experimental(P::OpeningCount),
         ];
         PROFILES
     }
@@ -346,7 +348,7 @@ impl Session<'_> {
         Ok(collector.finish())
     }
 }
-impl chessdb::read::OpeningExplorer for Session<'_> {
+impl chessdb::read::OpeningStatistics for Session<'_> {
     fn opening_statistics(
         &self,
         query: &q::Query,
@@ -362,6 +364,8 @@ impl chessdb::read::OpeningExplorer for Session<'_> {
             )?
             .into_statistics(&selection, target))
     }
+}
+impl chessdb::read::OpeningCount for Session<'_> {
     fn opening_count(&self, query: &q::Query, target: &q::ExactPosition) -> Result<u64, Error> {
         Ok(self
             .explore(
@@ -372,6 +376,8 @@ impl chessdb::read::OpeningExplorer for Session<'_> {
             )?
             .total)
     }
+}
+impl chessdb::read::OpeningRows for Session<'_> {
     fn opening_rows(
         &self,
         query: &q::Query,
@@ -617,4 +623,80 @@ fn independent_driver_compiles_and_executes_custom_predicate() {
         Ok(())
     })
     .unwrap();
+}
+
+#[test]
+fn native_ordered_page_without_shared_collector() {
+    let db = fixture();
+    let query = q::Query::new(q::Expr::True);
+    let snapshot = db.snapshot;
+    let keys: Vec<_> = db
+        .records
+        .keys()
+        .map(|id| q::Sort::Id.key(*id, &IdOnly).unwrap())
+        .collect();
+    let request = q::PageRequest::new(2).unwrap();
+    assert_eq!(request.limit(), 2);
+    assert!(!request.is_count_only());
+    assert_eq!(
+        request.validated_boundary(snapshot, &query, None).unwrap(),
+        None
+    );
+    let first = request
+        .finish_ordered(snapshot, &query, None, &keys[..2], true, None)
+        .unwrap();
+    assert_eq!(first.ids, [GameId(0), GameId(19)]);
+    let resume = q::PageRequest::new(2).unwrap().after(first.next.unwrap());
+    assert_eq!(
+        resume
+            .validated_boundary(snapshot, &query, None)
+            .unwrap()
+            .unwrap()
+            .id(),
+        GameId(19)
+    );
+    let final_page = resume
+        .finish_ordered(snapshot, &query, None, &keys[2..], false, None)
+        .unwrap();
+    assert_eq!(final_page.ids, [GameId(u64::MAX)]);
+    assert!(final_page.next.is_none());
+    assert!(
+        resume
+            .finish_ordered(snapshot, &query, None, &keys[..1], false, None)
+            .is_err()
+    );
+    assert!(matches!(
+        resume.validated_boundary(
+            q::Snapshot {
+                generation: snapshot.generation + 1,
+                ..snapshot
+            },
+            &query,
+            None
+        ),
+        Err(q::QueryError::StaleCursor)
+    ));
+    assert!(matches!(
+        resume.validated_boundary(snapshot, &q::Query::new(q::Expr::False), None),
+        Err(q::QueryError::CursorQueryMismatch)
+    ));
+    assert!(
+        request
+            .finish_ordered(snapshot, &query, None, &[keys[1], keys[0]], false, None)
+            .is_err()
+    );
+    assert!(
+        request
+            .finish_ordered(snapshot, &query, None, &keys[..1], true, None)
+            .is_err()
+    );
+    let count = q::PageRequest::count_only();
+    assert!(count.is_count_only());
+    assert_eq!(
+        count
+            .finish_ordered(snapshot, &query, None, &[], false, Some(3))
+            .unwrap()
+            .exact_total,
+        Some(3)
+    );
 }

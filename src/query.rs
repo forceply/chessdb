@@ -2040,6 +2040,11 @@ pub struct SortKey {
     tie: u64,
     id: GameId,
 }
+impl SortKey {
+    pub fn id(self) -> GameId {
+        self.id
+    }
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cursor {
     snapshot: Snapshot,
@@ -2076,6 +2081,85 @@ impl PageRequest {
     pub fn after(mut self, cursor: Cursor) -> Self {
         self.after = Some(cursor);
         self
+    }
+    /// Number of ranked rows requested; zero denotes a count-only operation.
+    pub fn limit(&self) -> usize {
+        self.limit
+    }
+    pub fn is_count_only(&self) -> bool {
+        self.limit == 0
+    }
+    /// Validate the complete binding before a native ordered scan. The returned
+    /// canonical key is an exclusive lower bound, including the ID tie-breaker.
+    /// Exact totals still describe the whole selection, not the suffix.
+    pub fn validated_boundary(
+        &self,
+        snapshot: Snapshot,
+        query: &Query,
+        opening: Option<&ExactPosition>,
+    ) -> Result<Option<SortKey>> {
+        query.validate()?;
+        if self.is_count_only() && self.after.is_some() {
+            return Err(QueryError::Invalid(
+                "count-only request cannot resume a cursor",
+            ));
+        }
+        if let Some(c) = &self.after {
+            if c.snapshot != snapshot {
+                return Err(QueryError::StaleCursor);
+            }
+            if c.query != *query || c.opening.as_ref() != opening {
+                return Err(QueryError::CursorQueryMismatch);
+            }
+            Ok(Some(c.after))
+        } else {
+            Ok(None)
+        }
+    }
+    /// Finish an independently executed, already ordered native page.
+    /// The driver must prove exact membership, order and whether more rows exist.
+    /// No generic top-N collection or rescan is required.
+    pub fn finish_ordered(
+        &self,
+        snapshot: Snapshot,
+        query: &Query,
+        opening: Option<&ExactPosition>,
+        keys: &[SortKey],
+        more: bool,
+        exact_total: Option<u64>,
+    ) -> Result<Page> {
+        let boundary = self.validated_boundary(snapshot, query, opening)?;
+        if keys.len() > self.limit
+            || (more && (keys.is_empty() || keys.len() != self.limit))
+            || exact_total.is_some() != self.exact_total
+            || exact_total
+                .is_some_and(|n| n < keys.len() as u64 || (more && n <= keys.len() as u64))
+            || keys.windows(2).any(|pair| pair[0] >= pair[1])
+            || keys.iter().any(|k| {
+                (k.missing && k.value != 0)
+                    || (query.sort == Sort::Id && (k.missing || k.value != 0 || k.tie != 0))
+            })
+            || keys
+                .first()
+                .is_some_and(|k| boundary.is_some_and(|b| *k <= b))
+        {
+            return Err(QueryError::Invalid("native ordered page"));
+        }
+        let next = if more {
+            Some(Cursor {
+                snapshot,
+                query: query.clone(),
+                opening: opening.cloned(),
+                after: *keys.last().expect("validated nonempty"),
+            })
+        } else {
+            None
+        };
+        Ok(Page {
+            ids: keys.iter().map(|k| k.id).collect(),
+            next,
+            exact_total,
+        })
     }
     /// Whether the request requires an exact complete membership count.
     pub fn wants_total(&self) -> bool {

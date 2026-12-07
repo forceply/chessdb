@@ -266,3 +266,6 @@ pub mod write;
 
 /// Versioned standard profile and extension discovery.
 pub mod profile;
+
+/// Orthogonal record identity and lifecycle inspection.
+pub mod lifecycle;

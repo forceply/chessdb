@@ -36,6 +36,16 @@ pub enum Consistency {
     ImmutableSnapshot,
 }
 
+/// Lifetime of numeric record identities, independent of snapshot consistency.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum IdentityLifetime {
+    /// IDs are meaningful only in the matching snapshot. A rewrite may reuse IDs.
+    Snapshot,
+    /// IDs retain their meaning for surviving records in the same source lineage.
+    /// Removed IDs must not be reassigned to different records in that lineage.
+    SourceLineage,
+}
 /// Portable error categories. A native error may retain its original cause.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -174,6 +184,11 @@ pub trait ReadSession {
     }
     fn snapshot(&self) -> Snapshot;
     fn consistency(&self) -> Consistency;
+    /// Conservative default: never assume identity survives a generation change.
+    /// Multi-file sources must establish one coherent snapshot of all members.
+    fn identity_lifetime(&self) -> IdentityLifetime {
+        IdentityLifetime::Snapshot
+    }
     fn supports_eligibility(&self, scope: Eligibility) -> bool;
     fn browse(&self, scope: Eligibility, request: &PageRequest) -> Result<Page, Self::Error>;
     /// Read a playable record, including its projection receipt. Nonplayable
@@ -205,26 +220,34 @@ pub trait ReadDatabase {
     ) -> Result<T, Self::Error>;
 }
 
-/// Optional exact opening explorer. Statistics and ranked rows are independent
-/// operations; implementations must not materialize ranked rows for statistics.
-pub trait OpeningExplorer: ReadSession {
+/// Optional exact database-derived continuation aggregates.
+pub trait OpeningStatistics: ReadSession {
     fn opening_statistics(
         &self,
         query: &crate::query::Query,
         target: &crate::query::ExactPosition,
     ) -> Result<crate::query::OpeningStatistics, Self::Error>;
+}
+/// Optional ranked first-occurrence rows, independently of aggregate support.
+pub trait OpeningRows: ReadSession {
     fn opening_rows(
         &self,
         query: &crate::query::Query,
         target: &crate::query::ExactPosition,
         request: &PageRequest,
     ) -> Result<crate::query::OpeningRows, Self::Error>;
+}
+/// Optional exact number of selected records reaching the target.
+pub trait OpeningCount: ReadSession {
     fn opening_count(
         &self,
         query: &crate::query::Query,
         target: &crate::query::ExactPosition,
     ) -> Result<u64, Self::Error>;
 }
+/// Composite bound; no additional methods or implementation cost.
+pub trait OpeningExplorer: OpeningStatistics + OpeningRows + OpeningCount {}
+impl<T: OpeningStatistics + OpeningRows + OpeningCount> OpeningExplorer for T {}
 
 /// Optional exact query counting, independent of pagination or ranking.
 pub trait SearchCount: ReadSession {
