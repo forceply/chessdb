@@ -213,7 +213,6 @@ mod identity_serialization_tests {
             RecordKind::Analysis,
             RecordKind::GuidingText,
             RecordKind::NonPlayable,
-            RecordKind::Inactive,
         ]
         .into_iter()
         .enumerate()

@@ -266,22 +266,58 @@ pub trait SearchCount: ReadSession {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct RecordCatalogue {
+    pub active: KindCounts,
+    pub marked_deleted: KindCounts,
+    pub inactive: KindCounts,
+    pub unknown_state: KindCounts,
+    pub selected: u64,
+}
+/// Disjoint body kinds within one lifecycle state.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct KindCounts {
     pub games: u64,
     pub analysis: u64,
     pub guiding_texts: u64,
-    pub inactive: u64,
     pub nonplayable: u64,
-    pub selected: u64,
+    pub unknown_kind: u64,
+}
+impl KindCounts {
+    pub fn total(&self) -> u128 {
+        [
+            self.games,
+            self.analysis,
+            self.guiding_texts,
+            self.nonplayable,
+            self.unknown_kind,
+        ]
+        .into_iter()
+        .map(u128::from)
+        .sum()
+    }
 }
 impl RecordCatalogue {
     pub fn observe(&mut self, kind: crate::query::RecordKind) -> Result<(), Error> {
-        use crate::query::RecordKind as K;
+        self.observe_state(Some(kind), crate::lifecycle::RecordState::Active)
+    }
+    pub fn observe_state(
+        &mut self,
+        kind: Option<crate::query::RecordKind>,
+        state: crate::lifecycle::RecordState,
+    ) -> Result<(), Error> {
+        use crate::{lifecycle::RecordState as S, query::RecordKind as K};
+        let counts = match state {
+            S::Active => &mut self.active,
+            S::MarkedDeleted => &mut self.marked_deleted,
+            S::Inactive => &mut self.inactive,
+            S::Unknown => &mut self.unknown_state,
+        };
         let counter = match kind {
-            K::Game => &mut self.games,
-            K::Analysis => &mut self.analysis,
-            K::GuidingText => &mut self.guiding_texts,
-            K::Inactive => &mut self.inactive,
-            _ => &mut self.nonplayable,
+            Some(K::Game) => &mut counts.games,
+            Some(K::Analysis) => &mut counts.analysis,
+            Some(K::GuidingText) => &mut counts.guiding_texts,
+            Some(K::NonPlayable) => &mut counts.nonplayable,
+            None => &mut counts.unknown_kind,
         };
         *counter = counter.checked_add(1).ok_or(Error::ResourceLimit)?;
         Ok(())

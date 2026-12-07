@@ -434,9 +434,6 @@ pub enum RecordKind {
     GuidingText,
     // Preserve native serialized record discriminants.
     NonPlayable,
-    /// Legacy physical inventory classification. New lifecycle-aware drivers
-    /// must use a body kind and independent RecordState instead.
-    Inactive,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
@@ -3635,6 +3632,5 @@ mod tests {
             Cancellation(Some(&|| true)).check(),
             Err(QueryError::Cancelled)
         );
-        assert!(!Eligibility::GamesAndAnalysis.accepts(RecordKind::Inactive));
     }
 }
