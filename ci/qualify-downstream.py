@@ -22,7 +22,7 @@ def checkout(name, scratch):
     dst = scratch / name
     dst.mkdir()
     run("git", "init", "-q", dst)
-    run("git", "-C", dst, "fetch", "--depth=1", "https://github.com/itshak/" + name + ".git", PINS[name])
+    run("git", "-C", dst, "fetch", "--depth=1", "https://github.com/" + ("forceply/" if name == "plybyte" else "itshak/") + name + ".git", PINS[name])
     run("git", "-C", dst, "checkout", "--detach", "FETCH_HEAD")
     assert subprocess.check_output(["git", "-C", str(dst), "rev-parse", "HEAD"], text=True).strip() == PINS[name]
     return dst
