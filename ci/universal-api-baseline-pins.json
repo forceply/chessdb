@@ -1,0 +1,30 @@
+{
+  "chessdb": {
+    "repository": "itshak/chessdb",
+    "revision": "42d3ff7bec25590abb7f74a86c2137988b46e128",
+    "registry": "0.2.0",
+    "packages": ["chessdb"]
+  },
+  "cbvault": {
+    "repository": "itshak/cbvault",
+    "revision": "e2106f6355895f8d6dea5d75c926db8a87d226f1",
+    "qualified_run": "https://github.com/itshak/cbvault/actions/runs/47854891890",
+    "packages": ["cbvault", "cbvault-format", "cbvault-chess"]
+  },
+  "plybyte": {
+    "repository": "forceply/plybyte",
+    "revision": "e5188aabbff40aedabf433ac7ce674420f8540d3",
+    "qualified_run": "https://github.com/forceply/plybyte/actions/runs/47857730296",
+    "packages": ["plybyte", "plybyte-core", "plybyte-native", "plybyte-index"]
+  },
+  "gigachess": {
+    "repository": "itshak/gigachess-rs",
+    "registry": "0.4.1",
+    "revision": "d7aa8387acf9ed6e838248e6b3607b377ce652af"
+  },
+  "plybridge": {
+    "repository": "itshak/plybridge",
+    "revision": "caea864e9fcc7d4b378d088be590c8f5dd6f05bd",
+    "desktop_run_failed": "https://github.com/itshak/plybridge/actions/runs/47858067154"
+  }
+}

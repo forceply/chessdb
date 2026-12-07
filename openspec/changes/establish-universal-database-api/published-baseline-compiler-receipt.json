@@ -1,0 +1,178 @@
+{
+  "package": "chessdb",
+  "version": "0.2.0",
+  "revision": "42d3ff7bec25590abb7f74a86c2137988b46e128",
+  "lock_sha256": "36e486dd64d9af3fdad06dd3d8ac2f135649be7be13f335e4b476d478a69c9b7",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-unknown-linux-gnu\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+  "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+  "profiles": [
+    {
+      "profile": "default",
+      "flags": [],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 6740,
+      "kinds": {
+        "module": 11,
+        "trait": 7,
+        "assoc_type": 498,
+        "function": 2405,
+        "struct": 83,
+        "impl": 3029,
+        "assoc_const": 126,
+        "struct_field": 319,
+        "enum": 41,
+        "variant": 204,
+        "use": 14,
+        "constant": 2,
+        "type_alias": 1
+      },
+      "raw_sha256": "1ee5b984d9a6d6c9563b187a78b300fae6be2ad90dedc2e134df6e202e6302b3",
+      "unique_item_ids": 3298,
+      "source_items": 1771
+    },
+    {
+      "profile": "no-default",
+      "flags": [
+        "--no-default-features"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 6740,
+      "kinds": {
+        "module": 11,
+        "trait": 7,
+        "assoc_type": 498,
+        "function": 2405,
+        "struct": 83,
+        "impl": 3029,
+        "assoc_const": 126,
+        "struct_field": 319,
+        "enum": 41,
+        "variant": 204,
+        "use": 14,
+        "constant": 2,
+        "type_alias": 1
+      },
+      "raw_sha256": "1ee5b984d9a6d6c9563b187a78b300fae6be2ad90dedc2e134df6e202e6302b3",
+      "unique_item_ids": 3298,
+      "source_items": 1771
+    },
+    {
+      "profile": "all",
+      "flags": [
+        "--all-features"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 6760,
+      "kinds": {
+        "module": 11,
+        "trait": 7,
+        "assoc_type": 498,
+        "function": 2413,
+        "struct": 83,
+        "impl": 3041,
+        "assoc_const": 126,
+        "struct_field": 319,
+        "enum": 41,
+        "variant": 204,
+        "use": 14,
+        "constant": 2,
+        "type_alias": 1
+      },
+      "raw_sha256": "5eaf9de931c71138802d4cdad5cf7aafec8c9f0c820918e10cac6441c0cce752",
+      "unique_item_ids": 3318,
+      "source_items": 1791
+    },
+    {
+      "profile": "features-active-lanes",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "active-lanes"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 6740,
+      "kinds": {
+        "module": 11,
+        "trait": 7,
+        "assoc_type": 498,
+        "function": 2405,
+        "struct": 83,
+        "impl": 3029,
+        "assoc_const": 126,
+        "struct_field": 319,
+        "enum": 41,
+        "variant": 204,
+        "use": 14,
+        "constant": 2,
+        "type_alias": 1
+      },
+      "raw_sha256": "1ee5b984d9a6d6c9563b187a78b300fae6be2ad90dedc2e134df6e202e6302b3",
+      "unique_item_ids": 3298,
+      "source_items": 1771
+    },
+    {
+      "profile": "features-serde",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "serde"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 6760,
+      "kinds": {
+        "module": 11,
+        "trait": 7,
+        "assoc_type": 498,
+        "function": 2413,
+        "struct": 83,
+        "impl": 3041,
+        "assoc_const": 126,
+        "struct_field": 319,
+        "enum": 41,
+        "variant": 204,
+        "use": 14,
+        "constant": 2,
+        "type_alias": 1
+      },
+      "raw_sha256": "5eaf9de931c71138802d4cdad5cf7aafec8c9f0c820918e10cac6441c0cce752",
+      "unique_item_ids": 3318,
+      "source_items": 1791
+    },
+    {
+      "profile": "features-active-lanes+serde",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "active-lanes,serde"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 6760,
+      "kinds": {
+        "module": 11,
+        "trait": 7,
+        "assoc_type": 498,
+        "function": 2413,
+        "struct": 83,
+        "impl": 3041,
+        "assoc_const": 126,
+        "struct_field": 319,
+        "enum": 41,
+        "variant": 204,
+        "use": 14,
+        "constant": 2,
+        "type_alias": 1
+      },
+      "raw_sha256": "5eaf9de931c71138802d4cdad5cf7aafec8c9f0c820918e10cac6441c0cce752",
+      "unique_item_ids": 3318,
+      "source_items": 1791
+    }
+  ],
+  "kind": "published-baseline",
+  "source_state": "clean"
+}

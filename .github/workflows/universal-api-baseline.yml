@@ -1,0 +1,64 @@
+name: Universal API baseline inventory
+on:
+  push:
+    branches: [implementation/establish-universal-database-api]
+    paths:
+      - '.github/workflows/universal-api-baseline.yml'
+      - 'ci/public-api-inventory.py'
+      - 'ci/universal-api-baseline-pins.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  RUSTUP_TOOLCHAIN: 1.97.1
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {repo: chessdb, package: chessdb}
+          - {repo: cbvault, package: cbvault}
+          - {repo: cbvault, package: cbvault-format}
+          - {repo: cbvault, package: cbvault-chess}
+          - {repo: plybyte, package: plybyte}
+          - {repo: plybyte, package: plybyte-core}
+          - {repo: plybyte, package: plybyte-native}
+          - {repo: plybyte, package: plybyte-index}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Recover exact original native baseline
+        shell: bash
+        env:
+          REPO: ${{ matrix.repo }}
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          read -r repository revision < <(python3 -c 'import json,os; d=json.load(open("ci/universal-api-baseline-pins.json"))[os.environ["REPO"]]; print(d["repository"], d["revision"])')
+          git init "$RUNNER_TEMP/baseline"
+          git -C "$RUNNER_TEMP/baseline" fetch --depth=1 "https://github.com/$repository.git" "$revision"
+          git -C "$RUNNER_TEMP/baseline" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/baseline" rev-parse HEAD)" = "$revision"
+          cp "$RUNNER_TEMP/baseline/Cargo.lock" evidence/Cargo.lock
+          { rustc -vV; cargo -V; uname -a; lscpu; free -m; df -h "$RUNNER_TEMP"; } > evidence/environment.txt
+      - name: Compile public interface and retain raw compiler evidence
+        shell: bash
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          set -euo pipefail
+          python3 ci/public-api-inventory.py --manifest "$RUNNER_TEMP/baseline/Cargo.toml" --package "$PACKAGE" --target-dir "$RUNNER_TEMP/target" --output evidence/profiles --powerset
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: universal-baseline-${{ matrix.package }}
+          path: evidence/
+          retention-days: 30

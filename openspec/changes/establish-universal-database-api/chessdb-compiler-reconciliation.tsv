@@ -1,0 +1,174 @@
+repository	source_file	line	function	preliminary_disposition	rationale	compiler_paths	reachability
+chessdb	src/annotation.rs	102	new	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::NativeProvenance::<inherent>#695::new | chessdb::query::annotation::NativeProvenance::<inherent>#695::new	resolved
+chessdb	src/annotation.rs	111	new	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::AnnotationRef::<inherent>#730::new | chessdb::query::annotation::AnnotationRef::<inherent>#730::new	resolved
+chessdb	src/annotation.rs	139	new	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Predicate::<inherent>#803::new | chessdb::query::annotation::Predicate::<inherent>#803::new	resolved
+chessdb	src/annotation.rs	143	validate	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Predicate::<inherent>#803::validate | chessdb::query::annotation::Predicate::<inherent>#803::validate	resolved
+chessdb	src/annotation.rs	170	new	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Demand::<inherent>#836::new | chessdb::query::annotation::Demand::<inherent>#836::new	resolved
+chessdb	src/annotation.rs	186	new	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Compiled::<inherent>#876::new | chessdb::query::annotation::Compiled::<inherent>#876::new	resolved
+chessdb	src/annotation.rs	198	demand	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Compiled::<inherent>#876::demand | chessdb::query::annotation::Compiled::<inherent>#876::demand	resolved
+chessdb	src/annotation.rs	207	predicate	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Compiled::<inherent>#876::predicate | chessdb::query::annotation::Compiled::<inherent>#876::predicate	resolved
+chessdb	src/annotation.rs	210	scan	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Compiled::<inherent>#876::scan | chessdb::query::annotation::Compiled::<inherent>#876::scan	resolved
+chessdb	src/annotation.rs	226	observe	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Scan::<inherent>#906::observe | chessdb::query::annotation::Scan::<inherent>#906::observe	resolved
+chessdb	src/annotation.rs	328	matched	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Scan::<inherent>#906::matched | chessdb::query::annotation::Scan::<inherent>#906::matched	resolved
+chessdb	src/annotation.rs	331	finish	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::annotation::Scan::<inherent>#906::finish | chessdb::query::annotation::Scan::<inherent>#906::finish	resolved
+chessdb	src/events.rs	46	new	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::events::MoveEventRef::<inherent>#1018::new | chessdb::query::events::MoveEventRef::<inherent>#1018::new	resolved
+chessdb	src/events.rs	71	validate	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::events::MoveEventRef::<inherent>#1018::validate | chessdb::query::events::MoveEventRef::<inherent>#1018::validate	resolved
+chessdb	src/events.rs	131	new	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::events::SequenceLimits::<inherent>#1071::new | chessdb::query::events::SequenceLimits::<inherent>#1071::new	resolved
+chessdb	src/events.rs	139	new	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::events::SequenceShape::<inherent>#1112::new | chessdb::query::events::SequenceShape::<inherent>#1112::new	resolved
+chessdb	src/events.rs	159	validate	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::events::SequenceShape::<inherent>#1112::validate | chessdb::query::events::SequenceShape::<inherent>#1112::validate	resolved
+chessdb	src/events.rs	191	new	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::events::StepWitnessRef::<inherent>#1147::new | chessdb::query::events::StepWitnessRef::<inherent>#1147::new	resolved
+chessdb	src/events.rs	200	new	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::events::SequenceWitnessRef::<inherent>#1186::new | chessdb::query::events::SequenceWitnessRef::<inherent>#1186::new	resolved
+chessdb	src/events.rs	219	validate	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::events::SequenceWitnessRef::<inherent>#1186::validate | chessdb::query::events::SequenceWitnessRef::<inherent>#1186::validate	resolved
+chessdb	src/lib.rs	21	swapped	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::Man::<inherent>#4012::swapped	resolved
+chessdb	src/lib.rs	40	is_empty	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::Fragment::<inherent>#4046::is_empty	resolved
+chessdb	src/lib.rs	95	well_formed	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::OccurrenceRef::<inherent>#4163::well_formed	resolved
+chessdb	src/lib.rs	141	from_le_bytes	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::VariationLine::<inherent>#4209::from_le_bytes	resolved
+chessdb	src/lib.rs	147	from_words	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::VariationLine::<inherent>#4209::from_words	resolved
+chessdb	src/lib.rs	150	len	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::VariationLine::<inherent>#4209::len	resolved
+chessdb	src/lib.rs	156	is_empty	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::VariationLine::<inherent>#4209::is_empty	resolved
+chessdb	src/lib.rs	159	moves	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::VariationLine::<inherent>#4209::moves	resolved
+chessdb	src/matcher.rs	171	new	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::matcher::Pattern::<inherent>#7::new	resolved
+chessdb	src/matcher.rs	202	holds	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::matcher::Pattern::<inherent>#7::holds	resolved
+chessdb	src/matcher.rs	211	holds_lanes	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::matcher::holds_lanes	resolved
+chessdb	src/matcher.rs	246	persistence	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::matcher::persistence	resolved
+chessdb	src/matcher.rs	252	material_holds	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::matcher::material_holds	resolved
+chessdb	src/matcher.rs	257	pawns_hold	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::matcher::pawns_hold	resolved
+chessdb	src/material.rs	57	exactly	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::Count::<inherent>#1222::exactly | chessdb::query::Count::<inherent>#1222::exactly	resolved
+chessdb	src/material.rs	166	from_board	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::MaterialCondition::<inherent>#1348::from_board | chessdb::query::MaterialCondition::<inherent>#1348::from_board	resolved
+chessdb	src/material.rs	186	validate	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::MaterialCondition::<inherent>#1348::validate | chessdb::query::MaterialCondition::<inherent>#1348::validate	resolved
+chessdb	src/material.rs	264	intersect_early	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::MaterialBounds::<inherent>#1384::intersect_early	resolved
+chessdb	src/material.rs	401	new	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::Material::<inherent>#1416::new	resolved
+chessdb	src/material.rs	413	pawn_geometry_sensitive	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::Material::<inherent>#1416::pawn_geometry_sensitive	resolved
+chessdb	src/material.rs	547	holds	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::Material::<inherent>#1420::holds	resolved
+chessdb	src/material.rs	568	may_match_bounds	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::Material::<inherent>#1420::may_match_bounds	resolved
+chessdb	src/material.rs	668	hopeless	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::material::Material::<inherent>#1420::hopeless	resolved
+chessdb	src/metadata.rs	13	new	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::metadata::Range::<inherent>#100::new | chessdb::query::Range::<inherent>#100::new	resolved
+chessdb	src/metadata.rs	21	at_least	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::metadata::Range::<inherent>#100::at_least | chessdb::query::Range::<inherent>#100::at_least	resolved
+chessdb	src/metadata.rs	29	at_most	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::metadata::Range::<inherent>#100::at_most | chessdb::query::Range::<inherent>#100::at_most	resolved
+chessdb	src/metadata.rs	43	contains	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::metadata::Range::<inherent>#100::contains | chessdb::query::Range::<inherent>#100::contains	resolved
+chessdb	src/metadata.rs	70	date_key	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::metadata::date_key	resolved
+chessdb	src/metadata.rs	129	valid	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::metadata::PartialDate::<inherent>#140::valid | chessdb::query::PartialDate::<inherent>#140::valid	resolved
+chessdb	src/parse.rs	159	parse_range	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::parse::parse_range	resolved
+chessdb	src/parse.rs	182	parse_fragment	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::parse::parse_fragment	resolved
+chessdb	src/query.rs	46	known	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Truth::<inherent>#1513::known	resolved
+chessdb	src/query.rs	49	negate	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Truth::<inherent>#1513::negate	resolved
+chessdb	src/query.rs	68	atom	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Expr::<inherent>#1561::atom	resolved
+chessdb	src/query.rs	71	and	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Expr::<inherent>#1561::and	resolved
+chessdb	src/query.rs	74	or	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Expr::<inherent>#1561::or	resolved
+chessdb	src/query.rs	77	negate	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Expr::<inherent>#1561::negate	resolved
+chessdb	src/query.rs	82	validate	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Expr::<inherent>#1561::validate	resolved
+chessdb	src/query.rs	249	fields	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::MetadataAtom::<inherent>#1836::fields	resolved
+chessdb	src/query.rs	329	date_fact	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::date_fact	resolved
+chessdb	src/query.rs	456	accepts	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Eligibility::<inherent>#1924::accepts | chessdb::record::records::Eligibility::<inherent>#1924::accepts	resolved
+chessdb	src/query.rs	478	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::FragmentCondition::<inherent>#1968::new	resolved
+chessdb	src/query.rs	484	validate	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::FragmentCondition::<inherent>#1968::validate	resolved
+chessdb	src/query.rs	520	from_board	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::ExactPosition::<inherent>#2008::from_board	resolved
+chessdb	src/query.rs	565	key	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::ExactPosition::<inherent>#2008::key	resolved
+chessdb	src/query.rs	580	holds	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::ExactPosition::<inherent>#2008::holds	resolved
+chessdb	src/query.rs	652	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::CompiledBoard::<inherent>#2088::new	resolved
+chessdb	src/query.rs	681	needs_checkers	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::CompiledBoard::<inherent>#2088::needs_checkers	resolved
+chessdb	src/query.rs	686	material_impossible	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::CompiledBoard::<inherent>#2088::material_impossible	resolved
+chessdb	src/query.rs	705	future_impossible	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::CompiledBoard::<inherent>#2088::future_impossible	resolved
+chessdb	src/query.rs	766	holds	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::CompiledBoard::<inherent>#2088::holds	resolved
+chessdb	src/query.rs	855	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Window::<inherent>#2148::new	resolved
+chessdb	src/query.rs	873	first	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Window::<inherent>#2148::first	resolved
+chessdb	src/query.rs	876	last	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Window::<inherent>#2148::last	resolved
+chessdb	src/query.rs	879	length	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Window::<inherent>#2148::length	resolved
+chessdb	src/query.rs	882	numbering	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Window::<inherent>#2148::numbering	resolved
+chessdb	src/query.rs	885	scope	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Window::<inherent>#2148::scope	resolved
+chessdb	src/query.rs	899	observe	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::Persistence::<inherent>#2183::observe	resolved
+chessdb	src/query.rs	925	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::PositionSearch::<inherent>#2219::new	resolved
+chessdb	src/query.rs	951	well_formed	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::WitnessRef::<inherent>#2288::well_formed	resolved
+chessdb	src/query.rs	995	key	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Sort::<inherent>#2365::key	resolved
+chessdb	src/query.rs	1064	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::new	resolved
+chessdb	src/query.rs	1075	with_annotation_inventory	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::with_annotation_inventory	resolved
+chessdb	src/query.rs	1079	required_annotation_inventory	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::required_annotation_inventory	resolved
+chessdb	src/query.rs	1082	with_eligibility	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::with_eligibility	resolved
+chessdb	src/query.rs	1086	with_sort	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::with_sort	resolved
+chessdb	src/query.rs	1090	with_projection	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::with_projection	resolved
+chessdb	src/query.rs	1094	eligibility	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::eligibility	resolved
+chessdb	src/query.rs	1097	sort	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::sort	resolved
+chessdb	src/query.rs	1100	projection	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::projection	resolved
+chessdb	src/query.rs	1103	expression	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::expression	resolved
+chessdb	src/query.rs	1108	references	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::references	resolved
+chessdb	src/query.rs	1119	references_annotations	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::references_annotations	resolved
+chessdb	src/query.rs	1130	validate	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Query::<inherent>#2416::validate	resolved
+chessdb	src/query.rs	1187	validate_capabilities	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::validate_capabilities	resolved
+chessdb	src/query.rs	1285	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::CompiledMetadata::<inherent>#2470::new	resolved
+chessdb	src/query.rs	1297	evaluate	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::CompiledMetadata::<inherent>#2470::evaluate	resolved
+chessdb	src/query.rs	1372	state	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::MaterialExistence::<inherent>#2492::state	resolved
+chessdb	src/query.rs	1396	found	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::MaterialExistenceState::<inherent>#2520::found	resolved
+chessdb	src/query.rs	1399	done	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::MaterialExistenceState::<inherent>#2520::done	resolved
+chessdb	src/query.rs	1404	observe	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::MaterialExistenceState::<inherent>#2520::observe	resolved
+chessdb	src/query.rs	1442	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::MoveLabels::<inherent>#2542::new	resolved
+chessdb	src/query.rs	1448	at	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::MoveLabels::<inherent>#2542::at	resolved
+chessdb	src/query.rs	1488	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::ReplayPlan::<inherent>#2586::new	resolved
+chessdb	src/query.rs	1550	material_existence	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::material_existence	resolved
+chessdb	src/query.rs	1568	needs_replay	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::needs_replay	resolved
+chessdb	src/query.rs	1571	needs_checkers	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::needs_checkers	resolved
+chessdb	src/query.rs	1574	needs_variation_checkers	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::needs_variation_checkers	resolved
+chessdb	src/query.rs	1579	needs_variations	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::needs_variations	resolved
+chessdb	src/query.rs	1587	header_decision	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::header_decision	resolved
+chessdb	src/query.rs	1602	annotation_predicates	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::annotation_predicates	resolved
+chessdb	src/query.rs	1625	annotation_decision	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::annotation_decision	resolved
+chessdb	src/query.rs	1642	has_material_bounds	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::has_material_bounds	resolved
+chessdb	src/query.rs	1648	material_exclusions	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::material_exclusions	resolved
+chessdb	src/query.rs	1671	summary_decision	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::summary_decision	resolved
+chessdb	src/query.rs	1689	state	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayPlan::<inherent>#2586::state	resolved
+chessdb	src/query.rs	1721	borrowed	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::Witness::<inherent>#2610::borrowed	resolved
+chessdb	src/query.rs	1751	exclude_material	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::exclude_material	resolved
+chessdb	src/query.rs	1756	reset	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::reset	resolved
+chessdb	src/query.rs	1767	needs_variations	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::needs_variations	resolved
+chessdb	src/query.rs	1770	needs_checkers	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::needs_checkers	resolved
+chessdb	src/query.rs	1773	needs_variation_checkers	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::needs_variation_checkers	resolved
+chessdb	src/query.rs	1783	decided	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::decided	resolved
+chessdb	src/query.rs	1794	line_exhausted	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::line_exhausted	resolved
+chessdb	src/query.rs	1806	save_prefix	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::save_prefix	resolved
+chessdb	src/query.rs	1810	restore_prefix	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::restore_prefix	resolved
+chessdb	src/query.rs	1824	observe	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::observe	resolved
+chessdb	src/query.rs	1836	observe_native	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::observe_native	resolved
+chessdb	src/query.rs	1914	branch_root	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::branch_root	resolved
+chessdb	src/query.rs	1983	finish	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ReplayState::<inherent>#2661::finish	resolved
+chessdb	src/query.rs	2048	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::PageRequest::<inherent>#2802::new	resolved
+chessdb	src/query.rs	2060	count_only	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::PageRequest::<inherent>#2802::count_only	resolved
+chessdb	src/query.rs	2067	after	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::PageRequest::<inherent>#2802::after	resolved
+chessdb	src/query.rs	2072	wants_total	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::PageRequest::<inherent>#2802::wants_total	resolved
+chessdb	src/query.rs	2075	with_total	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::PageRequest::<inherent>#2802::with_total	resolved
+chessdb	src/query.rs	2127	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::PageCollector::<inherent>#2947::new	resolved
+chessdb	src/query.rs	2158	push	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::PageCollector::<inherent>#2947::push	resolved
+chessdb	src/query.rs	2183	ordered_resume_after	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::PageCollector::<inherent>#2947::ordered_resume_after	resolved
+chessdb	src/query.rs	2190	ordered_id_complete	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::PageCollector::<inherent>#2947::ordered_id_complete	resolved
+chessdb	src/query.rs	2195	finish	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::PageCollector::<inherent>#2947::finish	resolved
+chessdb	src/query.rs	2295	matches	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::OpeningStatistics::<inherent>#3079::matches	resolved
+chessdb	src/query.rs	2314	aggregates	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerOutput::<inherent>#3143::aggregates	resolved
+chessdb	src/query.rs	2317	ranks	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerOutput::<inherent>#3143::ranks	resolved
+chessdb	src/query.rs	2322	into_statistics	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::ExplorerPage::<inherent>#3045::into_statistics	resolved
+chessdb	src/query.rs	2331	into_rows	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::ExplorerPage::<inherent>#3045::into_rows	resolved
+chessdb	src/query.rs	2347	new	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::ExplorerCollector::<inherent>#3187::new	resolved
+chessdb	src/query.rs	2363	new_mode	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerCollector::<inherent>#3187::new_mode	resolved
+chessdb	src/query.rs	2391	matches_header	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerCollector::<inherent>#3187::matches_header	resolved
+chessdb	src/query.rs	2396	push	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerCollector::<inherent>#3187::push	resolved
+chessdb	src/query.rs	2412	ordered_id_complete	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerCollector::<inherent>#3187::ordered_id_complete	resolved
+chessdb	src/query.rs	2415	ordered_resume_after	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerCollector::<inherent>#3187::ordered_resume_after	resolved
+chessdb	src/query.rs	2424	push_profiled	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerCollector::<inherent>#3187::push_profiled	resolved
+chessdb	src/query.rs	2457	finish	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::query::ExplorerCollector::<inherent>#3187::finish	resolved
+chessdb	src/query.rs	2478	check	COMMON_REVIEW	Portable vocabulary or SPI constructor/accessor; verify enclosing type	chessdb::query::Cancellation::<inherent>#3207::check	resolved
+chessdb	src/query_cursor.rs	497	snapshot	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::query::Cursor::<inherent>#2766::snapshot	resolved
+chessdb	src/query_cursor.rs	503	encode	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::query::Cursor::<inherent>#2766::encode	resolved
+chessdb	src/query_cursor.rs	519	decode	COMMON_REVIEW	Portable semantic contract or helper; audit stable versus SPI	chessdb::query::Cursor::<inherent>#2766::decode	resolved
+chessdb	src/record/mod.rs	50	board	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::Start::<inherent>#3636::board	resolved
+chessdb	src/record/mod.rs	138	with_deadline	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::Cancel::<inherent>#3980::with_deadline	resolved
+chessdb	src/record/mod.rs	142	linked	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::Cancel::<inherent>#3980::linked	resolved
+chessdb	src/record/mod.rs	149	cancel	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::Cancel::<inherent>#3980::cancel	resolved
+chessdb	src/record/mod.rs	152	check	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::Cancel::<inherent>#3980::check	resolved
+chessdb	src/record/mod.rs	170	fen_with_variant	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::fen_with_variant	resolved
+chessdb	src/record/projection.rs	8	mainline_game	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::projection::mainline_game	resolved
+chessdb	src/record/projection.rs	35	validate_game	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::projection::validate_game	resolved
+chessdb	src/record/records.rs	69	matches_flags	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::records::TimeControl::<inherent>#3293::matches_flags	resolved
+chessdb	src/record/records.rs	103	authored	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::records::RecordAttributes::<inherent>#3470::authored	resolved
+chessdb	src/record/records.rs	123	facts	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::records::RecordAttributes::<inherent>#3470::facts	resolved
+chessdb	src/record/records.rs	140	validate_playable	COMMON_MODEL	Canonical record/model validation; reconcile duplicate semantics and wire order	chessdb::record::records::RecordAttributes::<inherent>#3470::validate_playable	resolved
+chessdb	src/text.rs	32	new	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::text::Needle::<inherent>#393::new	resolved
+chessdb	src/text.rs	41	matches_whole_word_folded	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::text::Needle::<inherent>#393::matches_whole_word_folded	resolved
+chessdb	src/text.rs	64	matches_folded	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::text::Needle::<inherent>#393::matches_folded	resolved
+chessdb	src/text.rs	74	fold_into	SHARED_SPI	Reusable semantic execution or compiler helper; not forced native plan	chessdb::text::fold_into	resolved

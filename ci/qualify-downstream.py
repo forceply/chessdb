@@ -14,6 +14,7 @@ import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PINS = json.loads((ROOT / "ci/downstream-pins.json").read_text())
+COMMON_VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
 
 def run(*args, **kwargs):
     subprocess.run([str(a) for a in args], check=True, **kwargs)
@@ -51,7 +52,7 @@ def resolve(manifest, registry):
     run("cargo", "update", "--workspace", "--manifest-path", manifest)
     meta = json.loads(subprocess.check_output(["cargo", "metadata", "--locked", "--all-features", "--format-version", "1", "--manifest-path", str(manifest)]))
     common = [p for p in meta["packages"] if p["name"] == "chessdb"]
-    assert len(common) == 1 and common[0]["version"] == "0.2.0", common
+    assert len(common) == 1 and common[0]["version"] == COMMON_VERSION, common
     assert pathlib.Path(common[0]["manifest_path"]).resolve() == ROOT/"Cargo.toml"
     assert not any(p["name"] == "chessdb-core-poc" for p in meta["packages"])
     gc = [p for p in meta["packages"] if p["name"]=="gigachess"]

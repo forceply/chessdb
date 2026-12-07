@@ -251,3 +251,6 @@ mod identity_serialization_tests {
         );
     }
 }
+
+/// Shared owned game and record contracts.
+pub mod record;
