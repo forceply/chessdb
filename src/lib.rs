@@ -260,3 +260,6 @@ pub mod record;
 pub mod conformance;
 /// Optional typed driver extensions.
 pub mod extension;
+
+/// Optional durable database mutation and bulk exchange contracts.
+pub mod write;
