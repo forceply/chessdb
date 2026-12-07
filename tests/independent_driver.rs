@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 
 struct Independent {
     records: BTreeMap<GameId, PlayableRecord>,
+    deleted: std::collections::BTreeSet<GameId>,
     snapshot: q::Snapshot,
 }
 struct Session<'a>(&'a Independent, &'a Cancel);
@@ -35,6 +36,7 @@ impl ReadSession for Session<'_> {
         use chessdb::profile::{Profile as P, SupportedProfile as S};
         const PROFILES: &[S] = &[
             S::experimental(P::Read),
+            S::experimental(P::LifecycleRead),
             S::experimental(P::OpeningStatistics),
             S::experimental(P::OpeningRows),
             S::experimental(P::OpeningCount),
@@ -68,7 +70,7 @@ impl ReadSession for Session<'_> {
         let mut collector = q::PageCollector::new(self.snapshot(), &query, request)?;
         for (&id, record) in &self.0.records {
             self.1.check()?;
-            if scope.accepts(record.attributes.kind) {
+            if scope.accepts(record.attributes.kind) && !self.0.deleted.contains(&id) {
                 collector.push(id, &IdOnly)?;
                 if collector.ordered_id_complete() {
                     break;
@@ -83,6 +85,9 @@ impl ReadSession for Session<'_> {
         _: &mut (),
     ) -> Result<ReadRecord<StoredLogicalCoverage>, Error> {
         self.1.check()?;
+        if self.0.deleted.contains(&id) {
+            return Err(Error::NotFound);
+        }
         Ok(ReadRecord {
             record: self.0.records.get(&id).ok_or(Error::NotFound)?.clone(),
             coverage: StoredLogicalCoverage,
@@ -131,6 +136,7 @@ fn fixture() -> Independent {
         .collect();
     Independent {
         records,
+        deleted: Default::default(),
         snapshot: q::Snapshot {
             source: [7; 16],
             generation: 3,
@@ -321,7 +327,8 @@ impl Session<'_> {
             self.1.check()?;
             let game = &record.game;
             let facts = GameFacts(game);
-            if !query.eligibility().accepts(record.attributes.kind)
+            if self.0.deleted.contains(&id)
+                || !query.eligibility().accepts(record.attributes.kind)
                 || !collector.matches_header(&facts, &mut scratch)?
             {
                 continue;
@@ -576,7 +583,10 @@ impl Session<'_> {
         let mut collector = q::PageCollector::new(self.snapshot(), query, request)?;
         for (&id, record) in &self.0.records {
             self.1.check()?;
-            if query.eligibility().accepts(record.attributes.kind) && plan.matches(id) {
+            if !self.0.deleted.contains(&id)
+                && query.eligibility().accepts(record.attributes.kind)
+                && plan.matches(id)
+            {
                 collector.push(id, &IdOnly)?;
                 if collector.ordered_id_complete() {
                     break;
@@ -703,4 +713,127 @@ fn native_ordered_page_without_shared_collector() {
             .exact_total,
         Some(3)
     );
+}
+
+impl chessdb::lifecycle::RecordIdentityInspection for Session<'_> {
+    fn record_identity(&self, id: GameId) -> Result<chessdb::lifecycle::RecordIdentity, Error> {
+        use chessdb::lifecycle::{RecordIdentity, RecordState};
+        self.1.check()?;
+        let record = self.0.records.get(&id).ok_or(Error::NotFound)?;
+        Ok(RecordIdentity {
+            id,
+            kind: Some(record.attributes.kind),
+            state: if self.0.deleted.contains(&id) {
+                RecordState::MarkedDeleted
+            } else {
+                RecordState::Active
+            },
+        })
+    }
+}
+impl chessdb::lifecycle::LifecycleRead for Session<'_> {
+    fn supports_selection(
+        &self,
+        kind: Eligibility,
+        state: chessdb::lifecycle::StateSelection,
+    ) -> bool {
+        use chessdb::lifecycle::StateSelection as S;
+        self.supports_eligibility(kind) && matches!(state, S::Active | S::MarkedDeleted | S::Any)
+    }
+    fn browse_selected(
+        &self,
+        kind: Eligibility,
+        state: chessdb::lifecycle::StateSelection,
+        request: &q::PageRequest,
+    ) -> Result<q::Page, Error> {
+        use chessdb::lifecycle::RecordIdentityInspection;
+        self.1.check()?;
+        if !self.supports_selection(kind, state) {
+            return Err(Error::Unsupported("lifecycle selection"));
+        }
+        let query = chessdb::lifecycle::selection_query(kind, state);
+        let mut collector = q::PageCollector::new(self.snapshot(), &query, request)?;
+        for &id in self.0.records.keys() {
+            let identity = self.record_identity(id)?;
+            if identity.kind.is_some_and(|k| kind.accepts(k)) && state.accepts(identity.state) {
+                collector.push(id, &IdOnly)?;
+                if collector.ordered_id_complete() {
+                    break;
+                }
+            }
+        }
+        Ok(collector.finish())
+    }
+    fn read_selected(
+        &self,
+        id: GameId,
+        _: &mut (),
+    ) -> Result<ReadRecord<StoredLogicalCoverage>, Error> {
+        use chessdb::lifecycle::RecordIdentityInspection;
+        let identity = self.record_identity(id)?;
+        Ok(ReadRecord {
+            record: self.0.records[&id].clone(),
+            coverage: StoredLogicalCoverage,
+            state: identity.state,
+        })
+    }
+}
+#[test]
+fn deleted_playable_record_retains_body_and_cursor_scope() {
+    use chessdb::lifecycle::{
+        LifecycleRead, RecordIdentityInspection, RecordState, StateSelection as S,
+    };
+    let mut db = fixture();
+    db.deleted.insert(GameId(19));
+    db.read(&Cancel::default(), |s| {
+        let id = GameId(19);
+        let identity = s.record_identity(id)?;
+        assert!(identity.is_playable());
+        assert_eq!(identity.kind, Some(q::RecordKind::Game));
+        assert_eq!(identity.state, RecordState::MarkedDeleted);
+        assert!(matches!(s.read_record(id, &mut ()), Err(Error::NotFound)));
+        let selected = s.read_selected(id, &mut ())?;
+        selected
+            .record
+            .attributes
+            .validate_playable(&selected.record.game)?;
+        assert_eq!(selected.record, db.records[&id]);
+        assert_eq!(selected.state, RecordState::MarkedDeleted);
+        assert_eq!(
+            s.browse(Eligibility::Games, &q::PageRequest::new(3)?)?.ids,
+            [GameId(0), GameId(u64::MAX)]
+        );
+        assert_eq!(
+            s.browse_selected(
+                Eligibility::Games,
+                S::MarkedDeleted,
+                &q::PageRequest::new(3)?
+            )?
+            .ids,
+            [id]
+        );
+        let page = s.browse_selected(Eligibility::Games, S::Any, &q::PageRequest::new(1)?)?;
+        let cursor = page.next.unwrap();
+        let wire = cursor.encode()?;
+        let query = chessdb::lifecycle::selection_query(Eligibility::Games, S::Any);
+        assert_eq!(
+            q::Cursor::decode(&wire, s.snapshot(), &query, None)?,
+            cursor
+        );
+        let active = chessdb::lifecycle::selection_query(Eligibility::Games, S::Active);
+        assert!(matches!(
+            q::Cursor::decode(&wire, s.snapshot(), &active, None),
+            Err(q::QueryError::CursorQueryMismatch)
+        ));
+        assert!(matches!(
+            s.browse(Eligibility::Games, &q::PageRequest::new(1)?.after(cursor)),
+            Err(Error::CursorQueryMismatch)
+        ));
+        assert!(matches!(
+            q::validate_capabilities(&query, &IdCapabilities),
+            Err(q::QueryError::Unsupported(_))
+        ));
+        Ok(())
+    })
+    .unwrap();
 }
