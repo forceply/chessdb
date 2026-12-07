@@ -115,3 +115,7 @@ on earlier pins. Exact documentation/pin checkpoint 052af3f run
 47900080962 reported startup_failure. Exact downstream and benchmark
 runs remain incomplete. These are review gate blockers, not a reason
 to replace native paths or claim equivalence.
+
+## Coordinated metadata checkpoint
+
+See [metadata-ownership.md](metadata-ownership.md) for exact superseding implementation pins, codec proof, validation, native factory adoption, and [raw paired metadata evidence](metadata-performance-study/summary.json). The ranking study is recovered under performance-regression-study. Previous review gates remain open; no review-ready or publication claim.

@@ -1,6 +1,6 @@
 # Provisional consumer / driver / implementation surface map
 
-This is a review map of the actual Rust source at 9fbcb168 and the coordinated
+This is the historical surface map at 9fbcb168, supplemented by the implemented metadata model in [metadata-ownership.md](metadata-ownership.md). The latter supersedes points 2–4 below. It records the coordinated
 native pins in review-candidate-evidence.md. It is not a claim that every
 compiler item has received final semantic disposition. Rustdoc JSON receipts
 are authoritative for reachability, not intended stability. The current
