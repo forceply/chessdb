@@ -1245,22 +1245,11 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
         }
     })
 }
-/// Minimal statically dispatched read session. Backend-specific write,
-/// borrowed-record and maintenance operations remain separate interfaces.
-pub trait QuerySession {
-    type Error: std::error::Error;
-    fn snapshot(&self) -> Snapshot;
-    /// Capabilities of ID pagination. A Page does not contain witnesses.
+/// Optional query membership and ranked page execution. A driver does not
+/// need to implement witness retrieval. Cancellation composes the per-call
+/// token with the enclosing read scope.
+pub trait QueryPages: crate::read::ReadSession {
     fn capabilities(&self) -> impl Capabilities + '_;
-    /// Capabilities of single-record evidence collection. Distinct from
-    /// pagination because the result carries the requested witnesses.
-    fn witness_capabilities(&self) -> impl Capabilities + '_;
-    fn record_witnesses(
-        &self,
-        id: GameId,
-        query: &Query,
-        cancel: Cancellation<'_>,
-    ) -> std::result::Result<Option<Vec<Witness>>, Self::Error>;
     fn page(
         &self,
         query: &Query,
@@ -1268,6 +1257,19 @@ pub trait QuerySession {
         cancel: Cancellation<'_>,
     ) -> std::result::Result<Page, Self::Error>;
 }
+/// Independently optional single-record evidence collection.
+pub trait QueryWitnesses: crate::read::ReadSession {
+    fn witness_capabilities(&self) -> impl Capabilities + '_;
+    fn record_witnesses(
+        &self,
+        id: GameId,
+        query: &Query,
+        cancel: Cancellation<'_>,
+    ) -> std::result::Result<Option<Vec<Witness>>, Self::Error>;
+}
+/// Convenience bound for a full query session, not another implementation.
+pub trait QuerySession: QueryPages + QueryWitnesses {}
+impl<T: QueryPages + QueryWitnesses> QuerySession for T {}
 
 #[derive(Clone, Debug)]
 enum MetadataOp {
@@ -3359,6 +3361,41 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![1, 1, 2, 2, 3]
         );
+    }
+
+    #[test]
+    fn exact_identity_and_occurrence_do_not_saturate_at_255() {
+        let parse = |fen| gigachess::fen::parse_fen(fen).unwrap();
+        let rights = parse("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+        let no_rights = parse("r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1");
+        assert!(!ExactPosition::from_board(&rights).holds(&no_rights));
+        let target = ExactPosition::from_board(&rights);
+        let query = Query::new(Expr::True);
+        let snapshot = Snapshot {
+            source: [19; 16],
+            generation: 7,
+        };
+        let request = PageRequest::new(1).unwrap();
+        let mut collector = ExplorerCollector::new_mode(
+            snapshot,
+            &query,
+            &target,
+            &request,
+            &Caps,
+            ExplorerOutput::Rows,
+        )
+        .unwrap();
+        let view = View {
+            event: Fact::Missing,
+            site: Fact::Missing,
+            year: Fact::Missing,
+        };
+        // Native traversal has already established the first occurrence.
+        // The collector and portable result must not truncate its coordinate.
+        collector.push(GameId(19), 513, None, &view).unwrap();
+        let result = collector.finish();
+        assert_eq!(result.rows[0].ply, 513);
+        assert_eq!(result.rows[0].next, None);
     }
 
     #[test]

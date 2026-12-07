@@ -306,21 +306,18 @@ pub trait RecordStream: ReadSession {
     ) -> Result<RecordCatalogue, Self::Error>;
 }
 
-/// Independently optional scoped query membership and ranked pages.
-pub trait QueryPages: ReadSession {
-    fn query_capabilities(&self) -> impl crate::query::Capabilities + '_;
-    fn query_page(
+/// Optional typed source opener. Applications own driver selection and source
+/// resolution. The source and options may be paths, immutable bytes, remote
+/// descriptors, or a driver-specific configuration; no transport is mandated.
+pub trait DatabaseDriver {
+    type Source;
+    type Options;
+    type Database: ReadDatabase;
+    fn descriptor(&self) -> DriverDescriptor;
+    fn open(
         &self,
-        query: &crate::query::Query,
-        request: &PageRequest,
-    ) -> Result<Page, Self::Error>;
-}
-/// Optional record-local evidence, not required for membership queries.
-pub trait QueryWitnesses: ReadSession {
-    fn witness_capabilities(&self) -> impl crate::query::Capabilities + '_;
-    fn query_witnesses(
-        &self,
-        id: GameId,
-        query: &crate::query::Query,
-    ) -> Result<Option<Vec<crate::query::Witness>>, Self::Error>;
+        source: Self::Source,
+        options: Self::Options,
+        cancel: &Cancel,
+    ) -> Result<Self::Database, <Self::Database as ReadDatabase>::Error>;
 }
