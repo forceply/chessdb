@@ -937,6 +937,7 @@ pub enum RecordAtom {
     Metadata(MetadataAtom),
     Exists(PositionSearch),
     Terminal(crate::metadata::Ending),
+    Extension(crate::extension::Predicate),
 }
 /// Witnesses are attributed to a compiled existential clause; no arbitrary
 /// board is returned for a record-level Boolean expression. Absence and
@@ -1134,6 +1135,7 @@ impl Query {
             RecordAtom::Metadata(m) => m.validate(),
             RecordAtom::Exists(p) => p.expression.validate(BoardAtom::validate),
             RecordAtom::Terminal(_) => Ok(()),
+            RecordAtom::Extension(p) => p.validate(),
         })?;
         if self.annotation_inventory.is_some_and(|inventory| {
             inventory == crate::annotation::Inventory::Unspecified || !self.references_annotations()
@@ -1176,6 +1178,10 @@ pub trait Capabilities {
     fn board_atom(&self, _atom: &BoardAtom) -> bool {
         false
     }
+    /// Validate the exact version, schema and canonical parameters, not just a name.
+    fn extension_predicate(&self, _predicate: &crate::extension::Predicate) -> bool {
+        false
+    }
     fn record_atom(&self, _atom: &RecordAtom) -> bool {
         false
     }
@@ -1206,6 +1212,9 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
         match atom {
             RecordAtom::Metadata(m) if !m.fields().all(|f| caps.field(f)) => {
                 Err(QueryError::Unsupported("metadata field"))
+            }
+            RecordAtom::Extension(p) if !caps.extension_predicate(p) => {
+                Err(QueryError::Unsupported("extension predicate"))
             }
             RecordAtom::Annotation(p) if !caps.annotation(p) => {
                 Err(QueryError::Unsupported("annotation predicate/scope"))
@@ -1500,6 +1509,11 @@ impl ReplayPlan {
                 }
                 Expr::Atom(RecordAtom::Metadata(m)) => {
                     Expr::Atom(ReplayOp::Metadata(MetadataOp::compile(m, caps)?))
+                }
+                Expr::Atom(RecordAtom::Extension(_)) => {
+                    return Err(QueryError::Unsupported(
+                        "native extension compiler required",
+                    ));
                 }
                 Expr::Atom(RecordAtom::Terminal(e)) => {
                     *terminal = true;

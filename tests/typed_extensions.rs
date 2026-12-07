@@ -135,3 +135,93 @@ fn malformed_identity_and_unstable_versions() {
     assert!(v.supports(v));
     assert!(!Version { patch: 1, ..v }.supports(v));
 }
+
+struct NativeThreshold;
+impl chessdb::extension::QueryPredicate for NativeThreshold {
+    type Parameters = u64;
+    const DESCRIPTOR: Descriptor = Descriptor::new(
+        "org.example",
+        "native-threshold",
+        V1,
+        SchemaId::new("org.example", "threshold", 1),
+        SchemaId::new("org.example", "truth", 1),
+        Effect::ReadOnly,
+    );
+    fn encode(value: &u64) -> Result<Vec<u8>, Error> {
+        Ok(value.to_le_bytes().to_vec())
+    }
+}
+struct ExtensionCaps(bool);
+impl chessdb::query::Capabilities for ExtensionCaps {
+    fn field(&self, _: chessdb::query::Field) -> bool {
+        false
+    }
+    fn eligibility(&self, _: chessdb::query::Eligibility) -> bool {
+        true
+    }
+    fn sort(&self, _: chessdb::query::Sort) -> bool {
+        true
+    }
+    fn projection(&self, _: chessdb::query::Projection) -> bool {
+        true
+    }
+    fn record_atom(&self, _: &chessdb::query::RecordAtom) -> bool {
+        true
+    }
+    fn extension_predicate(&self, p: &chessdb::extension::Predicate) -> bool {
+        use chessdb::extension::QueryPredicate;
+        self.0 && p.descriptor() == NativeThreshold::DESCRIPTOR && p.parameters().len() == 8
+    }
+}
+struct NoMetadata;
+impl chessdb::query::MetadataView for NoMetadata {
+    fn text(&self, _: chessdb::query::TextField) -> chessdb::query::Fact<&str> {
+        chessdb::query::Fact::Unsupported
+    }
+    fn number(&self, _: chessdb::query::NumberField) -> chessdb::query::Fact<u32> {
+        chessdb::query::Fact::Unsupported
+    }
+}
+#[test]
+fn query_extension_is_fail_closed_and_exactly_cursor_bound() {
+    use chessdb::{GameId, extension::Predicate, query as q};
+    let query = |threshold| {
+        q::Query::new(q::Expr::True.or(q::Expr::atom(q::RecordAtom::Extension(
+            Predicate::new::<NativeThreshold>(&threshold).unwrap(),
+        ))))
+    };
+    let first = query(10);
+    let changed = query(11);
+    assert!(matches!(
+        q::validate_capabilities(&first, &ExtensionCaps(false)),
+        Err(q::QueryError::Unsupported(_))
+    ));
+    q::validate_capabilities(&first, &ExtensionCaps(true)).unwrap();
+    assert!(matches!(
+        q::ReplayPlan::new(&first, &ExtensionCaps(true)),
+        Err(q::QueryError::Unsupported(_))
+    ));
+    let snapshot = q::Snapshot {
+        source: [33; 16],
+        generation: 9,
+    };
+    let request = q::PageRequest::new(1).unwrap();
+    let mut collector = q::PageCollector::new(snapshot, &first, &request).unwrap();
+    collector.push(GameId(0), &NoMetadata).unwrap();
+    collector.push(GameId(19), &NoMetadata).unwrap();
+    let cursor = collector.finish().next.unwrap();
+    let bytes = cursor.encode().unwrap();
+    assert_eq!(
+        q::Cursor::decode(&bytes, snapshot, &first, None).unwrap(),
+        cursor
+    );
+    assert!(matches!(
+        q::Cursor::decode(&bytes, snapshot, &changed, None),
+        Err(q::QueryError::CursorQueryMismatch)
+    ));
+    let request = q::PageRequest::new(1).unwrap().after(cursor);
+    assert!(matches!(
+        q::PageCollector::new(snapshot, &changed, &request),
+        Err(q::QueryError::CursorQueryMismatch)
+    ));
+}

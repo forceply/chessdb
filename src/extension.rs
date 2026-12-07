@@ -179,3 +179,57 @@ pub fn invoke<E: Extension, D: ExtensionOperation<E>>(
         .negotiate(E::DESCRIPTOR)?;
     driver.execute(request)
 }
+
+/// An external predicate defines its exact semantic identity and a canonical
+/// parameter encoding. Encoding runs during query construction, not replay.
+/// The schema must document its canonical byte representation; distinct
+/// semantic parameters must never share an encoding.
+pub trait QueryPredicate {
+    type Parameters;
+    const DESCRIPTOR: Descriptor;
+    fn encode(parameters: &Self::Parameters) -> Result<Vec<u8>, Error>;
+}
+
+/// Canonical immutable predicate binding. This is query data, not executable
+/// code, and contains no dynamic callable or per-record trait object.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Predicate {
+    descriptor: Descriptor,
+    parameters: Box<[u8]>,
+}
+impl Predicate {
+    pub const MAX_PARAMETER_BYTES: usize = 16 * 1024;
+    pub fn new<P: QueryPredicate>(parameters: &P::Parameters) -> Result<Self, Error> {
+        P::DESCRIPTOR.validate()?;
+        if P::DESCRIPTOR.effect() != Effect::ReadOnly {
+            return Err(Error::Invalid("mutating query predicate".into()));
+        }
+        let parameters = P::encode(parameters)?;
+        if parameters.len() > Self::MAX_PARAMETER_BYTES {
+            return Err(Error::ResourceLimit);
+        }
+        Ok(Self {
+            descriptor: P::DESCRIPTOR,
+            parameters: parameters.into_boxed_slice(),
+        })
+    }
+    pub const fn descriptor(&self) -> Descriptor {
+        self.descriptor
+    }
+    pub fn parameters(&self) -> &[u8] {
+        &self.parameters
+    }
+    pub(crate) fn validate(&self) -> crate::query::Result<()> {
+        self.descriptor
+            .validate()
+            .map_err(|_| crate::query::QueryError::Invalid("extension predicate identity"))?;
+        if self.descriptor.effect() != Effect::ReadOnly
+            || self.parameters.len() > Self::MAX_PARAMETER_BYTES
+        {
+            return Err(crate::query::QueryError::Invalid(
+                "extension predicate binding",
+            ));
+        }
+        Ok(())
+    }
+}

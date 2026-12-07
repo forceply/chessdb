@@ -428,6 +428,28 @@ impl Encoder {
                 })?;
                 self.expr(expression, Self::board)
             }
+            RecordAtom::Extension(p) => {
+                self.byte(4)?;
+                let d = p.descriptor();
+                for name in [d.namespace(), d.name()] {
+                    self.len(name.len())?;
+                    self.put(name.as_bytes())?;
+                }
+                let v = d.version();
+                self.u16(v.major)?;
+                self.u16(v.minor)?;
+                self.u16(v.patch)?;
+                for schema in [d.request(), d.response()] {
+                    for name in [schema.namespace(), schema.name()] {
+                        self.len(name.len())?;
+                        self.put(name.as_bytes())?;
+                    }
+                    self.u16(schema.revision())?;
+                }
+                // Predicate effect is always read-only and validated above.
+                self.len(p.parameters().len())?;
+                self.put(p.parameters())
+            }
             RecordAtom::Terminal(e) => {
                 use crate::metadata::Ending;
                 self.byte(2)?;

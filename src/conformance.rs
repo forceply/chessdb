@@ -96,16 +96,16 @@ pub fn check_read<D: ReadDatabase>(
                     }
                 }
             }
-            if let Some(id) = golden.missing {
-                if !matches!(s.read_record(id, &mut scratch), Err(e) if e.kind() == ErrorKind::Missing) {
-                    return Err(bad("missing identity must not become a game"));
-                }
+            if let Some(id) = golden.missing
+                && !matches!(s.read_record(id, &mut scratch), Err(e) if e.kind() == ErrorKind::Missing)
+            {
+                return Err(bad("missing identity must not become a game"));
             }
-            if let Some(scope) = golden.unsupported {
-                if s.supports_eligibility(scope)
-                    || !matches!(s.browse(scope, &PageRequest::count_only()), Err(e) if e.kind() == ErrorKind::Unsupported) {
-                    return Err(bad("unsupported scope classification"));
-                }
+            if let Some(scope) = golden.unsupported
+                && (s.supports_eligibility(scope)
+                    || !matches!(s.browse(scope, &PageRequest::count_only()), Err(e) if e.kind() == ErrorKind::Unsupported))
+            {
+                return Err(bad("unsupported scope classification"));
             }
             if initial != s.snapshot() {
                 return Err(bad("snapshot changed inside read scope"));
