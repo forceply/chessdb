@@ -258,3 +258,5 @@ pub mod record;
 
 /// Independent golden-fixture driver checks.
 pub mod conformance;
+/// Optional typed driver extensions.
+pub mod extension;

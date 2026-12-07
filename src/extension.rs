@@ -1,0 +1,181 @@
+//! Optional typed driver operations. Discovery and negotiation occur once per
+//! operation, never per record or move. This is not a binary plugin ABI.
+use crate::{read::ClassifiedError, record::Error};
+
+/// The semantic version of an operation, independent of crate and wire versions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Version {
+    pub major: u16,
+    pub minor: u16,
+    pub patch: u16,
+}
+impl Version {
+    /// Major zero is deliberately exact-only: no stability is implied.
+    pub fn supports(self, required: Self) -> bool {
+        self.major == required.major
+            && if self.major == 0 {
+                self == required
+            } else {
+                (self.minor, self.patch) >= (required.minor, required.patch)
+            }
+    }
+}
+
+/// Stable schema identity, not a Rust type name or a serialization format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SchemaId {
+    namespace: &'static str,
+    name: &'static str,
+    revision: u16,
+}
+impl SchemaId {
+    pub const fn new(namespace: &'static str, name: &'static str, revision: u16) -> Self {
+        Self {
+            namespace,
+            name,
+            revision,
+        }
+    }
+    pub fn validate(self) -> Result<(), Error> {
+        if !namespace(self.namespace) || !identifier(self.name) || self.revision == 0 {
+            return Err(Error::Invalid("extension schema identity".into()));
+        }
+        Ok(())
+    }
+    pub const fn namespace(self) -> &'static str {
+        self.namespace
+    }
+    pub const fn name(self) -> &'static str {
+        self.name
+    }
+    pub const fn revision(self) -> u16 {
+        self.revision
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Effect {
+    ReadOnly,
+    Mutating,
+}
+
+/// Discoverable operation metadata. No executable code, native pointers, or
+/// credentials are encoded in this value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Descriptor {
+    namespace: &'static str,
+    name: &'static str,
+    version: Version,
+    request: SchemaId,
+    response: SchemaId,
+    effect: Effect,
+}
+impl Descriptor {
+    pub const fn new(
+        namespace: &'static str,
+        name: &'static str,
+        version: Version,
+        request: SchemaId,
+        response: SchemaId,
+        effect: Effect,
+    ) -> Self {
+        Self {
+            namespace,
+            name,
+            version,
+            request,
+            response,
+            effect,
+        }
+    }
+    pub const fn namespace(self) -> &'static str {
+        self.namespace
+    }
+    pub const fn name(self) -> &'static str {
+        self.name
+    }
+    pub const fn version(self) -> Version {
+        self.version
+    }
+    pub const fn request(self) -> SchemaId {
+        self.request
+    }
+    pub const fn response(self) -> SchemaId {
+        self.response
+    }
+    pub const fn effect(self) -> Effect {
+        self.effect
+    }
+
+    pub fn validate(self) -> Result<(), Error> {
+        if !namespace(self.namespace) || !identifier(self.name) {
+            return Err(Error::Invalid("extension operation identity".into()));
+        }
+        self.request.validate()?;
+        self.response.validate()
+    }
+
+    /// Compatibility is deliberately conservative: schema identity and effect
+    /// must match exactly, even when semantic versions are compatible.
+    pub fn negotiate(self, required: Self) -> Result<Self, Error> {
+        self.validate()?;
+        required.validate()?;
+        if self.namespace != required.namespace
+            || self.name != required.name
+            || !self.version.supports(required.version)
+            || self.request != required.request
+            || self.response != required.response
+            || self.effect != required.effect
+        {
+            return Err(Error::Unsupported("extension contract"));
+        }
+        Ok(self)
+    }
+}
+fn identifier(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    !bytes.is_empty()
+        && bytes.len() <= 63
+        && bytes[0].is_ascii_lowercase()
+        && bytes[bytes.len() - 1].is_ascii_alphanumeric()
+        && bytes
+            .iter()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
+}
+fn namespace(s: &str) -> bool {
+    s.len() <= 253 && s.contains('.') && s.split('.').all(identifier)
+}
+
+/// An external crate defines its request and response types together with
+/// stable semantic/schema identities. No registry or serialization is required.
+pub trait Extension {
+    type Request;
+    type Response;
+    const DESCRIPTOR: Descriptor;
+}
+
+/// Optional statically dispatched driver SPI. Advertising is scoped to the
+/// actual database/session (e.g. a format revision may not support an operation).
+/// Implementations must honor cancellation and snapshot rules of that scope.
+pub trait ExtensionOperation<E: Extension> {
+    type Error: ClassifiedError + From<Error>;
+    fn advertised(&self) -> Option<Descriptor>;
+    /// Driver implementation hook. Consumers should call `invoke`.
+    /// Implementors must reject unsupported direct invocations themselves.
+    fn execute(&self, request: E::Request) -> Result<E::Response, Self::Error>;
+}
+
+/// Validate the required contract before executing a typed operation. Missing
+/// support or incompatible versions/schemas cannot trigger the implementation.
+pub fn invoke<E: Extension, D: ExtensionOperation<E>>(
+    driver: &D,
+    request: E::Request,
+) -> Result<E::Response, D::Error> {
+    E::DESCRIPTOR.validate()?;
+    driver
+        .advertised()
+        .ok_or(Error::Unsupported("extension operation"))?
+        .negotiate(E::DESCRIPTOR)?;
+    driver.execute(request)
+}
