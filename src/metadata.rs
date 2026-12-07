@@ -1,5 +1,7 @@
 //! Portable scalar metadata vocabulary. Query composition lives in query.
 pub use crate::text::TextMatch;
+mod outcome;
+pub use outcome::{AwardMethod, ScoreFacts};
 mod owned;
 mod scalars;
 pub use owned::AdditionalMetadata;
