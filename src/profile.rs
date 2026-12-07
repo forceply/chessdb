@@ -13,6 +13,8 @@ pub enum Profile {
     OpeningRows,
     OpeningCount,
     RecordStream,
+    HeaderProjection,
+    LifecycleRead,
     BorrowedRecords,
     BorrowedVariations,
     DurableBatchWriter,

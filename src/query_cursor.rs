@@ -471,6 +471,7 @@ impl Encoder {
             sort,
             projection,
             annotation_inventory,
+            state,
         } = query;
         self.byte(match eligibility {
             Eligibility::Games => 0,
@@ -498,7 +499,10 @@ impl Encoder {
         // regenerated and compared, never deserialized into a new query.
         // Tag zero is reserved; unknown, duplicate and reordered fields
         // cannot equal the canonical binding.
-        self.u16(u16::from(annotation_inventory.is_some()))?;
+        self.u16(
+            u16::from(annotation_inventory.is_some())
+                + u16::from(*state != crate::lifecycle::StateSelection::Active),
+        )?;
         if let Some(inventory) = annotation_inventory {
             self.u16(1)?;
             self.u32(1)?;
@@ -508,6 +512,18 @@ impl Encoder {
                 crate::annotation::Inventory::Unspecified => {
                     return Err(QueryError::Invalid("annotation inventory requirement"));
                 }
+            })?;
+        }
+        use crate::lifecycle::StateSelection as S;
+        if *state != S::Active {
+            self.u16(2)?;
+            self.u32(1)?;
+            self.byte(match state {
+                S::Active => 0,
+                S::MarkedDeleted => 1,
+                S::Inactive => 2,
+                S::Unknown => 3,
+                S::Any => 4,
             })?;
         }
         Ok(())

@@ -50,6 +50,9 @@ impl ReadSession for Session<'_> {
     fn consistency(&self) -> Consistency {
         Consistency::ImmutableSnapshot
     }
+    fn supports_browse_count(&self, scope: Eligibility) -> bool {
+        self.supports_eligibility(scope)
+    }
     fn supports_eligibility(&self, scope: Eligibility) -> bool {
         matches!(
             scope,
@@ -83,6 +86,7 @@ impl ReadSession for Session<'_> {
         Ok(ReadRecord {
             record: self.0.records.get(&id).ok_or(Error::NotFound)?.clone(),
             coverage: StoredLogicalCoverage,
+            state: chessdb::lifecycle::RecordState::Active,
         })
     }
 }

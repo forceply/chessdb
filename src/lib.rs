@@ -269,3 +269,6 @@ pub mod profile;
 
 /// Orthogonal record identity and lifecycle inspection.
 pub mod lifecycle;
+
+/// Portable selected-field header projections.
+pub mod header;

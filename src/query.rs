@@ -440,6 +440,8 @@ pub enum RecordKind {
     GuidingText,
     // Preserve native serialized record discriminants.
     NonPlayable,
+    /// Legacy physical inventory classification. New lifecycle-aware drivers
+    /// must use a body kind and independent RecordState instead.
     Inactive,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1060,6 +1062,7 @@ pub struct Query {
     sort: Sort,
     projection: Projection,
     annotation_inventory: Option<crate::annotation::Inventory>,
+    state: crate::lifecycle::StateSelection,
 }
 impl Query {
     pub fn new(expression: Expr<RecordAtom>) -> Self {
@@ -1069,7 +1072,15 @@ impl Query {
             sort: Sort::Id,
             projection: Projection::Ids,
             annotation_inventory: None,
+            state: crate::lifecycle::StateSelection::Active,
         }
+    }
+    pub fn with_state(mut self, state: crate::lifecycle::StateSelection) -> Self {
+        self.state = state;
+        self
+    }
+    pub fn state(&self) -> crate::lifecycle::StateSelection {
+        self.state
     }
     /// Require the exact source inventory, refusing a narrower projection.
     /// With no requirement, annotation atoms search the reader's advertised inventory.
@@ -1170,6 +1181,10 @@ pub trait Capabilities {
     }
     fn field(&self, field: Field) -> bool;
     fn eligibility(&self, scope: Eligibility) -> bool;
+    /// Existing active-only drivers never silently include deleted records.
+    fn state(&self, state: crate::lifecycle::StateSelection) -> bool {
+        state == crate::lifecycle::StateSelection::Active
+    }
     fn sort(&self, sort: Sort) -> bool;
     /// No implicit support for new temporal or board semantics.
     fn variation_scope(&self, _scope: VariationScope) -> bool {
@@ -1198,7 +1213,8 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
     {
         return Err(QueryError::Unsupported("required annotation inventory"));
     }
-    if !caps.eligibility(query.eligibility)
+    if !caps.state(query.state)
+        || !caps.eligibility(query.eligibility)
         || !caps.sort(query.sort)
         || !caps.projection(query.projection)
         || query.sort.fields().iter().any(|f| !caps.field(*f))

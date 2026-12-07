@@ -60,9 +60,13 @@ pub fn check_read<D: ReadDatabase>(
                 return Err(bad("golden scope not advertised"));
             }
             let initial = s.snapshot();
-            let count = s.browse(golden.scope, &PageRequest::count_only()).map_err(Failure::Driver)?;
-            if !count.ids.is_empty() || count.next.is_some() || count.exact_total != Some(golden.records.len() as u64) {
-                return Err(bad("count-only contract"));
+            if s.supports_browse_count(golden.scope) {
+                let count = s.browse(golden.scope, &PageRequest::count_only()).map_err(Failure::Driver)?;
+                if !count.ids.is_empty() || count.next.is_some() || count.exact_total != Some(golden.records.len() as u64) {
+                    return Err(bad("count-only contract"));
+                }
+            } else if !matches!(s.browse(golden.scope, &PageRequest::count_only()), Err(e) if e.kind() == ErrorKind::Unsupported) {
+                return Err(bad("unsupported count contract"));
             }
             let mut scratch = <D::Session<'_> as ReadSession>::Scratch::default();
             for limit in [1, 3] {
@@ -82,7 +86,7 @@ pub fn check_read<D: ReadDatabase>(
                             return Err(bad("record order or identity mismatch"));
                         }
                         let record = s.read_record(id, &mut scratch).map_err(Failure::Driver)?;
-                        if &record.record != expected || record.coverage.summary().inventory() != golden.inventory {
+                        if &record.record != expected || record.state != crate::lifecycle::RecordState::Active || record.coverage.summary().inventory() != golden.inventory {
                             return Err(bad("logical record or inventory mismatch"));
                         }
                         offset += 1;
@@ -103,7 +107,7 @@ pub fn check_read<D: ReadDatabase>(
             }
             if let Some(scope) = golden.unsupported
                 && (s.supports_eligibility(scope)
-                    || !matches!(s.browse(scope, &PageRequest::count_only()), Err(e) if e.kind() == ErrorKind::Unsupported))
+                    || !matches!(s.browse(scope, &PageRequest::new(1).unwrap()), Err(e) if e.kind() == ErrorKind::Unsupported))
             {
                 return Err(bad("unsupported scope classification"));
             }
@@ -111,7 +115,7 @@ pub fn check_read<D: ReadDatabase>(
                 return Err(bad("snapshot changed inside read scope"));
             }
             cancel.cancel();
-            if !matches!(s.browse(golden.scope, &PageRequest::count_only()), Err(e) if e.kind() == ErrorKind::Cancelled) {
+            if !matches!(s.browse(golden.scope, &PageRequest::new(1).unwrap()), Err(e) if e.kind() == ErrorKind::Cancelled) {
                 return Err(bad("cancelled browse classification"));
             }
             Ok(())

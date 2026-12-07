@@ -157,6 +157,7 @@ impl ProjectionCoverage for StoredLogicalCoverage {
 pub struct ReadRecord<C> {
     pub record: PlayableRecord,
     pub coverage: C,
+    pub state: crate::lifecycle::RecordState,
 }
 
 /// Minimum useful read profile. Browsing uses the same cursor semantics as
@@ -190,8 +191,12 @@ pub trait ReadSession {
         IdentityLifetime::Snapshot
     }
     fn supports_eligibility(&self, scope: Eligibility) -> bool;
+    /// Counted browsing is optional. The minimum contract is count-free pages.
+    fn supports_browse_count(&self, _scope: Eligibility) -> bool {
+        false
+    }
     fn browse(&self, scope: Eligibility, request: &PageRequest) -> Result<Page, Self::Error>;
-    /// Read a playable record, including its projection receipt. Nonplayable
+    /// Read an active playable record, including its projection receipt. Nonplayable
     /// identities must not be represented as synthetic games.
     fn read_record(
         &self,
@@ -299,4 +304,23 @@ pub trait RecordStream: ReadSession {
         scope: Eligibility,
         visit: impl FnMut(ReadRecord<Self::Coverage>) -> Result<(), Error>,
     ) -> Result<RecordCatalogue, Self::Error>;
+}
+
+/// Independently optional scoped query membership and ranked pages.
+pub trait QueryPages: ReadSession {
+    fn query_capabilities(&self) -> impl crate::query::Capabilities + '_;
+    fn query_page(
+        &self,
+        query: &crate::query::Query,
+        request: &PageRequest,
+    ) -> Result<Page, Self::Error>;
+}
+/// Optional record-local evidence, not required for membership queries.
+pub trait QueryWitnesses: ReadSession {
+    fn witness_capabilities(&self) -> impl crate::query::Capabilities + '_;
+    fn query_witnesses(
+        &self,
+        id: GameId,
+        query: &crate::query::Query,
+    ) -> Result<Option<Vec<crate::query::Witness>>, Self::Error>;
 }
