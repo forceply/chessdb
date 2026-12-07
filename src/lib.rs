@@ -255,3 +255,6 @@ mod identity_serialization_tests {
 pub mod read;
 /// Shared owned game and record contracts.
 pub mod record;
+
+/// Optional typed driver extensions.
+pub mod extension;
