@@ -7,7 +7,7 @@ use chessdb::{
         ReadSession, StoredLogicalCoverage,
     },
     record::{
-        Cancel, Entity, Error, Game, GameResult, Header, Line, PartialDate, Start,
+        Cancel, Entity, Error, Game, Header, Line, PartialDate, Start,
         records::{PlayableRecord, RecordAttributes},
     },
 };
@@ -121,7 +121,7 @@ fn fixture() -> Independent {
                     date: PartialDate::default(),
                     white_elo: None,
                     black_elo: None,
-                    result: GameResult::Unknown,
+                    result: Fact::Missing,
                     eco: None,
                     round: None,
                     tags: BTreeMap::new(),
@@ -296,13 +296,7 @@ impl MetadataView for GameFacts<'_> {
         .map_or(Fact::Missing, |n| Fact::Value(u32::from(n)))
     }
     fn score(&self) -> Fact<q::Score> {
-        match self.0.header.result {
-            GameResult::WhiteWin => Fact::Value(q::Score::WhiteWin),
-            GameResult::BlackWin => Fact::Value(q::Score::BlackWin),
-            GameResult::Draw => Fact::Value(q::Score::Draw),
-            GameResult::Unfinished => Fact::Value(q::Score::Unfinished),
-            GameResult::Unknown => Fact::Missing,
-        }
+        self.0.header.result
     }
 }
 impl Session<'_> {
@@ -412,7 +406,7 @@ fn optional_opening_profile_with_independent_golden() {
         .unwrap()
         .word();
     let record = db.records.get_mut(&GameId(19)).unwrap();
-    record.game.header.result = GameResult::WhiteWin;
+    record.game.header.result = Fact::Value(q::Score::WhiteWin);
     record.game.header.white_elo = Some(2100);
     record.game.header.mainline_plies = 1;
     record.game.line.moves.push(chessdb::record::Node {

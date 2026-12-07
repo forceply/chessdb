@@ -225,3 +225,56 @@ fn native_provenance_borrows_large_payload_and_origin() {
         owned
     );
 }
+
+#[test]
+fn single_authoritative_score_preserves_uncertainty() {
+    use chessdb::record::{
+        Entity, Game, Header, Line, Start,
+        records::{PlayableRecord, RecordAttributes},
+    };
+    for result in [
+        Fact::Value(Score::WhiteWin),
+        Fact::Value(Score::BlackWin),
+        Fact::Value(Score::Draw),
+        Fact::Value(Score::BothLost),
+        Fact::Value(Score::Unfinished),
+        Fact::Missing,
+        Fact::Undecodable,
+        Fact::Unsupported,
+    ] {
+        let game = Game {
+            header: Header {
+                id: GameId(0),
+                white: Entity::default(),
+                black: Entity::default(),
+                event: Entity::default(),
+                site: Entity::default(),
+                date: PartialDate::default(),
+                white_elo: None,
+                black_elo: None,
+                result,
+                eco: None,
+                round: None,
+                tags: Default::default(),
+                mainline_plies: 0,
+            },
+            start: Start::Standard,
+            line: Line::default(),
+        };
+        let r = PlayableRecord {
+            attributes: RecordAttributes::authored(&game).unwrap(),
+            game,
+        };
+        assert_eq!(r.score(), result);
+        #[cfg(feature = "serde")]
+        {
+            let bytes = bincode::serialize(&r).unwrap();
+            assert_eq!(
+                bincode::deserialize::<PlayableRecord>(&bytes)
+                    .unwrap()
+                    .score(),
+                result
+            );
+        }
+    }
+}

@@ -188,7 +188,6 @@ impl Encoder {
                     Score::Draw => 2,
                     Score::BothLost => 3,
                     Score::Unfinished => 4,
-                    Score::Unknown => return Err(QueryError::Invalid("unknown score predicate")),
                 })
             }
             MetadataAtom::TimeControl(t) => {

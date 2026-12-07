@@ -256,9 +256,6 @@ impl MetadataAtom {
             {
                 Err(QueryError::Invalid("ECO range"))
             }
-            Self::Score(Score::Unknown) => Err(QueryError::Invalid(
-                "unknown score: use missing score predicate",
-            )),
             Self::Date(r) | Self::EventDate(r) if r.from.is_none() && r.to.is_none() => {
                 Err(QueryError::Invalid("empty date range"))
             }
@@ -2404,11 +2401,6 @@ impl ExplorerStats {
             Fact::Value(Score::Draw) => &mut self.draws,
             Fact::Value(Score::BothLost) => &mut self.both_lost,
             Fact::Value(Score::Unfinished) => &mut self.unfinished,
-            Fact::Value(Score::Unknown) => {
-                return Err(QueryError::Undecodable(
-                    "unknown score must be a missing or undecodable fact",
-                ));
-            }
             Fact::Missing => &mut self.unscored,
             Fact::Undecodable => return Err(QueryError::Undecodable("explorer score")),
             Fact::Unsupported => return Err(QueryError::Unsupported("explorer score")),

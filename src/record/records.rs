@@ -9,17 +9,6 @@ use crate::metadata::{
 pub use crate::metadata::{Ending, Score, TimeControl};
 pub use crate::query::{Eligibility, RecordKind};
 
-impl From<GameResult> for Score {
-    fn from(v: GameResult) -> Self {
-        match v {
-            GameResult::WhiteWin => Self::WhiteWin,
-            GameResult::BlackWin => Self::BlackWin,
-            GameResult::Draw => Self::Draw,
-            GameResult::Unfinished => Self::Unfinished,
-            GameResult::Unknown => Self::Unknown,
-        }
-    }
-}
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct NameParts {
@@ -38,7 +27,6 @@ pub struct RecordAttributes {
     pub author: Option<NameParts>,
     pub annotator: Option<String>,
     pub source: Option<String>,
-    pub score: Fact<Score>,
     pub eco: Fact<EcoCode>,
     pub chess960: bool,
     pub moves: Option<u32>,
@@ -57,10 +45,6 @@ impl RecordAttributes {
             author: None,
             annotator: None,
             source: None,
-            score: match Score::from(game.header.result) {
-                Score::Unknown => Fact::Missing,
-                score => Fact::Value(score),
-            },
             // Textual ECO remains in the header. A structured source code
             // is a separate explicit fact; see effective_eco.
             eco: Fact::Missing,
@@ -90,18 +74,6 @@ impl RecordAttributes {
         }
         if self.chess960 != game.start.board()?.is_chess960() {
             return Err(Error::Invalid("record variant mismatch".into()));
-        }
-        // The legacy game/header result is the five-way movetext projection.
-        // The authoritative database score is this explicit semantic fact.
-        let expected = Score::from(game.header.result);
-        let consistent = match self.score {
-            Fact::Value(Score::Unknown) => false,
-            Fact::Value(Score::BothLost) => expected == Score::Unknown,
-            Fact::Value(score) => score == expected,
-            _ => expected == Score::Unknown,
-        };
-        if !consistent {
-            return Err(Error::Invalid("record score mismatch".into()));
         }
         if self.additional.as_ref().is_some_and(|m| !m.valid())
             || matches!(self.eco, Fact::Value(e) if e.code > 499 || e.extension.is_some_and(|v|!v.valid()))
@@ -202,7 +174,7 @@ impl MetadataView for PlayableRecord {
             .map_or(Fact::Unsupported, |m| m.count(unit))
     }
     fn score(&self) -> Fact<Score> {
-        self.attributes.score
+        self.game.header.result
     }
     fn eco_code(&self) -> Fact<EcoCode> {
         self.attributes.effective_eco(&self.game.header)

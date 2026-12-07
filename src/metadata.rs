@@ -108,9 +108,8 @@ pub struct EcoRange {
     pub to: EcoCode,
 }
 
-/// Canonical result for logical records and queries. Unknown is not a draw
-/// or unfinished game; query readers represent absent/undecodable results as
-/// Fact::Missing or Fact::Undecodable, not a known Unknown outcome.
+/// Known result only. An absent result is Fact::Missing, not evidence that
+/// a game is ongoing. Corrupt and unsupported results remain distinct facts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -120,7 +119,6 @@ pub enum Score {
     Draw,
     BothLost,
     Unfinished,
-    Unknown,
 }
 
 /// Logical tournament time-control classification.

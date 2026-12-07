@@ -8,7 +8,7 @@ use chessdb::{
         StoredLogicalCoverage,
     },
     record::{
-        Cancel, Entity, Error, Game, GameResult, Header, Line, PartialDate, Start,
+        Cancel, Entity, Error, Game, Header, Line, PartialDate, Start,
         records::{PlayableRecord, RecordAttributes},
     },
 };
@@ -141,7 +141,7 @@ fn make_record(id: u64) -> PlayableRecord {
             date: PartialDate::default(),
             white_elo: None,
             black_elo: None,
-            result: GameResult::Unknown,
+            result: Fact::Missing,
             eco: None,
             round: None,
             tags: BTreeMap::new(),

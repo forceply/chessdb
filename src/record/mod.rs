@@ -80,16 +80,7 @@ impl Start {
         }
     }
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub enum GameResult {
-    WhiteWin,
-    BlackWin,
-    Draw,
-    Unfinished,
-    Unknown,
-}
-pub use crate::metadata::PartialDate;
+pub use crate::metadata::{Fact, PartialDate, Score};
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Entity {
@@ -107,7 +98,7 @@ pub struct Header {
     pub date: PartialDate,
     pub white_elo: Option<u16>,
     pub black_elo: Option<u16>,
-    pub result: GameResult,
+    pub result: Fact<Score>,
     pub eco: Option<String>,
     pub round: Option<String>,
     pub tags: BTreeMap<String, String>,
@@ -208,7 +199,7 @@ mod tests {
                 date: PartialDate::default(),
                 white_elo: None,
                 black_elo: None,
-                result: GameResult::Unknown,
+                result: Fact::Missing,
                 eco: None,
                 round: None,
                 tags: BTreeMap::new(),
