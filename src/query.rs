@@ -7,7 +7,7 @@ use crate::text::{Needle, TextMatch, fold_into};
 use crate::{Fragment, GameId, MoveNumbering, OccurrenceRef};
 pub use crate::{annotation, events};
 use gigachess::{Board, Color, Role};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 #[path = "query_cursor.rs"]
 mod cursor_codec;
@@ -2214,93 +2214,90 @@ pub struct MeasuredPage {
     pub diagnostics: ExecutionDiagnostics,
 }
 
-/// Bounded top-(limit+1) native ID collector. No headers/hits materialized.
-/// All eligible matches must be visited for exact totals; the caller may
-/// stop after a proved extra match only on an ordered-ID scan.
-pub struct PageCollector<'a> {
+/// Driver execution SPI: one bounded top-(limit+1) selection with an
+/// optional native payload. Validate the cold cursor binding once, then
+/// rank only canonical keys. The same implementation powers ID pages and
+/// explorer rows; drivers with already ordered storage can use
+/// PageRequest::finish_ordered instead.
+///
+/// Offer each qualifying record exactly once. Native keys must be produced
+/// with this query's Sort::key semantics, including missing values and ID
+/// tie-breaking. A precomputed key does not establish membership by itself.
+pub struct RankedPage<'a, T> {
     snapshot: Snapshot,
     query: &'a Query,
-    request: &'a PageRequest,
     opening: Option<&'a ExactPosition>,
-    keys: BTreeSet<SortKey>,
+    sort: Sort,
+    limit: usize,
+    after: Option<SortKey>,
+    exact_total: bool,
+    rows: BTreeMap<SortKey, T>,
+    worst: Option<SortKey>,
     total: u64,
 }
-impl<'a> PageCollector<'a> {
-    pub fn new(snapshot: Snapshot, query: &'a Query, request: &'a PageRequest) -> Result<Self> {
-        Self::new_bound(snapshot, query, request, None)
-    }
-    fn new_bound(
+impl<'a, T> RankedPage<'a, T> {
+    pub fn new(
         snapshot: Snapshot,
         query: &'a Query,
         request: &'a PageRequest,
         opening: Option<&'a ExactPosition>,
     ) -> Result<Self> {
-        if request.limit == 0 && request.after.is_some() {
-            return Err(QueryError::Invalid(
-                "count-only request cannot resume a cursor",
-            ));
-        }
-        if let Some(c) = &request.after {
-            if c.snapshot != snapshot {
-                return Err(QueryError::StaleCursor);
-            }
-            if c.query != *query || c.opening.as_ref() != opening {
-                return Err(QueryError::CursorQueryMismatch);
-            }
-        }
+        let after = request.validated_boundary(snapshot, query, opening)?;
         Ok(Self {
             snapshot,
             query,
-            request,
             opening,
-            keys: BTreeSet::new(),
+            sort: query.sort,
+            limit: request.limit,
+            after,
+            exact_total: request.exact_total,
+            rows: BTreeMap::new(),
+            worst: None,
             total: 0,
         })
     }
-    pub fn push(&mut self, id: GameId, view: &impl MetadataView) -> Result<()> {
-        if self.request.limit == 0 {
+    pub fn push(&mut self, id: GameId, view: &impl MetadataView, payload: T) -> Result<()> {
+        if self.limit == 0 {
             return add(&mut self.total, 1);
         }
-        let k = self.query.sort.key(id, view)?;
-        self.push_key(k).map(|_| ())
+        self.push_ranked(self.sort.key(id, view)?, payload)
     }
-    fn push_key(&mut self, k: SortKey) -> Result<bool> {
+    /// Driver already has a canonical key (e.g. from its native index).
+    /// No header materialization or generic metadata lookup is required.
+    pub fn push_ranked(&mut self, key: SortKey, payload: T) -> Result<()> {
         add(&mut self.total, 1)?;
-        if self.request.after.as_ref().is_some_and(|c| k <= c.after) {
-            return Ok(false);
-        }
-        if self.keys.len() == self.request.limit + 1
-            && self.keys.last().is_some_and(|last| k > *last)
+        if self.limit == 0
+            || self.after.is_some_and(|after| key <= after)
+            || self.worst.is_some_and(|worst| key > worst)
         {
-            return Ok(false);
+            return Ok(());
         }
-        self.keys.insert(k);
-        if self.keys.len() > self.request.limit + 1 {
-            self.keys.pop_last();
+        self.rows.insert(key, payload);
+        if self.rows.len() > self.limit + 1 {
+            self.rows.pop_last();
         }
-        Ok(true)
+        if self.rows.len() == self.limit + 1 {
+            self.worst = self.rows.last_key_value().map(|(k, _)| *k);
+        }
+        Ok(())
     }
-    /// A validated exclusive native ID lower bound. Exact totals and
-    /// non-ID sorts still require the complete eligible record set.
     pub fn ordered_resume_after(&self) -> Option<GameId> {
-        if self.query.sort == Sort::Id && !self.request.exact_total {
-            self.request.after.as_ref().map(|c| c.after.id)
+        if self.sort == Sort::Id && !self.exact_total {
+            self.after.map(|k| k.id)
         } else {
             None
         }
     }
     pub fn ordered_id_complete(&self) -> bool {
-        self.query.sort == Sort::Id
-            && !self.request.exact_total
-            && self.keys.len() > self.request.limit
+        self.sort == Sort::Id && !self.exact_total && self.rows.len() > self.limit
     }
-    pub fn finish(mut self) -> Page {
-        let more = self.keys.len() > self.request.limit;
+    pub fn finish(mut self) -> (Page, Vec<T>) {
+        let more = self.rows.len() > self.limit;
         if more {
-            self.keys.pop_last();
+            self.rows.pop_last();
         }
         let next = if more {
-            self.keys.last().map(|k| Cursor {
+            self.rows.last_key_value().map(|(k, _)| Cursor {
                 snapshot: self.snapshot,
                 query: self.query.clone(),
                 opening: self.opening.cloned(),
@@ -2309,11 +2306,36 @@ impl<'a> PageCollector<'a> {
         } else {
             None
         };
-        Page {
-            ids: self.keys.into_iter().map(|k| k.id).collect(),
-            next,
-            exact_total: self.request.exact_total.then_some(self.total),
-        }
+        let (ids, payloads) = self.rows.into_iter().map(|(k, v)| (k.id, v)).unzip();
+        (
+            Page {
+                ids,
+                next,
+                exact_total: self.exact_total.then_some(self.total),
+            },
+            payloads,
+        )
+    }
+}
+
+/// ID-only facade over the shared ranked selection. All eligible matches
+/// must be visited for exact totals; only ordered ID scans may stop early.
+pub struct PageCollector<'a>(RankedPage<'a, ()>);
+impl<'a> PageCollector<'a> {
+    pub fn new(snapshot: Snapshot, query: &'a Query, request: &'a PageRequest) -> Result<Self> {
+        Ok(Self(RankedPage::new(snapshot, query, request, None)?))
+    }
+    pub fn push(&mut self, id: GameId, view: &impl MetadataView) -> Result<()> {
+        self.0.push(id, view, ())
+    }
+    pub fn ordered_resume_after(&self) -> Option<GameId> {
+        self.0.ordered_resume_after()
+    }
+    pub fn ordered_id_complete(&self) -> bool {
+        self.0.ordered_id_complete()
+    }
+    pub fn finish(self) -> Page {
+        self.0.finish().0
     }
 }
 /// Exact statistics for one continuation bucket. Each eligible record
@@ -2446,8 +2468,7 @@ impl ExplorerPage {
 pub struct ExplorerCollector<'a> {
     metadata: CompiledMetadata,
     output: ExplorerOutput,
-    page: PageCollector<'a>,
-    rows: BTreeMap<SortKey, ExplorerRow>,
+    page: RankedPage<'a, ExplorerRow>,
     continuations: BTreeMap<Option<u16>, ExplorerStats>,
 }
 impl<'a> ExplorerCollector<'a> {
@@ -2490,8 +2511,7 @@ impl<'a> ExplorerCollector<'a> {
         Ok(Self {
             metadata,
             output,
-            page: PageCollector::new_bound(snapshot, query, request, Some(target))?,
-            rows: BTreeMap::new(),
+            page: RankedPage::new(snapshot, query, request, Some(target))?,
             continuations: BTreeMap::new(),
         })
     }
@@ -2549,31 +2569,18 @@ impl<'a> ExplorerCollector<'a> {
         next: Option<u16>,
         view: &impl MetadataView,
     ) -> Result<()> {
-        if self.page.request.limit == 0 {
-            return add(&mut self.page.total, 1);
-        }
-        let key = self.page.query.sort.key(id, view)?;
-        if self.page.push_key(key)? {
-            self.rows.insert(key, ExplorerRow { id, ply, next });
-            if self.rows.len() > self.page.request.limit + 1 {
-                self.rows.pop_last();
-            }
-        }
-        Ok(())
+        self.page.push(id, view, ExplorerRow { id, ply, next })
     }
-    pub fn finish(mut self) -> ExplorerPage {
+    pub fn finish(self) -> ExplorerPage {
         let snapshot = self.page.snapshot;
         let total = self.page.total;
-        if self.rows.len() > self.page.request.limit {
-            self.rows.pop_last();
-        }
-        let rows = self.rows.into_values().collect();
+        let (page, rows) = self.page.finish();
         ExplorerPage {
             rows,
             snapshot,
             total,
             continuations: self.continuations,
-            page: self.page.finish(),
+            page,
         }
     }
 }
