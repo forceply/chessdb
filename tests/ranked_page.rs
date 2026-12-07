@@ -86,3 +86,51 @@ fn count_only_never_projects_rank_metadata() {
         }
     );
 }
+
+#[test]
+fn explorer_count_only_does_not_read_rank_or_score_facts() {
+    struct Caps;
+    impl Capabilities for Caps {
+        fn field(&self, _: Field) -> bool {
+            true
+        }
+        fn eligibility(&self, _: Eligibility) -> bool {
+            true
+        }
+        fn sort(&self, _: Sort) -> bool {
+            true
+        }
+        fn projection(&self, p: Projection) -> bool {
+            p == Projection::Ids
+        }
+    }
+    struct NoFields;
+    impl MetadataView for NoFields {
+        fn text(&self, _: TextField) -> Fact<&str> {
+            panic!("unexpected text")
+        }
+        fn number(&self, _: NumberField) -> Fact<u32> {
+            panic!("unexpected number")
+        }
+        fn score(&self) -> Fact<Score> {
+            panic!("unexpected score")
+        }
+    }
+    let q = Query::new(Expr::True).with_sort(Sort::StrongestDescending);
+    let snapshot = Snapshot {
+        source: [0; 16],
+        generation: 0,
+    };
+    let request = PageRequest::count_only();
+    let target = ExactPosition::from_board(&gigachess::Board::startpos());
+    let mut c =
+        ExplorerCollector::new_mode(snapshot, &q, &target, &request, &Caps, ExplorerOutput::Rows)
+            .unwrap();
+    for id in [0, 19, u64::MAX] {
+        c.push(GameId(id), 513, None, &NoFields).unwrap();
+    }
+    let page = c.finish();
+    assert_eq!(page.total, 3);
+    assert_eq!(page.page.exact_total, Some(3));
+    assert!(page.rows.is_empty() && page.continuations.is_empty());
+}
