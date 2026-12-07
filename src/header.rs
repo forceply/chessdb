@@ -23,7 +23,7 @@ pub enum Value<'a> {
     Date(Fact<PartialDate>),
     Score(Fact<Score>),
     Eco(Fact<EcoCode>),
-    TimeControlFlags(Fact<u8>),
+    TimeControls(Fact<crate::metadata::TimeControls>),
 }
 /// A transient projection of the requested fields, borrowing the driver's
 /// view. Drivers can reuse native scratch and names across the entire batch.
@@ -50,7 +50,7 @@ impl<'a, V: MetadataView> Projection<'a, V> {
             Field::Date => Value::Date(self.view.date()),
             Field::Score => Value::Score(self.view.score()),
             Field::EcoCode => Value::Eco(self.view.eco_code()),
-            Field::TimeControl => Value::TimeControlFlags(self.view.time_control_flags()),
+            Field::TimeControl => Value::TimeControls(self.view.time_controls()),
         })
     }
 }

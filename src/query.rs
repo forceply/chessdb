@@ -200,16 +200,7 @@ pub enum Field {
     TimeControl,
     EcoCode,
 }
-/// A decoded outcome, with forfeits mapped to their actual result.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Score {
-    WhiteWin,
-    BlackWin,
-    Draw,
-    BothLost,
-    Unfinished,
-}
+pub use crate::metadata::{Score, TimeControls};
 /// A relation of the two known ratings. Mean comparisons are exact,
 /// including half points, without rounding or integer division.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -291,6 +282,9 @@ impl MetadataAtom {
             {
                 Err(QueryError::Invalid("ECO range"))
             }
+            Self::Score(Score::Unknown) => Err(QueryError::Invalid(
+                "unknown score: use missing score predicate",
+            )),
             Self::Date(r) if r.from.is_none() && r.to.is_none() => {
                 Err(QueryError::Invalid("empty date range"))
             }
@@ -425,8 +419,8 @@ pub trait MetadataView {
     fn score(&self) -> Fact<Score> {
         Fact::Unsupported
     }
-    /// Native-normalized tournament flags: bit 5 blitz, 6 rapid, 7 correspondence.
-    fn time_control_flags(&self) -> Fact<u8> {
+    /// Semantic classifications, never a physical format bit mask.
+    fn time_controls(&self) -> Fact<TimeControls> {
         Fact::Unsupported
     }
 }
@@ -1367,14 +1361,14 @@ impl MetadataOp {
                 Fact::Unsupported => Err(QueryError::Unsupported("ECO")),
             },
             Self::Score(s) => fact(view.score(), |v| v == *s),
-            Self::TimeControl(t) => fact(view.time_control_flags(), |v| t.matches_flags(v)),
+            Self::TimeControl(t) => fact(view.time_controls(), |v| v.contains(*t)),
             Self::Presence(Field::EcoCode, p) => match view.eco_code() {
                 Fact::Value(c) if !eco_valid(c) => Err(QueryError::Undecodable("ECO")),
                 f => presence(f, *p),
             },
             Self::Presence(Field::Date, p) => presence(view.date(), *p),
             Self::Presence(Field::Score, p) => presence(view.score(), *p),
-            Self::Presence(Field::TimeControl, p) => presence(view.time_control_flags(), *p),
+            Self::Presence(Field::TimeControl, p) => presence(view.time_controls(), *p),
             Self::Presence(Field::Text(f), p) => presence(view.text(*f), *p),
             Self::Presence(Field::Number(f), p) => presence(view.number(*f), *p),
         }
@@ -2351,6 +2345,11 @@ impl ExplorerStats {
             Fact::Value(Score::Draw) => &mut self.draws,
             Fact::Value(Score::BothLost) => &mut self.both_lost,
             Fact::Value(Score::Unfinished) => &mut self.unfinished,
+            Fact::Value(Score::Unknown) => {
+                return Err(QueryError::Undecodable(
+                    "unknown score must be a missing or undecodable fact",
+                ));
+            }
             Fact::Missing => &mut self.unscored,
             Fact::Undecodable => return Err(QueryError::Undecodable("explorer score")),
             Fact::Unsupported => return Err(QueryError::Unsupported("explorer score")),
@@ -3143,8 +3142,11 @@ mod tests {
             fn score(&self) -> Fact<Score> {
                 Fact::Value(Score::BothLost)
             }
-            fn time_control_flags(&self) -> Fact<u8> {
-                Fact::Value(0x60)
+            fn time_controls(&self) -> Fact<TimeControls> {
+                Fact::Value(
+                    TimeControls::single(TimeControl::Rapid)
+                        .union(TimeControls::single(TimeControl::Blitz)),
+                )
             }
         }
         let test = |m| {

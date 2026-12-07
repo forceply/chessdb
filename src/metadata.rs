@@ -99,6 +99,21 @@ pub struct EcoRange {
     pub to: EcoCode,
 }
 
+/// Canonical result for logical records and queries. Unknown is not a draw
+/// or unfinished game; query readers represent absent/undecodable results as
+/// Fact::Missing or Fact::Undecodable, not a known Unknown outcome.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum Score {
+    WhiteWin,
+    BlackWin,
+    Draw,
+    BothLost,
+    Unfinished,
+    Unknown,
+}
+
 /// Logical tournament time-control classification.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -127,14 +142,24 @@ pub enum Ending {
     Other,
 }
 
-impl TimeControl {
-    pub fn matches_flags(self, flags: u8) -> bool {
-        match self {
-            Self::Classical => flags & 0xe0 == 0,
-            Self::Blitz => flags & 0x20 != 0,
-            Self::Rapid => flags & 0x40 != 0,
-            Self::Correspondence => flags & 0x80 != 0,
-        }
+/// Semantic time-control classifications; no native flag positions are
+/// implied. Multiple classifications may be known in the same source.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TimeControls(u8);
+impl TimeControls {
+    pub const fn single(class: TimeControl) -> Self {
+        Self(match class {
+            TimeControl::Classical => 1,
+            TimeControl::Rapid => 2,
+            TimeControl::Blitz => 4,
+            TimeControl::Correspondence => 8,
+        })
+    }
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+    pub const fn contains(self, class: TimeControl) -> bool {
+        self.0 & Self::single(class).0 != 0
     }
 }
 

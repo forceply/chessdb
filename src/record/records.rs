@@ -1,16 +1,7 @@
 //! Typed record eligibility and metadata shared by import, search and storage.
 use super::*;
+pub use crate::metadata::Score;
 pub use crate::query::{Eligibility, RecordKind};
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub enum Score {
-    WhiteWin,
-    BlackWin,
-    Draw,
-    BothLost,
-    Unfinished,
-    Unknown,
-}
 impl From<GameResult> for Score {
     fn from(v: GameResult) -> Self {
         match v {
