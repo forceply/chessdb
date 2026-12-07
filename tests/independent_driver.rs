@@ -31,6 +31,14 @@ impl ReadSession for Session<'_> {
     type Error = Error;
     type Scratch = ();
     type Coverage = StoredLogicalCoverage;
+    fn profiles(&self) -> &[chessdb::profile::SupportedProfile] {
+        use chessdb::profile::{Profile as P, SupportedProfile as S};
+        const PROFILES: &[S] = &[
+            S::experimental(P::Read),
+            S::experimental(P::OpeningExplorer),
+        ];
+        PROFILES
+    }
     fn driver(&self) -> DriverDescriptor {
         DriverDescriptor::new("example.independent", "Independent")
     }
@@ -465,6 +473,146 @@ fn optional_opening_profile_with_independent_golden() {
             Err(chessdb::conformance::Failure::Contract(
                 "opening statistics mismatch"
             ))
+        ));
+        Ok(())
+    })
+    .unwrap();
+}
+
+// An independently defined predicate operates on a native record ID without
+// inserting a new variant into ChessDB or modifying the shared replay engine.
+struct MinimumId;
+impl chessdb::extension::QueryPredicate for MinimumId {
+    type Parameters = u64;
+    const DESCRIPTOR: chessdb::extension::Descriptor = {
+        use chessdb::extension::{Descriptor, Effect, SchemaId, Version};
+        Descriptor::new(
+            "example.independent",
+            "minimum-id",
+            Version {
+                major: 1,
+                minor: 0,
+                patch: 0,
+            },
+            SchemaId::new("example.independent", "minimum-id", 1),
+            SchemaId::new("example.independent", "boolean", 1),
+            Effect::ReadOnly,
+        )
+    };
+    fn encode(p: &u64) -> Result<Vec<u8>, Error> {
+        Ok(p.to_le_bytes().to_vec())
+    }
+}
+struct IdCapabilities;
+impl q::Capabilities for IdCapabilities {
+    fn field(&self, _: q::Field) -> bool {
+        false
+    }
+    fn eligibility(&self, e: Eligibility) -> bool {
+        e == Eligibility::Games
+    }
+    fn sort(&self, s: q::Sort) -> bool {
+        s == q::Sort::Id
+    }
+    fn projection(&self, p: q::Projection) -> bool {
+        p == q::Projection::Ids
+    }
+    fn record_atom(&self, a: &q::RecordAtom) -> bool {
+        matches!(a, q::RecordAtom::Extension(_))
+    }
+    fn extension_predicate(&self, p: &chessdb::extension::Predicate) -> bool {
+        use chessdb::extension::QueryPredicate;
+        p.descriptor() == MinimumId::DESCRIPTOR && p.parameters().len() == 8
+    }
+}
+enum IdPlan {
+    Constant(bool),
+    Minimum(u64),
+    All(Vec<IdPlan>),
+    Any(Vec<IdPlan>),
+    Not(Box<IdPlan>),
+}
+impl IdPlan {
+    fn compile(e: &q::Expr<q::RecordAtom>) -> Result<Self, Error> {
+        Ok(match e {
+            q::Expr::True => Self::Constant(true),
+            q::Expr::False => Self::Constant(false),
+            q::Expr::Atom(q::RecordAtom::Extension(p)) => Self::Minimum(u64::from_le_bytes(
+                p.parameters()
+                    .try_into()
+                    .map_err(|_| Error::Invalid("minimum-id width".into()))?,
+            )),
+            q::Expr::All(v) => Self::All(v.iter().map(Self::compile).collect::<Result<_, _>>()?),
+            q::Expr::Any(v) => Self::Any(v.iter().map(Self::compile).collect::<Result<_, _>>()?),
+            q::Expr::Not(e) => Self::Not(Box::new(Self::compile(e)?)),
+            _ => return Err(Error::Unsupported("independent predicate")),
+        })
+    }
+    fn matches(&self, id: GameId) -> bool {
+        match self {
+            Self::Constant(v) => *v,
+            Self::Minimum(v) => id.0 >= *v,
+            Self::All(v) => v.iter().all(|p| p.matches(id)),
+            Self::Any(v) => v.iter().any(|p| p.matches(id)),
+            Self::Not(p) => !p.matches(id),
+        }
+    }
+}
+impl Session<'_> {
+    fn extension_page(&self, query: &q::Query, request: &q::PageRequest) -> Result<q::Page, Error> {
+        self.1.check()?;
+        q::validate_capabilities(query, &IdCapabilities)?;
+        let plan = IdPlan::compile(query.expression())?;
+        let mut collector = q::PageCollector::new(self.snapshot(), query, request)?;
+        for (&id, record) in &self.0.records {
+            self.1.check()?;
+            if query.eligibility().accepts(record.attributes.kind) && plan.matches(id) {
+                collector.push(id, &IdOnly)?;
+                if collector.ordered_id_complete() {
+                    break;
+                }
+            }
+        }
+        Ok(collector.finish())
+    }
+}
+#[test]
+fn independent_driver_compiles_and_executes_custom_predicate() {
+    use chessdb::extension::Predicate;
+    let db = fixture();
+    let query = |min| {
+        q::Query::new(q::Expr::atom(q::RecordAtom::Extension(
+            Predicate::new::<MinimumId>(&min).unwrap(),
+        )))
+    };
+    db.read(&Cancel::default(), |s| {
+        let selected = query(19);
+        let page = s.extension_page(&selected, &q::PageRequest::new(1).unwrap())?;
+        assert_eq!(page.ids, [GameId(19)]);
+        let cursor = page.next.unwrap();
+        let next = q::PageRequest::new(1).unwrap().after(cursor);
+        assert_eq!(s.extension_page(&selected, &next)?.ids, [GameId(u64::MAX)]);
+        assert!(matches!(
+            s.extension_page(&query(20), &next),
+            Err(Error::CursorQueryMismatch)
+        ));
+        assert_eq!(
+            s.extension_page(&selected, &q::PageRequest::count_only())?
+                .exact_total,
+            Some(2)
+        );
+        let negated = q::Query::new(selected.expression().clone().negate());
+        assert_eq!(
+            s.extension_page(&negated, &q::PageRequest::new(3).unwrap())?
+                .ids,
+            [GameId(0)]
+        );
+        let unsupported = q::Query::new(q::Expr::True.or(q::Expr::atom(q::RecordAtom::Metadata(
+            q::MetadataAtom::Present(q::Field::Score),
+        ))));
+        assert!(matches!(
+            s.extension_page(&unsupported, &q::PageRequest::new(3).unwrap()),
+            Err(Error::Unsupported(_))
         ));
         Ok(())
     })

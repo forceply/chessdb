@@ -193,6 +193,11 @@ pub trait ReadDatabase {
     where
         Self: 'a;
 
+    /// Handle-level write capabilities are separate from the read scope.
+    fn write_profiles(&self) -> &[crate::profile::SupportedProfile] {
+        &[]
+    }
+
     fn read<T>(
         &self,
         cancel: &Cancel,
