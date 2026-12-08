@@ -1,0 +1,56 @@
+name: Independent coordinated source and API receipts
+on:
+  push:
+    branches: [review/independent-qualification-20261209]
+    paths: ['.github/workflows/independent-three-driver.yml']
+permissions:
+  contents: read
+env:
+  RUSTUP_TOOLCHAIN: 1.97.1
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [inventory, coordinated]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: common
+          ref: ceba817d82c8b5b15bfef8b033f418e3141cc4a5
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - if: matrix.check == 'inventory'
+        run: |
+          for package in chessdb chessdb-exec; do
+            python3 ci/public-api-inventory.py --manifest common/Cargo.toml --package "$package" --output "$RUNNER_TEMP/review/$package" --target-dir "$RUNNER_TEMP/target" --powerset
+          done
+      - if: matrix.check == 'coordinated'
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/target
+        run: |
+          python3 - <<'PY'
+          import importlib.util, pathlib, sys, os
+          s = importlib.util.spec_from_file_location("qualify", "ci/qualify-downstream.py")
+          q = importlib.util.module_from_spec(s)
+          s.loader.exec_module(q)
+          q.ROOT = pathlib.Path("common").resolve()
+          q.PINS.update(cbvault="33b20633056e9450d4a8175809c59287e1771393", plybyte="3fed91abe3b9d5342ef7ca7bd99e0f4158df0260", scidvault="99cd692520185a1ce1a5331f018b6c6286bbe8bb")
+          sys.argv = ["qualify", os.environ["RUNNER_TEMP"] + "/review"]
+          q.main()
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.check }}-receipt
+          path: |
+            ${{ runner.temp }}/review/**/items.tsv
+            ${{ runner.temp }}/review/**/inventory.json
+            ${{ runner.temp }}/review/**/receipt.json
+            ${{ runner.temp }}/review/receipt.json
