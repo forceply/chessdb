@@ -352,6 +352,7 @@ pub struct RankedPage<'a, T> {
     after: Option<SortKey>,
     exact_total: bool,
     rows: BinaryHeap<RankedEntry<T>>,
+    worst: Option<SortKey>,
     total: u64,
 }
 impl<'a, T> RankedPage<'a, T> {
@@ -370,6 +371,7 @@ impl<'a, T> RankedPage<'a, T> {
             after,
             exact_total: request.wants_total(),
             rows: BinaryHeap::new(),
+            worst: None,
             total: 0,
         })
     }
@@ -385,13 +387,19 @@ impl<'a, T> RankedPage<'a, T> {
     #[inline]
     pub fn push_ranked(&mut self, key: SortKey, payload: T) -> Result<()> {
         add(&mut self.total, 1)?;
-        if self.limit == 0 || self.after.is_some_and(|after| key <= after) {
+        if self.limit == 0
+            || self.after.is_some_and(|after| key <= after)
+            || self.worst.is_some_and(|worst| key >= worst)
+        {
             return Ok(());
         }
         if self.rows.len() <= self.limit {
             self.rows.push(RankedEntry(key, payload));
-        } else if self.rows.peek().is_some_and(|worst| key < worst.0) {
+        } else {
             *self.rows.peek_mut().expect("nonempty full heap") = RankedEntry(key, payload);
+        }
+        if self.rows.len() == self.limit + 1 {
+            self.worst = self.rows.peek().map(|r| r.0);
         }
         Ok(())
     }
