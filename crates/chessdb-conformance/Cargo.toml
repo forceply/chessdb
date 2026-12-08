@@ -10,4 +10,4 @@ readme = "README.md"
 [dependencies]
 chessdb = { path = "../..", version = "0.2.1", default-features = false }
 [dev-dependencies]
-gigachess = "0.4.1"
+gigachess = { version = "0.4.1", default-features = false }

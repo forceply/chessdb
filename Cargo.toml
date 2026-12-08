@@ -15,7 +15,7 @@ categories = ["games", "algorithms", "data-structures"]
 include = ["/src/**", "/examples/**", "/tests/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md", "/CHANGELOG.md"]
 
 [dependencies]
-gigachess = "0.4.1"
+gigachess = { version = "0.4.1", default-features = false }
 unicode-normalization = "0.1.26"
 serde = { version = "1", features = ["derive"], optional = true }
 
@@ -33,3 +33,8 @@ serde = ["dep:serde"]
 [workspace]
 resolver = "3"
 members = ["crates/chessdb-conformance"]
+
+# Experimental common graph; replace with qualified registry dependency before
+# packaging. This patch is intentionally workspace-local during remediation.
+[patch.crates-io]
+gigachess = { git = "https://github.com/itshak/gigachess-rs", rev = "7b7af54f711115891942050d6fb1c477053410dd" }

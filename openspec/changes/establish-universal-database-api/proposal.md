@@ -15,3 +15,20 @@ Proposed breaking ChessDB 0.3 development boundary, with coordinated unpublished
 
 ## Evidence
 Read design.md, research.md, api-decisions.md, function-inventory.tsv and performance-qualification.md. Inventory is source-level preliminary evidence; compiler-resolved public API/trait/re-export audit and exact per-operation measured equivalence are required before acceptance. This change is proposal only.
+
+## Owner-approved independent-review revision
+
+The 2026-12-08 independent review (F-01–F-22) and owner-approved B+
+architecture supersede conflicting preliminary execution and ownership
+decisions. The workspace shall contain chessdb (portable contracts and
+lightweight semantic primitives), chessdb-exec (independently selectable
+execution algorithms), and chessdb-conformance (development-only test
+tooling). See review-remediation.md for detailed decisions, evidence and
+unresolved experiments. All previous performance gates remain binding.
+
+Before publication, transfer itshak/chessdb to the ForcePly organization
+as forceply/chessdb. Update live repository metadata, CI, documentation,
+git remotes and all coordinated downstream dependency references. Retain
+historical provenance and immutable qualification evidence. Publication
+must not occur from the old repository or before the owner accepts the
+final independently reviewed candidate.

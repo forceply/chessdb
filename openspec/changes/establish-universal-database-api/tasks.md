@@ -23,3 +23,16 @@
 - [ ] 5.2 Complete per-operation performance matrix and raw receipts per performance-qualification.md; resolve every slowdown/inconclusive case.
 - [ ] 5.3 Cross-platform correctness, format/wire/serialization compatibility, default/all features, MSRV, strict Clippy/fmt/rustdoc, registry-only package graph and standalone consumer.
 - [ ] 5.4 Independent architectural review, driver guide, API reference and exact coordinated publication order; owner approval before merge/release.
+
+## Independent-review remediation (owner-approved)
+
+- [ ] F-03/F-04: migrate all native drivers to the split session profiles and qualify aggregate-only, header-only and borrowed-only consumers.
+- [ ] F-06: complete execution crate extraction, remove experimental features and qualify registry-only minimal dependencies and native parallel performance.
+- [ ] F-01/F-02/F-15/F-22: select private metadata wire codec through hot/cold physical cost experiments, preserve legacy bytes and validate full integrity.
+- [ ] F-07/F-08/F-12: benchmark native key construction, bounded heap selection, prepared digest cursors and cancellation.
+- [ ] F-09/F-10/F-11/F-13/F-16/F-17/F-18: finalize canonical metadata, header demand, coverage, witness and provenance semantics; repin SCIDVault.
+- [ ] F-14/F-19/F-20/F-21: remove duplicate APIs/dependencies, qualify typed native transfer, discovery and diagnostics ownership.
+- [ ] F-05: resolve every native regression and complete A/A/B/C/D, allocation, I/O and physical storage qualification.
+- [ ] Complete application adoption and final compiler-resolved item ownership ledger.
+- [ ] Focused independent re-review of every finding and exact coordinated source graph; owner acceptance.
+- [ ] Transfer itshak/chessdb to forceply/chessdb, update active mentions and dependency graph, verify repository/CI/registry packaging and explicit publication guard.

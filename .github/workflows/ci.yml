@@ -1,7 +1,7 @@
 name: ChessDB qualification
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!implementation/review-remediation"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -99,7 +99,7 @@ jobs:
           path: ${{ runner.temp }}/chessdb-downstream/receipt.json
   publish:
     name: Publish approved version tag
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.CHESSDB_PUBLICATION_ENABLED == 'true' && needs.downstream.result == 'success'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'forceply/chessdb' && vars.CHESSDB_PUBLICATION_ENABLED == 'true' && needs.downstream.result == 'success'
     needs: [platform, msrv, package, downstream]
     environment: crates-io
     runs-on: ubuntu-24.04

@@ -53,3 +53,49 @@ Core and optional driver contracts SHALL have documented compatibility rules, in
 - **WHEN** a new optional feature is introduced after the new contract is established
 - **THEN** an existing independent conforming driver SHALL still compile and retain its previous capabilities
 - **AND** no release SHALL be published without explicit owner approval.
+
+### Requirement: Orthogonal minimal session contracts
+
+An implementation SHALL provide only the capabilities it supports, without
+requiring owned logical record retrieval or browsing as a prerequisite
+for aggregate, borrowed, header or query capabilities.
+
+#### Scenario: Independent aggregate-only provider
+
+- **WHEN** a source provides exact opening statistics without individual records
+- **THEN** it can implement the minimal session and opening statistics profile
+- **AND** it is not required to provide a synthetic record or unused browse operation.
+
+### Requirement: Isolated portable core
+
+ChessDB SHALL separate portable contracts from optional execution and
+conformance packages. The core SHALL NOT depend on those packages or
+require parallel execution dependencies.
+
+#### Scenario: Lightweight independent consumer
+
+- **WHEN** a consumer builds only the portable ChessDB contracts
+- **THEN** it can compile without the reference execution package or conformance package
+- **AND** no Rayon or Crossbeam normal dependency is introduced by GigaChess.
+
+### Requirement: Native physical codec independence
+
+A physical driver SHALL define stable versioned native bytes and mutation
+hash domains independent of public ChessDB Rust struct field order and serde ordinals.
+
+#### Scenario: Additional metadata evolution
+
+- **WHEN** portable metadata evolves
+- **THEN** a previously written native database is interpreted only according to its explicit physical format version
+- **AND** ordinary indexed operations do not decode unrequested supplemental facts.
+
+### Requirement: ForcePly repository ownership before publication
+
+The new ChessDB release SHALL be published only from the transferred
+forceply/chessdb repository after active dependency and repository references
+have been reconciled.
+
+#### Scenario: Release attempted from previous owner
+
+- **WHEN** a version tag is pushed under itshak/chessdb
+- **THEN** publication is not authorized by the release workflow.
