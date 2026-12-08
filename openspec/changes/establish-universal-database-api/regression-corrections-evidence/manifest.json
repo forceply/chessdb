@@ -1,0 +1,149 @@
+[
+  {
+    "file": "47954777757-rich.json.gz",
+    "sha256_uncompressed": "1fd9511f26c9a2e2b9b7908c8893bd8e3d508faeaff58529977f3a86464b1063",
+    "run": "47954777757",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "47954777757-scale.json.gz",
+    "sha256_uncompressed": "661e2290b31f5442fe60c48662f860157eb523d5f55256433123b86be1c49170",
+    "run": "47954777757",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "47954777757-smoke.json.gz",
+    "sha256_uncompressed": "33cb2470cd263d4e808638cac753b6f7627884b10fd6ba8b249192bab600d380",
+    "run": "47954777757",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "47954777757-standard.json.gz",
+    "sha256_uncompressed": "9dd73faa108f3ab0ebe09b1f7afed12ca6f73649286b1fbdcfc73fdab176ca33",
+    "run": "47954777757",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "47954782061-100000-personal.json.gz",
+    "sha256_uncompressed": "6535329805de815cf1542cda8eae890d7333a961ba01eb12cb6ee7acff32e63d",
+    "run": "47954782061",
+    "cells": 16,
+    "complete_artifact": true
+  },
+  {
+    "file": "47954782061-100000-reference.json.gz",
+    "sha256_uncompressed": "05113616774d9c8bc033a3da82c3bceb3daea83f57a24344a2e7c53756921ddf",
+    "run": "47954782061",
+    "cells": 16,
+    "complete_artifact": true
+  },
+  {
+    "file": "47954782061-1000000-reference.json.gz",
+    "sha256_uncompressed": "7314bc974fdfff45f9e2aa113e1216b50a80e5a9ffbddff72f630e5dc22fe36a",
+    "run": "47954782061",
+    "cells": 16,
+    "complete_artifact": true
+  },
+  {
+    "file": "47954782061-25000-reference.json.gz",
+    "sha256_uncompressed": "2234d4ff4a41aacfae0c2c7f3fc5543fc260a2b9fdcba535b062f4362308defc",
+    "run": "47954782061",
+    "cells": 16,
+    "complete_artifact": true
+  },
+  {
+    "file": "48006769173-rich.json.gz",
+    "sha256_uncompressed": "66569658c4c4508f0f2b70d0bde8eb4b246c798aa9c0dc4e8542253a35b39273",
+    "run": "48006769173",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48006769173-scale.json.gz",
+    "sha256_uncompressed": "52a0ef7e258dee034757eeb56beaaa8bee081704ef2910dc82f7c63ddae780c9",
+    "run": "48006769173",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48006769173-smoke.json.gz",
+    "sha256_uncompressed": "559e96ce50666326cf017891bdf06bd791fafaf34401d29a802e85afd962076f",
+    "run": "48006769173",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48006769173-standard.json.gz",
+    "sha256_uncompressed": "8d4024a904c1aa3bd271651fb1cd4937dad33f6cc27f030a6a0b870728e36d1c",
+    "run": "48006769173",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48007196284-rich.json.gz",
+    "sha256_uncompressed": "3d9f07ecf8380a89e37394bb273a8dd1e84dd22d5f0af9fedb68f12926cff529",
+    "run": "48007196284",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48007196284-scale.json.gz",
+    "sha256_uncompressed": "68735d139708cbc91853d64037f83c1f8b85139fb7502696cbaca8b200283612",
+    "run": "48007196284",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48007196284-smoke.json.gz",
+    "sha256_uncompressed": "a914ed493706cbdd6601be9c91f1a95e872ee9e0250be1625bf803a760aaa18e",
+    "run": "48007196284",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48007196284-standard.json.gz",
+    "sha256_uncompressed": "693565d9e406e3d268a3096b1939250d467227493b76c5eb0dfa78817d71e427",
+    "run": "48007196284",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48007209818-100000-reference.json.gz",
+    "sha256_uncompressed": "f60e6f87de65ff4618b906a07cdf49b492bc5c78d0f712570cc849ad2f8d6114",
+    "run": "48007209818",
+    "cells": 16,
+    "complete_artifact": true
+  },
+  {
+    "file": "48007209818-25000-reference.json.gz",
+    "sha256_uncompressed": "7543d9fb6762d8435873545dc455277fc4da4ba8330170c1b438c8be1fa84960",
+    "run": "48007209818",
+    "cells": 16,
+    "complete_artifact": true
+  },
+  {
+    "file": "48008304237-rich.json.gz",
+    "sha256_uncompressed": "d8d29cfebba7a62d473551712779e4d01abcdbeea26251e415618eb1b463dd50",
+    "run": "48008304237",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48008304237-smoke.json.gz",
+    "sha256_uncompressed": "e2090b063356464c6ec850c91fcb0f7655c5f0891dcfe22827d5aee4994d965a",
+    "run": "48008304237",
+    "cells": 20,
+    "complete_artifact": true
+  },
+  {
+    "file": "48008304237-standard.json.gz",
+    "sha256_uncompressed": "5c316092a537ec1e2893c584d24e6134861cf67cb2be6c6745805d077bc3ce9f",
+    "run": "48008304237",
+    "cells": 20,
+    "complete_artifact": true
+  }
+]
