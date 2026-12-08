@@ -13,3 +13,14 @@ ScidVault's membership-only scope representation replaces a 24-byte target descr
 F07: native sorted posting intersection for two positive name clauses. Keep shared Boolean, missing/undecodable and cursor semantics; no common postings layout or mandatory shared intersection. Audit whether independently reusable preparation/compiled predicate primitives reduce redundant evaluation without regressions. F08: shared performance comparisons require one explicit representable logical corpus; never conflate source-prefix data with modified benchmark metadata.
 
 Origin and status: https://github.com/forceply/scidvault/blob/38fd0b9fd371a4f07b04ffd58b2b10f43d80d6e5/docs/qualification/cross-library-performance-ledger.md
+
+
+## Follow-up: F09 and F10 (experimental, not accepted)
+
+F09: one-pass annotation + mainline position membership, reusing the existing matcher and ReplayState. On the official local 1,339-game SCID fixture, absent-text OR position 31.671→16.662 ms; negated absent-text AND position 30.077→16.886 ms; selective annotation conjunctions regress roughly 2–3%. Exact result/error parity; do not force fusion universally. Evaluate cost/selectivity and retain annotation-first short circuit when advantageous. Preserve malformed inventory errors, Unknown, Boolean error precedence, cancellation, actual witness paths and variation-local state. Larger independent corpora pending.
+
+F10: verified standard-start mainline home-pawn departure sequence, nine bytes/game. Derived by full legal replay; all 1,339 local sequences matched SCID's meaningful stored summary. Initial search 11.463→11.770 ms (regression, no exclusions), e4 11.793→2.218 ms (1070 excluded), d4 12.407→7.744 ms (443 excluded), c4 12.363→1.103 ms (1216 excluded), e4-e5 11.640→0.827 ms (1240 excluded). Build 14.190 ms, 12,051 retained bytes. Only exact mainline membership tested, no automatic pruning or raw-index trust. Unknown/custom starts remain candidates; source identity, prior complete physical validation, budget and invalidation essential. These are ScidVault-local diagnostics, not recipient performance claims.
+
+Consider a reusable scope-aware monotonic reachability/exclusion primitive only if it is independently useful to several drivers; no common cache representation, no mandatory fusion/planner. Existing ReplayState and semantic exclusion contracts should be audited first. F07 real 100k intersection passed; native candidate selection with shared semantics remains preferred.
+
+Evidence: https://github.com/forceply/scidvault/blob/c8785f3e7c554f2cac3c83f7d2a49667c0996490/docs/qualification/cross-library-performance-ledger.md
