@@ -147,3 +147,30 @@ correctness and earlier benchmark results cannot substitute.
   without treating architectural endorsement as release qualification.
 
 The independent-api-review-gate.md is still authoritative.
+
+### First completed paired results
+
+See consolidated-partial-performance.json, a compact derived index of
+the raw artifacts in the two cited runs. Three CBVault tiers (60 cells)
+and two PlyByte datasets (32 cells) were downloaded and inspected.
+All completed paired outputs retain exact benchmark signatures.
+The remaining scale/personal results are not included in this snapshot.
+
+CBVault: date latency reductions 48.73--76.51% in these completed
+cells. Random moves smoke classic +3.32%, modern +5.13% (modern A/A
++3.13%); standard classic selective +5.13% (A/A +0.67%).
+Owned logical read medians +0.33--1.37% with additional metadata.
+Other positive intervals are retained in the JSON. These are flags
+requiring diagnosis, not accepted tolerances.
+
+PlyByte: 100k Reference paired medians -1.10% to +0.47%.
+25k Reference either/count reported +15.94%; the three arms' median
+timings are 1.840, 2.224 and 2.239 ms (A, A2, B).
+Identical baseline arm A2 is also substantially slower in absolute
+median. Internal median wall times 1.963, 1.976, 1.997 ms, all examine
+1250 candidates, match 680, with no move reads or replays. Candidate
+collection and ranking counters match. This is inconclusive rather
+than evidence of a 15.94% additional algorithmic cost. It requires
+repeat on a controlled runner, with comparison of the inner and outer
+timing distributions and A/A controls. No work-counter or performance
+waiver. Exact extended row benchmarks are still absent.
