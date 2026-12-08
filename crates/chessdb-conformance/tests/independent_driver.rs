@@ -257,9 +257,9 @@ fn cursor_is_bound_to_snapshot_and_scope() {
 fn public_conformance_kit_accepts_sparse_independent_driver() {
     let db = fixture();
     let expected: Vec<_> = db.records.values().cloned().collect();
-    chessdb::conformance::check_read(
+    chessdb_conformance::check_read(
         &db,
-        &chessdb::conformance::GoldenRead {
+        &chessdb_conformance::GoldenRead {
             scope: Eligibility::Games,
             records: &expected,
             inventory: chessdb::annotation::Inventory::StoredLogical,
@@ -416,7 +416,7 @@ impl chessdb::read::OpeningRows for FixtureSession<'_> {
 }
 #[test]
 fn optional_opening_profile_with_independent_golden() {
-    use chessdb::conformance::{GoldenOpening, check_opening};
+    use chessdb_conformance::{GoldenOpening, check_opening};
     let mut db = fixture();
     let board = gigachess::Board::startpos();
     let e4 = board
@@ -501,7 +501,7 @@ fn optional_opening_profile_with_independent_golden() {
                     continuations: &continuations
                 }
             ),
-            Err(chessdb::conformance::Failure::Contract(
+            Err(chessdb_conformance::Failure::Contract(
                 "opening statistics mismatch"
             ))
         ));

@@ -265,9 +265,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cancel = Cancel::default();
     let golden = [make_record(0), make_record(19), make_record(u64::MAX)];
     let store = Factory.open(golden.to_vec(), [1; 16], &cancel)?;
-    chessdb::conformance::check_read(
+    chessdb_conformance::check_read(
         &store,
-        &chessdb::conformance::GoldenRead {
+        &chessdb_conformance::GoldenRead {
             scope: Eligibility::Games,
             records: &golden,
             inventory: chessdb::annotation::Inventory::StoredLogical,

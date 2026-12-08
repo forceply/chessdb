@@ -265,8 +265,6 @@ pub mod read;
 /// Shared owned game and record contracts.
 pub mod record;
 
-/// Independent golden-fixture driver checks.
-pub mod conformance;
 /// Optional typed driver extensions.
 pub mod extension;
 

@@ -29,3 +29,7 @@ default = ["reference-execution"]
 reference-execution = []
 active-lanes = []
 serde = ["dep:serde"]
+
+[workspace]
+resolver = "3"
+members = ["crates/chessdb-conformance"]

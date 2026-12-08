@@ -1,6 +1,6 @@
 //! Reusable independent-golden checks for the minimal read profile.
 //! This module is test tooling: it is never invoked by a production query.
-use crate::{
+use chessdb::{
     GameId,
     annotation::Inventory,
     query::{Eligibility, PageRequest},
@@ -88,7 +88,7 @@ where
                             return Err(bad("record order or identity mismatch"));
                         }
                         let record = s.read_record(id, &mut scratch).map_err(Failure::Driver)?;
-                        if &record.record != expected || record.state != crate::lifecycle::RecordState::Active || record.coverage.summary().inventory() != golden.inventory {
+                        if &record.record != expected || record.state != chessdb::lifecycle::RecordState::Active || record.coverage.summary().inventory() != golden.inventory {
                             return Err(bad("logical record or inventory mismatch"));
                         }
                         offset += 1;
@@ -130,21 +130,21 @@ where
 /// Rows are in the requested query's canonical rank order, one per record.
 /// Continuation counts and results must come from the fixture, not the driver.
 pub struct GoldenOpening<'a> {
-    pub query: &'a crate::query::Query,
-    pub target: &'a crate::query::ExactPosition,
-    pub rows: &'a [crate::query::ExplorerRow],
-    pub continuations: &'a std::collections::BTreeMap<Option<u16>, crate::query::ExplorerStats>,
+    pub query: &'a chessdb::query::Query,
+    pub target: &'a chessdb::query::ExactPosition,
+    pub rows: &'a [chessdb::query::ExplorerRow],
+    pub continuations: &'a std::collections::BTreeMap<Option<u16>, chessdb::query::ExplorerStats>,
 }
 
 /// Check the optional exact explorer without requiring it of minimal readers.
 /// Validate independent aggregate and count operations, ranked bounded pages,
 /// continuation/ply identity, snapshot binding, and count-free pagination.
 /// The caller supplies a supported query and opens the read scope.
-pub fn check_opening<S: crate::read::OpeningExplorer>(
+pub fn check_opening<S: chessdb::read::OpeningExplorer>(
     session: &S,
     golden: &GoldenOpening<'_>,
 ) -> Result<(), Failure<S::Error>> {
-    use crate::query::Sort;
+    use chessdb::query::Sort;
     let bad = Failure::Contract;
     let total = golden.rows.len() as u64;
     let mut seen = std::collections::BTreeSet::new();
