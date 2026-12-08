@@ -1,7 +1,7 @@
 name: ChessDB review remediation workspace
 on:
   push:
-    branches: [implementation/review-remediation]
+    branches: [implementation/review-remediation, implementation/metadata-review-candidate]
   workflow_dispatch:
 permissions:
   contents: read

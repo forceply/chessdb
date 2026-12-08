@@ -192,3 +192,15 @@ and full integrity gates remain open. No production format change.
 Evidence checkpoint 1e5575b: all six platform jobs and MSRV passed
 in run 48034842687, superseding the cancelled macOS job. Latest
 typed-transfer and metadata source still needs separate qualification.
+
+## Integrated provisional metadata candidate
+
+implementation/metadata-review-candidate consolidates the measured F
+layout, canonical query/owned facts, header demand and typed transfer
+source, with the current evidence branch. This is a coherent downstream
+development pin, not an accepted review-ready or production graph.
+The previous implementation/review-remediation source remains intact.
+No release or old API compatibility aliases. Dedicated workspace CI
+runs for both branches; old downstream/packaging workflow is excluded
+from this provisional branch until its pins and package checks are
+updated. Those acceptance gates remain outstanding.
