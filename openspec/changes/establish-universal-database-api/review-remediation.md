@@ -107,3 +107,20 @@ unless an independently versioned semantic change is required.
 Verify clean checkout and registry-only packaging from ForcePly.
 Publication workflow must require github.repository == forceply/chessdb.
 Do not assume the organization transfer has already happened.
+
+## Execution boundary checkpoint
+
+- Windows checkout failure was caused by historical GigaChess benchmark
+  paths. Corrected CI run 48022252423 passed all six platforms and MSRV.
+- b781e09490c4d123d773c723952f15cb51b6a0fa separates chessdb-exec,
+  removes reference-execution and active-lanes, moves compiled board,
+  material, annotation and replay algorithms and bounded selection out
+  of portable core. Separate execution-only EvaluationView keeps annotation
+  evaluation off MetadataView. PreparedPage validates once without exposing
+  private cursor layout. Run 48024061169: six platforms and MSRV passed.
+- Independent paired ranking qualification and native-key experiment:
+  execution-boundary-study/README.md and raw receipts. The heap experiment
+  was rejected as a universal replacement. Canonical native key constructors
+  and mode-free MatchCount restore isolated flagged cells. Retain as
+  experimental, not release-qualified. F-06 architecture implemented;
+  packaging, native adoption and performance remain open.
