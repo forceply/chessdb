@@ -702,9 +702,6 @@ impl Sort {
     /// exact average of available positive ratings, then strongest player.
     /// Partial dates compare known components, absent month/day as zero.
     pub fn key(self, id: GameId, view: &impl MetadataView) -> Result<SortKey> {
-        if self == Self::Id {
-            return Ok(SortKey::by_id(id));
-        }
         fn optional<T>(f: Fact<T>) -> Result<Option<T>> {
             match f {
                 Fact::Value(n) => Ok(Some(n)),
@@ -713,54 +710,37 @@ impl Sort {
                 Fact::Unsupported => Err(QueryError::Unsupported("sort field")),
             }
         }
-        let rating =
-            |f| Ok::<_, QueryError>(optional(view.number(f))?.filter(|n| *n > 0).map(u64::from));
-        let (value, tie) = match self {
-            Self::Id => (Some(0), 0),
-            Self::YearAscending | Self::YearDescending => {
-                (optional(view.number(NumberField::Year))?.map(u64::from), 0)
+        Ok(match self {
+            Self::Id => SortKey::by_id(id),
+            Self::YearAscending | Self::YearDescending => SortKey::by_year(
+                id,
+                optional(view.number(NumberField::Year))?,
+                if self == Self::YearAscending {
+                    Direction::Ascending
+                } else {
+                    Direction::Descending
+                },
+            ),
+            Self::WhiteEloDescending => {
+                SortKey::by_elo(id, optional(view.number(NumberField::WhiteElo))?)
             }
-            Self::WhiteEloDescending => (rating(NumberField::WhiteElo)?, 0),
-            Self::BlackEloDescending => (rating(NumberField::BlackElo)?, 0),
-            Self::StrongestDescending => {
-                let w = rating(NumberField::WhiteElo)?;
-                let b = rating(NumberField::BlackElo)?;
-                (
-                    match (w, b) {
-                        (Some(w), Some(b)) => Some(w + b),
-                        (Some(n), None) | (None, Some(n)) => Some(n * 2),
-                        (None, None) => None,
-                    },
-                    w.max(b).unwrap_or(0),
-                )
+            Self::BlackEloDescending => {
+                SortKey::by_elo(id, optional(view.number(NumberField::BlackElo))?)
             }
-            Self::DateAscending | Self::DateDescending => {
-                let date = optional(view.date())?;
-                if date.is_some_and(|d| !d.valid()) {
-                    return Err(QueryError::Undecodable("sort date"));
-                }
-                (
-                    date.map(|d| {
-                        crate::metadata::date_key(d.year, d.month.unwrap_or(0), d.day.unwrap_or(0))
-                            as u64
-                    }),
-                    0,
-                )
-            }
-        };
-        let descending = matches!(
-            self,
-            Self::YearDescending
-                | Self::WhiteEloDescending
-                | Self::BlackEloDescending
-                | Self::StrongestDescending
-                | Self::DateDescending
-        );
-        Ok(SortKey {
-            missing: value.is_none(),
-            value: value.map_or(0, |n| if descending { u64::MAX - n } else { n }),
-            tie: if descending { u64::MAX - tie } else { tie },
-            id,
+            Self::StrongestDescending => SortKey::by_strength(
+                id,
+                optional(view.number(NumberField::WhiteElo))?,
+                optional(view.number(NumberField::BlackElo))?,
+            ),
+            Self::DateAscending | Self::DateDescending => SortKey::by_date(
+                id,
+                optional(view.date())?,
+                if self == Self::DateAscending {
+                    Direction::Ascending
+                } else {
+                    Direction::Descending
+                },
+            )?,
         })
     }
 }
@@ -1055,6 +1035,12 @@ pub struct Snapshot {
     pub source: [u8; 16],
     pub generation: u64,
 }
+/// Explicit direction for native calendar index keys.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Direction {
+    Ascending,
+    Descending,
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SortKey {
     missing: bool,
@@ -1072,6 +1058,60 @@ impl SortKey {
             tie: 0,
             id,
         }
+    }
+    #[inline]
+    fn from_value(id: GameId, value: Option<u64>, tie: u64, direction: Direction) -> Self {
+        let descending = direction == Direction::Descending;
+        Self {
+            missing: value.is_none(),
+            value: value.map_or(0, |n| if descending { u64::MAX - n } else { n }),
+            tie: if descending { u64::MAX - tie } else { tie },
+            id,
+        }
+    }
+    /// Known native year, or missing. Direction affects known values only.
+    #[inline]
+    pub fn by_year(id: GameId, year: Option<u32>, direction: Direction) -> Self {
+        Self::from_value(id, year.map(u64::from), 0, direction)
+    }
+    /// One native Elo rating. Zero represents missing; descending order.
+    #[inline]
+    pub fn by_elo(id: GameId, rating: Option<u32>) -> Self {
+        Self::from_value(
+            id,
+            rating.filter(|&v| v > 0).map(u64::from),
+            0,
+            Direction::Descending,
+        )
+    }
+    /// Rank by twice the exact mean of available positive ratings, then
+    /// strongest individual rating. Zero and absent ratings are missing.
+    #[inline]
+    pub fn by_strength(id: GameId, white: Option<u32>, black: Option<u32>) -> Self {
+        let w = white.filter(|&v| v > 0).map(u64::from);
+        let b = black.filter(|&v| v > 0).map(u64::from);
+        let value = match (w, b) {
+            (Some(w), Some(b)) => Some(w + b),
+            (Some(n), None) | (None, Some(n)) => Some(n * 2),
+            (None, None) => None,
+        };
+        Self::from_value(id, value, w.max(b).unwrap_or(0), Direction::Descending)
+    }
+    /// Valid partial native calendar date, or missing. Malformed known
+    /// values are rejected rather than silently made missing.
+    #[inline]
+    pub fn by_date(id: GameId, date: Option<PartialDate>, direction: Direction) -> Result<Self> {
+        if date.is_some_and(|d| !d.valid()) {
+            return Err(QueryError::Undecodable("sort date"));
+        }
+        Ok(Self::from_value(
+            id,
+            date.map(|d| {
+                crate::metadata::date_key(d.year, d.month.unwrap_or(0), d.day.unwrap_or(0)) as u64
+            }),
+            0,
+            direction,
+        ))
     }
     pub fn id(self) -> GameId {
         self.id

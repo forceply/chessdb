@@ -318,6 +318,19 @@ pub struct MeasuredPage {
     pub diagnostics: ExecutionDiagnostics,
 }
 
+/// Exact membership count. Each qualifying record is observed once.
+/// No ranking, metadata, heap, cursor or execution-mode branch.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MatchCount(u64);
+impl MatchCount {
+    #[inline(always)]
+    pub fn observe(&mut self) -> Result<()> {
+        add(&mut self.0, 1)
+    }
+    pub fn total(self) -> u64 {
+        self.0
+    }
+}
 /// Driver execution SPI: one bounded top-(limit+1) selection with an
 /// optional native payload. Validate the cold cursor binding once, then
 /// rank only canonical keys. The same implementation powers ID pages and
@@ -416,14 +429,14 @@ impl<'a, T> RankedPage<'a, T> {
 /// have their own accumulator and never enter the ranking machinery.
 pub struct PageCollector<'a>(PageExecution<'a>);
 enum PageExecution<'a> {
-    Count(u64),
+    Count(MatchCount),
     Ranked(RankedPage<'a, ()>),
 }
 impl<'a> PageCollector<'a> {
     pub fn new(snapshot: Snapshot, query: &'a Query, request: &'a PageRequest) -> Result<Self> {
         if request.is_count_only() {
             request.validated_boundary(snapshot, query, None)?;
-            Ok(Self(PageExecution::Count(0)))
+            Ok(Self(PageExecution::Count(MatchCount::default())))
         } else {
             Ok(Self(PageExecution::Ranked(RankedPage::new(
                 snapshot, query, request, None,
@@ -433,7 +446,7 @@ impl<'a> PageCollector<'a> {
     #[inline(always)]
     pub fn push(&mut self, id: GameId, view: &impl MetadataView) -> Result<()> {
         match &mut self.0 {
-            PageExecution::Count(total) => add(total, 1),
+            PageExecution::Count(total) => total.observe(),
             PageExecution::Ranked(page) => page.push_ranked(page.sort.key(id, view)?, ()),
         }
     }
@@ -454,7 +467,7 @@ impl<'a> PageCollector<'a> {
             PageExecution::Count(total) => Ok(Page {
                 ids: Vec::new(),
                 next: None,
-                exact_total: Some(total),
+                exact_total: Some(total.total()),
             }),
             PageExecution::Ranked(page) => page.finish().map(|v| v.0),
         }
@@ -1311,6 +1324,15 @@ fn date_matches(value: PartialDate, range: DateRange) -> Result<Truth> {
 mod tests {
     use super::*;
     use chessdb::text::TextMatch;
+    #[test]
+    fn exact_match_count_is_checked() {
+        let mut count = MatchCount::default();
+        count.observe().unwrap();
+        assert_eq!(count.total(), 1);
+        let mut limit = MatchCount(u64::MAX);
+        assert_eq!(limit.observe(), Err(QueryError::ResourceLimit));
+        assert_eq!(limit.total(), u64::MAX);
+    }
     #[test]
     fn required_annotation_inventory_is_enforced_before_execution() {
         use chessdb::annotation::{Criterion, Inventory, Predicate, Scope};
