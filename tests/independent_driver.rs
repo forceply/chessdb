@@ -3,8 +3,8 @@ use chessdb::{
     GameId,
     query::{self as q, Eligibility, Fact, MetadataView, NumberField, TextField},
     read::{
-        ClassifiedError, Consistency, DriverDescriptor, ErrorKind, ReadDatabase, ReadRecord,
-        ReadSession, StoredLogicalCoverage,
+        ClassifiedError, Consistency, Database, DriverDescriptor, ErrorKind, ReadRecord,
+        RecordBrowse, RecordRead, Session, StoredLogicalCoverage,
     },
     record::{
         Cancel, Entity, Error, Game, Header, Line, PartialDate, Start,
@@ -18,7 +18,7 @@ struct Independent {
     deleted: std::collections::BTreeSet<GameId>,
     snapshot: q::Snapshot,
 }
-struct Session<'a>(&'a Independent, &'a Cancel);
+struct FixtureSession<'a>(&'a Independent, &'a Cancel);
 struct IdOnly;
 impl MetadataView for IdOnly {
     fn text(&self, _: TextField) -> Fact<&str> {
@@ -28,14 +28,13 @@ impl MetadataView for IdOnly {
         Fact::Unsupported
     }
 }
-impl ReadSession for Session<'_> {
+impl Session for FixtureSession<'_> {
     type Error = Error;
-    type Scratch = ();
-    type Coverage = StoredLogicalCoverage;
     fn profiles(&self) -> &[chessdb::profile::SupportedProfile] {
         use chessdb::profile::{Profile as P, SupportedProfile as S};
         const PROFILES: &[S] = &[
-            S::experimental(P::Read),
+            S::experimental(P::RecordBrowse),
+            S::experimental(P::RecordRead),
             S::experimental(P::LifecycleRead),
             S::experimental(P::OpeningStatistics),
             S::experimental(P::OpeningRows),
@@ -52,6 +51,8 @@ impl ReadSession for Session<'_> {
     fn consistency(&self) -> Consistency {
         Consistency::ImmutableSnapshot
     }
+}
+impl RecordBrowse for FixtureSession<'_> {
     fn supports_browse_count(&self, scope: Eligibility) -> bool {
         self.supports_eligibility(scope)
     }
@@ -79,6 +80,10 @@ impl ReadSession for Session<'_> {
         }
         Ok(collector.finish())
     }
+}
+impl RecordRead for FixtureSession<'_> {
+    type Scratch = ();
+    type Coverage = StoredLogicalCoverage;
     fn read_record(
         &self,
         id: GameId,
@@ -95,16 +100,16 @@ impl ReadSession for Session<'_> {
         })
     }
 }
-impl ReadDatabase for Independent {
+impl Database for Independent {
     type Error = Error;
-    type Session<'a> = Session<'a>;
+    type Session<'a> = FixtureSession<'a>;
     fn read<T>(
         &self,
         cancel: &Cancel,
-        operation: impl FnOnce(&Session<'_>) -> Result<T, Error>,
+        operation: impl FnOnce(&FixtureSession<'_>) -> Result<T, Error>,
     ) -> Result<T, Error> {
         cancel.check()?;
-        operation(&Session(self, cancel))
+        operation(&FixtureSession(self, cancel))
     }
 }
 fn fixture() -> Independent {
@@ -143,11 +148,14 @@ fn fixture() -> Independent {
         },
     }
 }
-fn browse_all<D: ReadDatabase>(db: &D) -> Result<Vec<GameId>, D::Error> {
+fn browse_all<D: Database>(db: &D) -> Result<Vec<GameId>, D::Error>
+where
+    for<'a> D::Session<'a>: RecordBrowse + RecordRead,
+{
     let cancel = Cancel::default();
     db.read(&cancel, |session| {
         let mut request = q::PageRequest::new(1).expect("valid page size");
-        let mut scratch = <D::Session<'_> as ReadSession>::Scratch::default();
+        let mut scratch = <D::Session<'_> as RecordRead>::Scratch::default();
         let mut ids = Vec::new();
         loop {
             let page = session.browse(Eligibility::Games, &request)?;
@@ -299,7 +307,7 @@ impl MetadataView for GameFacts<'_> {
         self.0.header.result
     }
 }
-impl Session<'_> {
+impl FixtureSession<'_> {
     fn explore(
         &self,
         query: &q::Query,
@@ -365,7 +373,7 @@ impl Session<'_> {
         })
     }
 }
-impl chessdb::read::OpeningStatistics for Session<'_> {
+impl chessdb::read::OpeningStatistics for FixtureSession<'_> {
     fn opening_statistics(
         &self,
         query: &q::Query,
@@ -382,7 +390,7 @@ impl chessdb::read::OpeningStatistics for Session<'_> {
             .into_statistics(&selection, target))
     }
 }
-impl chessdb::read::OpeningCount for Session<'_> {
+impl chessdb::read::OpeningCount for FixtureSession<'_> {
     fn opening_count(&self, query: &q::Query, target: &q::ExactPosition) -> Result<u64, Error> {
         Ok(self
             .explore(
@@ -394,7 +402,7 @@ impl chessdb::read::OpeningCount for Session<'_> {
             .total)
     }
 }
-impl chessdb::read::OpeningRows for Session<'_> {
+impl chessdb::read::OpeningRows for FixtureSession<'_> {
     fn opening_rows(
         &self,
         query: &q::Query,
@@ -581,7 +589,7 @@ impl IdPlan {
         }
     }
 }
-impl Session<'_> {
+impl FixtureSession<'_> {
     fn extension_page(&self, query: &q::Query, request: &q::PageRequest) -> Result<q::Page, Error> {
         self.1.check()?;
         q::validate_capabilities(query, &IdCapabilities)?;
@@ -721,7 +729,7 @@ fn native_ordered_page_without_shared_collector() {
     );
 }
 
-impl chessdb::lifecycle::RecordIdentityInspection for Session<'_> {
+impl chessdb::lifecycle::RecordIdentityInspection for FixtureSession<'_> {
     fn record_identity(&self, id: GameId) -> Result<chessdb::lifecycle::RecordIdentity, Error> {
         use chessdb::lifecycle::{RecordIdentity, RecordState};
         self.1.check()?;
@@ -737,7 +745,7 @@ impl chessdb::lifecycle::RecordIdentityInspection for Session<'_> {
         })
     }
 }
-impl chessdb::lifecycle::LifecycleRead for Session<'_> {
+impl chessdb::lifecycle::LifecycleRead for FixtureSession<'_> {
     fn supports_selection(
         &self,
         kind: Eligibility,

@@ -2,9 +2,9 @@
 //! No native backend, filesystem, thread-safety, search or count required.
 use chessdb::{
     GameId,
-    query::{self as q, Eligibility, Fact, MetadataView, NumberField, TextField},
+    query::{self as q, Eligibility, Fact},
     read::{
-        DatabaseDriver, DriverDescriptor, ReadDatabase, ReadRecord, ReadSession,
+        Database, DatabaseDriver, DriverDescriptor, ReadRecord, RecordBrowse, RecordRead, Session,
         StoredLogicalCoverage,
     },
     record::{
@@ -14,22 +14,13 @@ use chessdb::{
 };
 use std::{collections::BTreeMap, rc::Rc};
 
-struct IdOnly;
-impl MetadataView for IdOnly {
-    fn text(&self, _: TextField) -> Fact<&str> {
-        Fact::Unsupported
-    }
-    fn number(&self, _: NumberField) -> Fact<u32> {
-        Fact::Unsupported
-    }
-}
 const DRIVER: DriverDescriptor = DriverDescriptor::new("example.minimal", "memory");
 struct Factory;
 struct Store {
     records: Rc<[PlayableRecord]>,
     snapshot: q::Snapshot,
 }
-struct Session<'a>(&'a Store, &'a Cancel);
+struct FixtureSession<'a>(&'a Store, &'a Cancel);
 impl DatabaseDriver for Factory {
     type Source = Vec<PlayableRecord>;
     type Options = [u8; 16];
@@ -63,22 +54,28 @@ impl DatabaseDriver for Factory {
         })
     }
 }
-impl ReadDatabase for Store {
+impl Database for Store {
     type Error = Error;
-    type Session<'a> = Session<'a>;
+    type Session<'a> = FixtureSession<'a>;
     fn read<T>(
         &self,
         cancel: &Cancel,
-        f: impl FnOnce(&Session<'_>) -> Result<T, Error>,
+        f: impl FnOnce(&FixtureSession<'_>) -> Result<T, Error>,
     ) -> Result<T, Error> {
         cancel.check()?;
-        f(&Session(self, cancel))
+        f(&FixtureSession(self, cancel))
     }
 }
-impl ReadSession for Session<'_> {
+impl Session for FixtureSession<'_> {
     type Error = Error;
-    type Scratch = ();
-    type Coverage = StoredLogicalCoverage;
+    fn profiles(&self) -> &[chessdb::profile::SupportedProfile] {
+        use chessdb::profile::{Profile as P, SupportedProfile as S};
+        const PROFILES: &[S] = &[
+            S::experimental(P::RecordBrowse),
+            S::experimental(P::RecordRead),
+        ];
+        PROFILES
+    }
     fn driver(&self) -> DriverDescriptor {
         DRIVER
     }
@@ -88,6 +85,8 @@ impl ReadSession for Session<'_> {
     fn consistency(&self) -> chessdb::read::Consistency {
         chessdb::read::Consistency::ImmutableSnapshot
     }
+}
+impl RecordBrowse for FixtureSession<'_> {
     fn supports_eligibility(&self, scope: Eligibility) -> bool {
         scope == Eligibility::Games
     }
@@ -106,12 +105,16 @@ impl ReadSession for Session<'_> {
             .partition_point(|r| boundary.is_some_and(|k| r.game.header.id <= k.id()));
         for r in self.0.records[start..].iter().take(request.limit() + 1) {
             self.1.check()?;
-            keys.push(q::Sort::Id.key(r.game.header.id, &IdOnly)?);
+            keys.push(q::SortKey::by_id(r.game.header.id));
         }
         let more = keys.len() > request.limit();
         keys.truncate(request.limit());
         Ok(request.finish_ordered(self.snapshot(), &query, None, &keys, more, None)?)
     }
+}
+impl RecordRead for FixtureSession<'_> {
+    type Scratch = ();
+    type Coverage = StoredLogicalCoverage;
     fn read_record(
         &self,
         id: GameId,
@@ -155,9 +158,12 @@ fn make_record(id: u64) -> PlayableRecord {
         game,
     }
 }
-fn read_ids<D: ReadDatabase>(db: &D, cancel: &Cancel) -> Result<Vec<GameId>, D::Error> {
+fn read_ids<D: Database>(db: &D, cancel: &Cancel) -> Result<Vec<GameId>, D::Error>
+where
+    for<'a> D::Session<'a>: RecordBrowse + RecordRead,
+{
     db.read(cancel, |s| {
-        let mut scratch = <D::Session<'_> as ReadSession>::Scratch::default();
+        let mut scratch = <D::Session<'_> as RecordRead>::Scratch::default();
         let mut request = q::PageRequest::new(1).unwrap();
         let mut ids = Vec::new();
         loop {
@@ -180,7 +186,7 @@ fn read_ids<D: ReadDatabase>(db: &D, cancel: &Cancel) -> Result<Vec<GameId>, D::
 // is monomorphized for both arms, not for two instances of the same driver.
 struct EmptySource(q::Snapshot);
 struct EmptySession<'a>(&'a EmptySource, &'a Cancel);
-impl ReadDatabase for EmptySource {
+impl Database for EmptySource {
     type Error = Error;
     type Session<'a> = EmptySession<'a>;
     fn read<T>(
@@ -192,10 +198,16 @@ impl ReadDatabase for EmptySource {
         f(&EmptySession(self, cancel))
     }
 }
-impl ReadSession for EmptySession<'_> {
+impl Session for EmptySession<'_> {
     type Error = Error;
-    type Scratch = ();
-    type Coverage = StoredLogicalCoverage;
+    fn profiles(&self) -> &[chessdb::profile::SupportedProfile] {
+        use chessdb::profile::{Profile as P, SupportedProfile as S};
+        const PROFILES: &[S] = &[
+            S::experimental(P::RecordBrowse),
+            S::experimental(P::RecordRead),
+        ];
+        PROFILES
+    }
     fn driver(&self) -> DriverDescriptor {
         DriverDescriptor::new("example.minimal", "empty")
     }
@@ -205,6 +217,8 @@ impl ReadSession for EmptySession<'_> {
     fn consistency(&self) -> chessdb::read::Consistency {
         chessdb::read::Consistency::ImmutableSnapshot
     }
+}
+impl RecordBrowse for EmptySession<'_> {
     fn supports_eligibility(&self, scope: Eligibility) -> bool {
         scope == Eligibility::Games
     }
@@ -222,6 +236,10 @@ impl ReadSession for EmptySession<'_> {
             None,
         )?)
     }
+}
+impl RecordRead for EmptySession<'_> {
+    type Scratch = ();
+    type Coverage = StoredLogicalCoverage;
     fn read_record(
         &self,
         _: GameId,

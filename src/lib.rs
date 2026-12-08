@@ -102,22 +102,31 @@ impl OccurrenceRef<'_> {
                 <= u64::from(self.ply)
     }
 }
-/// Borrowed game access may require reusable format-native scratch.
-pub trait BorrowedRecords {
-    type Error;
+/// Independent borrowed header profile, scoped to the native session.
+pub trait BorrowedHeader: read::Session {
+    type Header<'a>: metadata::MetadataView
+    where
+        Self: 'a;
+    fn borrowed_header(&self, id: GameId) -> Result<Self::Header<'_>, Self::Error>;
+}
+
+/// Native mainline view. Implementations may borrow mapped bytes or scratch.
+pub trait MainlineView {
+    fn start(&self) -> record::Result<gigachess::Board>;
+    fn moves(&self) -> VariationLine<'_>;
+}
+
+/// Independent borrowed mainline profile. No header materialization required.
+pub trait BorrowedMainline: read::Session {
     type Scratch: Default;
-    type Header<'a>
+    type Mainline<'a>: MainlineView
     where
         Self: 'a;
-    type Record<'a>
-    where
-        Self: 'a;
-    fn header(&self, id: GameId) -> Result<Self::Header<'_>, Self::Error>;
-    fn record<'a>(
+    fn borrowed_mainline<'a>(
         &'a self,
         id: GameId,
         scratch: &'a mut Self::Scratch,
-    ) -> Result<Self::Record<'a>, Self::Error>;
+    ) -> Result<Self::Mainline<'a>, Self::Error>;
 }
 
 pub mod parse;
@@ -168,7 +177,8 @@ impl<'a> VariationLine<'a> {
 /// delivery order may differ; path identity is canonical, ordering is not
 /// promised. A visitor error stops delivery; an error from the underlying
 /// stream can follow an already delivered prefix.
-pub trait BorrowedVariations: BorrowedRecords {
+pub trait BorrowedVariations: read::Session {
+    type Scratch: Default;
     fn visit_variations(
         &self,
         id: GameId,

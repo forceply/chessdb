@@ -160,25 +160,15 @@ pub struct ReadRecord<C> {
     pub state: crate::lifecycle::RecordState,
 }
 
-/// Minimum useful read profile. Browsing uses the same cursor semantics as
-/// Query::new(Expr::True).with_eligibility(scope).with_sort(Sort::Id).
-/// No advanced predicates, writes, threads, filesystem or async runtime are
-/// mandatory. A driver may implement only the eligible kinds it advertises.
-/// A browse must reject unsupported scopes before accessing records.
-/// Operations observe the cancellation supplied to the enclosing read scope.
-pub trait ReadSession {
-    type Error: ClassifiedError + From<Error>;
-    type Scratch: Default;
-    type Coverage: ProjectionCoverage;
+/// Minimal scoped database session. No materialization, catalogue, query
+/// engine, filesystem or owned record error conversion is required.
+pub trait Session {
+    type Error: ClassifiedError;
 
     fn driver(&self) -> DriverDescriptor;
-    /// Read-scope profile discovery is conservative by default.
+    /// Optional capabilities are explicitly advertised. No implicit read profile.
     fn profiles(&self) -> &[crate::profile::SupportedProfile] {
-        const MINIMAL: &[crate::profile::SupportedProfile] =
-            &[crate::profile::SupportedProfile::experimental(
-                crate::profile::Profile::Read,
-            )];
-        MINIMAL
+        &[]
     }
     fn extensions(&self) -> &[crate::extension::Descriptor] {
         &[]
@@ -190,12 +180,23 @@ pub trait ReadSession {
     fn identity_lifetime(&self) -> IdentityLifetime {
         IdentityLifetime::Snapshot
     }
+}
+
+/// Optional ordered active-record browsing, independent of body retrieval.
+pub trait RecordBrowse: Session {
     fn supports_eligibility(&self, scope: Eligibility) -> bool;
     /// Counted browsing is optional. The minimum contract is count-free pages.
     fn supports_browse_count(&self, _scope: Eligibility) -> bool {
         false
     }
     fn browse(&self, scope: Eligibility, request: &PageRequest) -> Result<Page, Self::Error>;
+}
+
+/// Optional owned playable record access. Scratch and coverage belong here,
+/// not on the base session.
+pub trait RecordRead: Session {
+    type Scratch: Default;
+    type Coverage: ProjectionCoverage;
     /// Read an active playable record, including its projection receipt. Nonplayable
     /// identities must not be represented as synthetic games.
     fn read_record(
@@ -207,9 +208,9 @@ pub trait ReadSession {
 
 /// Scoped acquisition is compatible with native transaction lifetimes.
 /// The callback result cannot borrow from the temporary session.
-pub trait ReadDatabase {
-    type Error: ClassifiedError + From<Error>;
-    type Session<'a>: ReadSession<Error = Self::Error>
+pub trait Database {
+    type Error: ClassifiedError;
+    type Session<'a>: Session<Error = Self::Error>
     where
         Self: 'a;
 
@@ -226,7 +227,7 @@ pub trait ReadDatabase {
 }
 
 /// Optional exact database-derived continuation aggregates.
-pub trait OpeningStatistics: ReadSession {
+pub trait OpeningStatistics: Session {
     fn opening_statistics(
         &self,
         query: &crate::query::Query,
@@ -234,7 +235,7 @@ pub trait OpeningStatistics: ReadSession {
     ) -> Result<crate::query::OpeningStatistics, Self::Error>;
 }
 /// Optional ranked first-occurrence rows, independently of aggregate support.
-pub trait OpeningRows: ReadSession {
+pub trait OpeningRows: Session {
     fn opening_rows(
         &self,
         query: &crate::query::Query,
@@ -243,7 +244,7 @@ pub trait OpeningRows: ReadSession {
     ) -> Result<crate::query::OpeningRows, Self::Error>;
 }
 /// Optional exact number of selected records reaching the target.
-pub trait OpeningCount: ReadSession {
+pub trait OpeningCount: Session {
     fn opening_count(
         &self,
         query: &crate::query::Query,
@@ -255,7 +256,7 @@ pub trait OpeningExplorer: OpeningStatistics + OpeningRows + OpeningCount {}
 impl<T: OpeningStatistics + OpeningRows + OpeningCount> OpeningExplorer for T {}
 
 /// Optional exact query counting, independent of pagination or ranking.
-pub trait SearchCount: ReadSession {
+pub trait SearchCount: Session {
     fn query_count(&self, query: &crate::query::Query) -> Result<u64, Self::Error>;
 }
 
@@ -334,7 +335,8 @@ impl RecordCatalogue {
 /// Unsupported scopes (including guiding-text bodies) fail before delivery.
 /// Cancellation and visitor failure stop delivery; a successful callback
 /// does not itself imply a durable write at the destination.
-pub trait RecordStream: ReadSession {
+pub trait RecordStream: Session {
+    type Coverage: ProjectionCoverage;
     fn stream_records(
         &self,
         scope: Eligibility,
@@ -348,12 +350,12 @@ pub trait RecordStream: ReadSession {
 pub trait DatabaseDriver {
     type Source;
     type Options;
-    type Database: ReadDatabase;
+    type Database: Database;
     fn descriptor(&self) -> DriverDescriptor;
     fn open(
         &self,
         source: Self::Source,
         options: Self::Options,
         cancel: &Cancel,
-    ) -> Result<Self::Database, <Self::Database as ReadDatabase>::Error>;
+    ) -> Result<Self::Database, <Self::Database as Database>::Error>;
 }

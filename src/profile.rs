@@ -5,7 +5,8 @@ use crate::extension::Version;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Profile {
-    Read,
+    RecordBrowse,
+    RecordRead,
     QueryPages,
     QueryWitnesses,
     QueryCount,
@@ -15,7 +16,8 @@ pub enum Profile {
     RecordStream,
     HeaderProjection,
     LifecycleRead,
-    BorrowedRecords,
+    BorrowedHeader,
+    BorrowedMainline,
     BorrowedVariations,
     DurableBatchWriter,
     IdempotentBatchWriter,
@@ -32,7 +34,7 @@ impl SupportedProfile {
             profile,
             version: Version {
                 major: 0,
-                minor: 1,
+                minor: 2,
                 patch: 0,
             },
         }

@@ -916,6 +916,9 @@ impl Sort {
     /// exact average of available positive ratings, then strongest player.
     /// Partial dates compare known components, absent month/day as zero.
     pub fn key(self, id: GameId, view: &impl MetadataView) -> Result<SortKey> {
+        if self == Self::Id {
+            return Ok(SortKey::by_id(id));
+        }
         fn optional<T>(f: Fact<T>) -> Result<Option<T>> {
             match f {
                 Fact::Value(n) => Ok(Some(n)),
@@ -1182,7 +1185,7 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
 /// Optional query membership and ranked page execution. A driver does not
 /// need to implement witness retrieval. Cancellation composes the per-call
 /// token with the enclosing read scope.
-pub trait QueryPages: crate::read::ReadSession {
+pub trait QueryPages: crate::read::Session {
     fn capabilities(&self) -> impl Capabilities + '_;
     fn page(
         &self,
@@ -1192,7 +1195,7 @@ pub trait QueryPages: crate::read::ReadSession {
     ) -> std::result::Result<Page, Self::Error>;
 }
 /// Independently optional single-record evidence collection.
-pub trait QueryWitnesses: crate::read::ReadSession {
+pub trait QueryWitnesses: crate::read::Session {
     fn witness_capabilities(&self) -> impl Capabilities + '_;
     fn record_witnesses(
         &self,
@@ -1344,6 +1347,16 @@ pub struct SortKey {
     id: GameId,
 }
 impl SortKey {
+    /// Canonical ID-order key. Native ID indexes need no metadata view.
+    #[inline]
+    pub const fn by_id(id: GameId) -> Self {
+        Self {
+            missing: false,
+            value: 0,
+            tie: 0,
+            id,
+        }
+    }
     pub fn id(self) -> GameId {
         self.id
     }
@@ -1745,7 +1758,12 @@ pub struct OpeningStatistics {
 impl OpeningStatistics {
     pub fn matches(&self, snapshot: Snapshot, query: &Query, target: &ExactPosition) -> bool {
         self.snapshot == snapshot
-            && self.selection == query.clone().with_sort(Sort::Id)
+            && self.selection.sort == Sort::Id
+            && self.selection.expression == query.expression
+            && self.selection.eligibility == query.eligibility
+            && self.selection.projection == query.projection
+            && self.selection.annotation_inventory == query.annotation_inventory
+            && self.selection.state == query.state
             && &self.target == target
     }
 }

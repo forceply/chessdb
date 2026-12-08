@@ -3,7 +3,7 @@
 use crate::{
     GameId,
     query::{EcoCode, Fact, Field, MetadataView, PartialDate, Score},
-    read::ReadSession,
+    read::Session,
     record::Error,
 };
 
@@ -66,7 +66,7 @@ pub trait Visitor {
 /// Reject unsupported requested fields and over-limit batches before delivery.
 /// Preserve input order and duplicates; failures may follow a delivered prefix.
 /// No allocation of an owned logical header or full game is required.
-pub trait HeaderReader: ReadSession {
+pub trait HeaderReader: Session {
     fn field_origin(&self, field: Field) -> Option<Origin>;
     fn max_header_batch(&self) -> std::num::NonZeroUsize;
     fn visit_headers(

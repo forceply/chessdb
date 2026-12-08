@@ -3,7 +3,7 @@
 use crate::{
     GameId,
     query::{Eligibility, Page, PageRequest, Query, RecordKind},
-    read::{ReadRecord, ReadSession},
+    read::{ReadRecord, RecordRead, Session},
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -33,7 +33,7 @@ impl RecordIdentity {
 
 /// Optional identity inspection including readable deleted records. This
 /// does not imply restore, mutation, or support for searching deleted bodies.
-pub trait RecordIdentityInspection: ReadSession {
+pub trait RecordIdentityInspection: Session {
     fn record_identity(&self, id: GameId) -> Result<RecordIdentity, Self::Error>;
 }
 
@@ -64,7 +64,7 @@ impl StateSelection {
 /// active-only read/stream operations need not support deleted records.
 /// Returned envelopes explicitly retain state: consumers must reject or
 /// explicitly account for state loss if the destination cannot preserve it.
-pub trait LifecycleRead: RecordIdentityInspection {
+pub trait LifecycleRead: RecordIdentityInspection + RecordRead {
     fn supports_selection(&self, kind: Eligibility, state: StateSelection) -> bool;
     fn browse_selected(
         &self,

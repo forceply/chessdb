@@ -64,9 +64,10 @@ pub fn validate_game(game: &Game, cancel: &Cancel) -> Result<()> {
         return Err(Error::Corrupt("header ply count mismatch".into()));
     }
     let d = &h.date;
-    if d.month.is_some_and(|m| !(1..=12).contains(&m))
-        || d.day.is_some_and(|d| !(1..=31).contains(&d))
-    {
+    if matches!(
+        crate::metadata::date_fact(d.year_opt(), d.month, d.day),
+        crate::metadata::Fact::Undecodable
+    ) {
         return Err(Error::Invalid("invalid partial date".into()));
     }
     if h.white_elo == Some(0) || h.black_elo == Some(0) {

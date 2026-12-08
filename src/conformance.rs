@@ -4,7 +4,9 @@ use crate::{
     GameId,
     annotation::Inventory,
     query::{Eligibility, PageRequest},
-    read::{ClassifiedError, ErrorKind, ProjectionCoverage, ReadDatabase, ReadSession},
+    read::{
+        ClassifiedError, Database, ErrorKind, ProjectionCoverage, RecordBrowse, RecordRead, Session,
+    },
     record::{Cancel, records::PlayableRecord},
 };
 
@@ -37,10 +39,10 @@ impl<E: std::error::Error + 'static> std::error::Error for Failure<E> {}
 /// order, cursor termination, missing IDs, unsupported scopes and cancellation.
 /// Golden records must be unique, in ascending local-ID order, and playable.
 /// No backend-specific storage, numbering or dependency is required.
-pub fn check_read<D: ReadDatabase>(
-    db: &D,
-    golden: &GoldenRead<'_>,
-) -> Result<(), Failure<D::Error>> {
+pub fn check_read<D: Database>(db: &D, golden: &GoldenRead<'_>) -> Result<(), Failure<D::Error>>
+where
+    for<'a> D::Session<'a>: RecordBrowse + RecordRead,
+{
     let bad = Failure::Contract;
     if golden
         .records
@@ -68,7 +70,7 @@ pub fn check_read<D: ReadDatabase>(
             } else if !matches!(s.browse(golden.scope, &PageRequest::count_only()), Err(e) if e.kind() == ErrorKind::Unsupported) {
                 return Err(bad("unsupported count contract"));
             }
-            let mut scratch = <D::Session<'_> as ReadSession>::Scratch::default();
+            let mut scratch = <D::Session<'_> as RecordRead>::Scratch::default();
             for limit in [1, 3] {
                 let mut offset = 0;
                 let mut request = PageRequest::new(limit).expect("constant valid page size");

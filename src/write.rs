@@ -4,7 +4,7 @@
 use crate::{
     GameId,
     query::Snapshot,
-    read::ReadDatabase,
+    read::Database,
     record::{Cancel, Game, records::PlayableRecord},
 };
 
@@ -45,7 +45,7 @@ pub struct MutationKey(pub [u8; 16]);
 /// Cancellation before the commit boundary rejects the batch; after a
 /// successful durable commit the driver returns the receipt, not cancellation.
 /// No implicit retry, write transaction lifetime, or threading model.
-pub trait DurableBatchWriter: ReadDatabase {
+pub trait DurableBatchWriter: Database {
     /// Maximum accepted batch length for this handle; None means read-only.
     /// This is an admission limit, not a reservation of disk or memory.
     fn max_batch_size(&self) -> Option<std::num::NonZeroUsize>;
