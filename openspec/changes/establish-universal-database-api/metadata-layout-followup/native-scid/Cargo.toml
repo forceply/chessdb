@@ -1,0 +1,12 @@
+[package]
+name="native-metadata-probe"
+version="0.0.0"
+edition="2024"
+publish=false
+[features]
+compact=[]
+[dependencies]
+chessdb={path="/home/debian/worktrees/chessdb-inline-single-rating",default-features=false}
+gigachess={version="=0.4.1",default-features=false}
+[patch.crates-io]
+gigachess={git="https://github.com/itshak/gigachess-rs",rev="7b7af54f711115891942050d6fb1c477053410dd"}

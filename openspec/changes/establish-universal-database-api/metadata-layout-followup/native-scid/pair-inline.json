@@ -1,0 +1,1076 @@
+[
+  {
+    "mode": "borrowed",
+    "cpu": 3,
+    "stats": {
+      "C": {
+        "median_ns": 978505,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 0,
+        "bytes": 0
+      },
+      "C2": {
+        "median_ns": 977505,
+        "ratio": 1.0006239282646687,
+        "ci95": [
+          0.9974240908255569,
+          1.0090927860678631
+        ],
+        "allocs": 0,
+        "bytes": 0
+      },
+      "D": {
+        "median_ns": 979194,
+        "ratio": 1.0016573629809193,
+        "ci95": [
+          0.9932257462232216,
+          1.0021881029219541
+        ],
+        "allocs": 0,
+        "bytes": 0
+      },
+      "F": {
+        "median_ns": 973051,
+        "ratio": 0.9939822652487632,
+        "ci95": [
+          0.9917495743544333,
+          1.0036556165564317
+        ],
+        "allocs": 0,
+        "bytes": 0
+      }
+    },
+    "samples": {
+      "C": [
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 979460,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 1006261,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 985496,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 974471,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 973600,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 995126,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 982218,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 973456,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 979101,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 978505,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 973519,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 977345,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 1018149,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 976853,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 973903,
+          "allocs": 0,
+          "bytes": 0
+        }
+      ],
+      "C2": [
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 976937,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 977505,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 998642,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 975079,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 991738,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 981658,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 983744,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 974152,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 979064,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 973275,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 982371,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 1014690,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 975259,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 974975,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 975488,
+          "allocs": 0,
+          "bytes": 0
+        }
+      ],
+      "D": [
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 1114224,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 994865,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 978820,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 979194,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 984403,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 976932,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 980993,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 974519,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 981050,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 975805,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 976465,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 979454,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 980468,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 978472,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 976034,
+          "allocs": 0,
+          "bytes": 0
+        }
+      ],
+      "F": [
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 973051,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 969355,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 968347,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 972852,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 966941,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 972172,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 987380,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 967598,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 971023,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 1019328,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 981360,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 975598,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 974477,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 980424,
+          "allocs": 0,
+          "bytes": 0
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 974349,
+          "allocs": 0,
+          "bytes": 0
+        }
+      ]
+    },
+    "rejections": "strict rejection list [(33, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (34, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (37, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (38, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (58, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (62, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (94, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (95, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (96, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (97, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (98, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (254, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (257, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (311, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (312, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (317, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (328, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (329, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (330, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (332, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (338, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (418, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (436, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (477, \"Unsupported(\\\"SCID undecodable header text\\\")\")]\n"
+  },
+  {
+    "mode": "owned",
+    "cpu": 3,
+    "stats": {
+      "C": {
+        "median_ns": 22147386,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 39430,
+        "bytes": 37544118
+      },
+      "C2": {
+        "median_ns": 22095895,
+        "ratio": 1.0047445862065023,
+        "ci95": [
+          0.9886129112403844,
+          1.0353276938788487
+        ],
+        "allocs": 39430,
+        "bytes": 37544118
+      },
+      "D": {
+        "median_ns": 22038133,
+        "ratio": 0.9993897320318437,
+        "ci95": [
+          0.9796063761575206,
+          1.0468904129972831
+        ],
+        "allocs": 35485,
+        "bytes": 37196958
+      },
+      "F": {
+        "median_ns": 22464885,
+        "ratio": 1.0082598038401258,
+        "ci95": [
+          0.9896445750095187,
+          1.0464938318685122
+        ],
+        "allocs": 35485,
+        "bytes": 37196958
+      }
+    },
+    "samples": {
+      "C": [
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22350401,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21828116,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21747068,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21470775,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22866173,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21931446,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22727616,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22302282,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21954707,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22147386,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22203588,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22094749,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22918610,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22570875,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22102060,
+          "allocs": 39430,
+          "bytes": 37544118
+        }
+      ],
+      "C2": [
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22095895,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22599253,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21897645,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21489121,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22921475,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21648642,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 25476895,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22028743,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22058873,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 26076766,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22011547,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22335387,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21928356,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22901124,
+          "allocs": 39430,
+          "bytes": 37544118
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 23074378,
+          "allocs": 39430,
+          "bytes": 37544118
+        }
+      ],
+      "D": [
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22038133,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21814795,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22766797,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21644937,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21789946,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 24993057,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 24656204,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22113078,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22133314,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21499085,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 27094184,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21644157,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22911089,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21414951,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21944312,
+          "allocs": 35485,
+          "bytes": 37196958
+        }
+      ],
+      "F": [
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 23759834,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21850239,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21981542,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21248436,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22778677,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21264155,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22007963,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21947862,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22464885,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 21498007,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 23565212,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22799035,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 23984184,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 22757306,
+          "allocs": 35485,
+          "bytes": 37196958
+        },
+        {
+          "records": 1315,
+          "rejected": 24,
+          "digest": 13667815112843203245,
+          "ns": 24905452,
+          "allocs": 35485,
+          "bytes": 37196958
+        }
+      ]
+    },
+    "rejections": "strict rejection list [(33, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (34, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (37, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (38, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (58, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (62, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (94, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (95, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (96, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (97, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (98, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (254, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (257, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (311, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (312, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (317, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (328, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (329, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (330, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (332, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (338, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (418, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (436, \"Unsupported(\\\"SCID undecodable header text\\\")\"), (477, \"Unsupported(\\\"SCID undecodable header text\\\")\")]\n"
+  }
+]
