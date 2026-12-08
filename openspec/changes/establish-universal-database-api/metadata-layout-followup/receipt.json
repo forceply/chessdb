@@ -1,0 +1,23 @@
+{
+  "baseline": "646e954b3faa7e7b30894c50b2a41c59d4e0a9a1",
+  "D": "8b059862c4221fd2ca4591dd0171ecc6eeb7c9aa",
+  "E": "df0a35d722aca190e54b867e43186b322b60434f",
+  "F": "26c0501cfdd9955a004de54563faa9025143402d",
+  "typed_transfer": "67f830506c2f19ef8ebaec770cd8537a1054339f",
+  "plybyte_codec": "164b455f751750ed97b10a6df17345d17cc6e449",
+  "rust": "1.97.1",
+  "sha256": {
+    "inline-rating/build.py": "22df3f332e630313d72e5e2dd0ad212323e0f1ffe1a4fe38e13b064e0f4ba3af",
+    "inline-rating/pair.json": "3eb88d988b8f47695dac4172e09599f1c23f834865f947477c52db65990ad8e9",
+    "inline-rating/pair.py": "92f3953f263137b60ea45db3de4d31fab9a0d12e91473b70ca0f0412e5e53d4a",
+    "inline-rating/probe-F.rs": "acbf195c9fb510a4f9ee24da99b98836497e2de4486e9c95bd9c65ac2100051d",
+    "native-scid/Cargo.lock": "c76236b7839a862282014768d1954e5259ca00558c2f3fbf487b2ef3356bb567",
+    "native-scid/Cargo.toml": "50732b6b69380a148225633a7541894cbaf05fb331c30ddd3fa79e20f559edf8",
+    "native-scid/pair-inline.json": "70f365a454f0dd95cdc9f0413f05a041494edd7b76e4527b5376a211b5880c70",
+    "native-scid/pair-inline.py": "ab8b76acaa4e6c63a520162aaa7bd25985c7c0880952b5b6d76cfa5b0e78c217",
+    "single-box/build.py": "8c22307b47e08a450a5d0ca59632c77a90c7372f351db03a462a5c74da038c20",
+    "single-box/pair.json": "23e043352a5a945faade1e22f01669c5401895d4f25fb165be12a7d087f32d9b",
+    "single-box/pair.py": "6bcf865c5804944b746f7b553e5cfdddd3e5e9adac44d12fb4c550590d3472e3",
+    "single-box/probe-E.rs": "cbc7ea5487c58d451c58a0eb6f83665afe9687914556e66086bfb93f4c3ded88"
+  }
+}

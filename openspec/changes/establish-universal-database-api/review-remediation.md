@@ -170,3 +170,25 @@ production or change physical codecs yet.
 
 Accessor evidence-only run 48030460832: six jobs succeeded, mac-arm64
 cancelled. Previous source qualification 48028710261 remains successful.
+
+## Optional metadata follow-up and typed transfer
+
+Single-outer-box E rejected: bare +8 bytes and scalar-stream flag.
+F inline-single-rating/inline fact access preserves bare size and
+eliminates rare extra allocation in synthetic workloads; all 12
+paired intervals below baseline. Native SCID full retrieval and
+borrowed metadata parity preserved, native latency inconclusive.
+Typed source/sink errors implemented for header, owned stream and
+borrowed provenance. No complete borrowed record stream or native
+repins yet. Evidence in metadata-layout-followup/README.md.
+
+PlyByte private compact supplemental codec (experiment branch,
+164b455) materially reduces real LMDB supplemented row footprint,
+keeps previous physical row read path and exact facts. Native 5k
+diagnostic has seven negative intervals and two inconclusive cells.
+Extended-row codec, old serde dependency, stable mutation hash
+and full integrity gates remain open. No production format change.
+
+Evidence checkpoint 1e5575b: all six platform jobs and MSRV passed
+in run 48034842687, superseding the cancelled macOS job. Latest
+typed-transfer and metadata source still needs separate qualification.
