@@ -108,12 +108,6 @@ pub trait Visitor {
         view: Projection<'_, V>,
     ) -> Result<(), Self::Error>;
 }
-#[derive(Debug)]
-pub enum VisitError<D, V> {
-    Request(Error),
-    Driver(D),
-    Visitor(V),
-}
 /// Header-only capability, separate from complete record and query profiles.
 /// Validate the entire request before delivery. Preserve input order and
 /// duplicates; a native or visitor error can follow a delivered prefix.
@@ -125,5 +119,5 @@ pub trait HeaderReader: Session {
         &self,
         request: Request<'_>,
         visitor: &mut V,
-    ) -> Result<(), VisitError<Self::Error, V::Error>>;
+    ) -> Result<(), crate::read::VisitError<Self::Error, V::Error>>;
 }

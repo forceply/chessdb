@@ -247,8 +247,9 @@ impl<'a> ProvenanceView<'a> {
 /// Optional native evidence access. A driver's record visitor can implement
 /// this trait on an existing borrowed view; no owned payload is required.
 pub trait BorrowedProvenance {
-    fn visit_provenance(
+    type Error;
+    fn visit_provenance<V>(
         &self,
-        visit: impl FnMut(ProvenanceView<'_>) -> Result<(), Error>,
-    ) -> Result<(), Error>;
+        visit: impl FnMut(ProvenanceView<'_>) -> Result<(), V>,
+    ) -> Result<(), crate::read::VisitError<Self::Error, V>>;
 }

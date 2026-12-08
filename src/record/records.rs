@@ -192,12 +192,13 @@ impl MetadataView for PlayableRecord {
 }
 
 impl BorrowedProvenance for PlayableRecord {
-    fn visit_provenance(
+    type Error = std::convert::Infallible;
+    fn visit_provenance<V>(
         &self,
-        mut visit: impl FnMut(ProvenanceView<'_>) -> Result<()>,
-    ) -> Result<()> {
+        mut visit: impl FnMut(ProvenanceView<'_>) -> std::result::Result<(), V>,
+    ) -> std::result::Result<(), crate::read::VisitError<Self::Error, V>> {
         if let Some(p) = &self.attributes.provenance {
-            visit(p.view())?;
+            visit(p.view()).map_err(crate::read::VisitError::Visitor)?;
         }
         if let Some(m) = self
             .attributes
@@ -206,7 +207,7 @@ impl BorrowedProvenance for PlayableRecord {
             .and_then(|m| m.details.as_ref())
         {
             for p in &m.provenance {
-                visit(p.view())?;
+                visit(p.view()).map_err(crate::read::VisitError::Visitor)?;
             }
         }
         Ok(())

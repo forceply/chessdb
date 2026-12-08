@@ -329,6 +329,34 @@ impl RecordCatalogue {
     }
 }
 
+/// Independent failure domains for source/destination visitors. A visitor
+/// failure is never reclassified as corruption or I/O of the source.
+#[derive(Debug)]
+pub enum VisitError<D, V> {
+    Request(Error),
+    Driver(D),
+    Visitor(V),
+}
+impl<D: std::fmt::Display, V: std::fmt::Display> std::fmt::Display for VisitError<D, V> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Request(e) => write!(f, "request: {e}"),
+            Self::Driver(e) => write!(f, "source: {e}"),
+            Self::Visitor(e) => write!(f, "visitor: {e}"),
+        }
+    }
+}
+impl<D: std::error::Error + 'static, V: std::error::Error + 'static> std::error::Error
+    for VisitError<D, V>
+{
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(match self {
+            Self::Request(e) => e,
+            Self::Driver(e) => e,
+            Self::Visitor(e) => e,
+        })
+    }
+}
 /// Optional bounded native logical stream. Deliver in ascending source-local
 /// ID order, without collecting all IDs or materializing the entire database.
 /// Nonplayable records are inventoried but never delivered as games.
@@ -337,11 +365,11 @@ impl RecordCatalogue {
 /// does not itself imply a durable write at the destination.
 pub trait RecordStream: Session {
     type Coverage: ProjectionCoverage;
-    fn stream_records(
+    fn stream_records<V>(
         &self,
         scope: Eligibility,
-        visit: impl FnMut(ReadRecord<Self::Coverage>) -> Result<(), Error>,
-    ) -> Result<RecordCatalogue, Self::Error>;
+        visit: impl FnMut(ReadRecord<Self::Coverage>) -> Result<(), V>,
+    ) -> Result<RecordCatalogue, VisitError<Self::Error, V>>;
 }
 
 /// Optional typed source opener. Applications own driver selection and source

@@ -1,9 +1,9 @@
 use chessdb::{
     GameId,
-    header::{Demand, HeaderReader, Origin, Projection, Request, Value, VisitError, Visitor},
+    header::{Demand, HeaderReader, Origin, Projection, Request, Value, Visitor},
     metadata::{Fact, Field, MetadataView, NumberField, TextField},
     query::Snapshot,
-    read::{ClassifiedError, Consistency, DriverDescriptor, ErrorKind, Session},
+    read::{ClassifiedError, Consistency, DriverDescriptor, ErrorKind, Session, VisitError},
 };
 #[derive(Debug, PartialEq, Eq)]
 struct NativeFailure;
