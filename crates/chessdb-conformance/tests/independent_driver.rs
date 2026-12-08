@@ -125,8 +125,8 @@ fn fixture() -> Independent {
                     event: Entity::default(),
                     site: Entity::default(),
                     date: PartialDate::default(),
-                    white_elo: None,
-                    black_elo: None,
+                    white_elo: Fact::Missing,
+                    black_elo: Fact::Missing,
                     result: Fact::Missing,
                     eco: None,
                     round: None,
@@ -304,7 +304,6 @@ impl MetadataView for GameFacts<'_> {
             q::PlayerSide::White => self.0.header.white_elo,
             q::PlayerSide::Black => self.0.header.black_elo,
         }
-        .map_or(Fact::Missing, |n| Fact::Value(u32::from(n)))
     }
     fn score(&self) -> Fact<q::Score> {
         self.0.header.result
@@ -436,7 +435,7 @@ fn optional_opening_profile_with_independent_golden() {
         .word();
     let record = db.records.get_mut(&GameId(19)).unwrap();
     record.game.header.result = Fact::Value(q::Score::WhiteWin);
-    record.game.header.white_elo = Some(2100);
+    record.game.header.white_elo = Fact::Value(2100);
     record.game.header.mainline_plies = 1;
     record.game.line.moves.push(chessdb::record::Node {
         word: e4,
@@ -873,13 +872,13 @@ fn ranked_native_pagination_keeps_ties_missing_and_exact_total() {
         .unwrap()
         .game
         .header
-        .white_elo = Some(2400);
+        .white_elo = Fact::Value(2400);
     db.records
         .get_mut(&GameId(19))
         .unwrap()
         .game
         .header
-        .white_elo = Some(2400);
+        .white_elo = Fact::Value(2400);
     // Equal ratings use the source-local ID as the deterministic tie breaker;
     // an unknown rating sorts last even for descending rank.
     let mut keys: Vec<_> = db

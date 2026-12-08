@@ -45,8 +45,8 @@ fn single_authoritative_score_preserves_uncertainty() {
                 event: Entity::default(),
                 site: Entity::default(),
                 date: PartialDate::default(),
-                white_elo: None,
-                black_elo: None,
+                white_elo: Fact::Missing,
+                black_elo: Fact::Missing,
                 result,
                 eco: None,
                 round: None,
@@ -88,8 +88,8 @@ fn owned_additional_facts_preserve_award_and_rating_identity() {
             event: Entity::default(),
             site: Entity::default(),
             date: PartialDate::default(),
-            white_elo: Some(2300),
-            black_elo: None,
+            white_elo: Fact::Value(2300),
+            black_elo: Fact::Missing,
             result: Fact::Value(Score::WhiteWin),
             eco: None,
             round: None,
@@ -135,4 +135,56 @@ fn owned_additional_facts_preserve_award_and_rating_identity() {
         value: Fact::Value(2500),
     });
     assert!(r.attributes.validate_playable(&r.game).is_err());
+}
+
+#[test]
+fn owned_elo_facts_preserve_full_range_and_uncertainty() {
+    use chessdb::record::{
+        Cancel, Entity, Game, Header, Line, Start,
+        projection::validate_game,
+        records::{PlayableRecord, RecordAttributes},
+    };
+    for fact in [
+        Fact::Missing,
+        Fact::Undecodable,
+        Fact::Unsupported,
+        Fact::Value(1),
+        Fact::Value(u32::MAX),
+    ] {
+        let game = Game {
+            header: Header {
+                id: GameId(0),
+                white: Entity::default(),
+                black: Entity::default(),
+                event: Entity::default(),
+                site: Entity::default(),
+                date: PartialDate::default(),
+                white_elo: fact,
+                black_elo: fact,
+                result: Fact::Missing,
+                eco: None,
+                round: None,
+                tags: Default::default(),
+                mainline_plies: 0,
+            },
+            start: Start::Standard,
+            line: Line::default(),
+        };
+        validate_game(&game, &Cancel::default()).unwrap();
+        let r = PlayableRecord {
+            attributes: RecordAttributes::authored(&game).unwrap(),
+            game,
+        };
+        for side in [PlayerSide::White, PlayerSide::Black] {
+            assert_eq!(r.rating(side, RatingKind::ELO), fact);
+        }
+        #[cfg(feature = "serde")]
+        assert_eq!(
+            bincode::deserialize::<PlayableRecord>(&bincode::serialize(&r).unwrap()).unwrap(),
+            r
+        );
+        let mut bad = r;
+        bad.game.header.white_elo = Fact::Value(0);
+        assert!(validate_game(&bad.game, &Cancel::default()).is_err());
+    }
 }

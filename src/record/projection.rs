@@ -70,9 +70,9 @@ pub fn validate_game(game: &Game, cancel: &Cancel) -> Result<()> {
     ) {
         return Err(Error::Invalid("invalid partial date".into()));
     }
-    if h.white_elo == Some(0) || h.black_elo == Some(0) {
+    if h.white_elo == Fact::Value(0) || h.black_elo == Fact::Value(0) {
         return Err(Error::Invalid(
-            "zero rating represents unknown, use None".into(),
+            "zero rating represents unknown, use Fact::Missing".into(),
         ));
     }
     line(game.start.board()?, &game.line, cancel, 0)?;

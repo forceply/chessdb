@@ -154,8 +154,6 @@ impl MetadataView for PlayableRecord {
                 PlayerSide::White => self.game.header.white_elo,
                 PlayerSide::Black => self.game.header.black_elo,
             }
-            .filter(|&n| n > 0)
-            .map_or(Fact::Missing, |n| Fact::Value(u32::from(n)))
         } else {
             self.attributes
                 .additional
