@@ -100,6 +100,7 @@ impl MetadataView for PlayableRecord {
         let a = &self.attributes;
         if a.additional
             .as_ref()
+            .and_then(|m| m.details.as_ref())
             .is_some_and(|m| m.undecodable_text.contains(&field))
         {
             return Fact::Undecodable;
@@ -192,7 +193,12 @@ impl BorrowedProvenance for PlayableRecord {
         if let Some(p) = &self.attributes.provenance {
             visit(p.view())?;
         }
-        if let Some(m) = &self.attributes.additional {
+        if let Some(m) = self
+            .attributes
+            .additional
+            .as_ref()
+            .and_then(|m| m.details.as_ref())
+        {
             for p in &m.provenance {
                 visit(p.view())?;
             }

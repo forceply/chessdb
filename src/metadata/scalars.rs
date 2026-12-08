@@ -36,6 +36,25 @@ impl RatingKind {
         system: RatingSystem::Elo,
         category: RatingCategory::Unspecified,
     };
+    /// Private logical bit index, independent of native rating codes.
+    pub(super) const fn bit(self) -> u32 {
+        let system = match self.system {
+            RatingSystem::Elo => 0,
+            RatingSystem::Generic => 1,
+            RatingSystem::Iccf => 2,
+            RatingSystem::Uscf => 3,
+            RatingSystem::Dwz => 4,
+            RatingSystem::Ecf => 5,
+        };
+        let category = match self.category {
+            RatingCategory::Unspecified => 0,
+            RatingCategory::Classical => 1,
+            RatingCategory::Rapid => 2,
+            RatingCategory::Blitz => 3,
+            RatingCategory::Correspondence => 4,
+        };
+        1 << (system * 5 + category)
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]

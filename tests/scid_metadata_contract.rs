@@ -109,10 +109,9 @@ fn owned_additional_facts_preserve_award_and_rating_identity() {
         award_method: Fact::Value(AwardMethod::Forfeit),
         ..Default::default()
     };
-    extra.ratings[0].push(Rating {
-        kind,
-        value: Fact::Value(2400),
-    });
+    extra.details_mut().ratings[0]
+        .set(kind, Fact::Value(2400))
+        .unwrap();
     attributes.additional = Some(Box::new(extra));
     attributes.validate_playable(&game).unwrap();
     let mut r = PlayableRecord { game, attributes };
@@ -130,11 +129,17 @@ fn owned_additional_facts_preserve_award_and_rating_identity() {
     r.game.header.result = Fact::Missing;
     assert!(r.attributes.validate_playable(&r.game).is_err());
     r.game.header.result = Fact::Value(Score::WhiteWin);
-    r.attributes.additional.as_mut().unwrap().ratings[0].push(Rating {
-        kind: RatingKind::ELO,
-        value: Fact::Value(2500),
-    });
-    assert!(r.attributes.validate_playable(&r.game).is_err());
+    assert!(
+        r.attributes
+            .additional
+            .as_mut()
+            .unwrap()
+            .details_mut()
+            .ratings[0]
+            .set(RatingKind::ELO, Fact::Value(2500))
+            .is_err()
+    );
+    assert!(r.attributes.validate_playable(&r.game).is_ok());
 }
 
 #[test]
