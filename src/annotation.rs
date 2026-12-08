@@ -91,7 +91,7 @@ impl ObservedScope {
         match attachment {
             Attachment::Record => Self::Record,
             Attachment::Initial { .. } => Self::Initial,
-            Attachment::Move { path, .. } if path.is_empty() => Self::MainlineMove,
+            Attachment::Move { path: [], .. } => Self::MainlineMove,
             Attachment::Move { .. } => Self::VariationMove,
             Attachment::UnresolvedMove { .. } => Self::UnresolvedMove,
             Attachment::Unknown => Self::Unknown,
