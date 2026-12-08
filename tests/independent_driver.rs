@@ -308,22 +308,18 @@ impl Session<'_> {
         mode: q::ExplorerOutput,
     ) -> Result<q::ExplorerPage, Error> {
         self.1.check()?;
-        let mut collector = q::ExplorerCollector::new_mode(
-            self.snapshot(),
-            query,
-            target,
-            request,
-            &ExplorerCaps,
-            mode,
-        )?;
-        let mut scratch = String::new();
+        q::validate_capabilities(query, &ExplorerCaps)?;
+        if !matches!(query.expression(), q::Expr::True) {
+            return Err(Error::Unsupported("independent opening selection"));
+        }
+        let mut ranked = q::RankedPage::new(self.snapshot(), query, request, Some(target))?;
+        let mut continuations: BTreeMap<Option<u16>, q::ExplorerStats> = BTreeMap::new();
+        let mut total = 0u64;
         for (&id, record) in &self.0.records {
             self.1.check()?;
             let game = &record.game;
             let facts = GameFacts(game);
-            if self.0.deleted.contains(&id)
-                || !query.eligibility().accepts(record.attributes.kind)
-                || !collector.matches_header(&facts, &mut scratch)?
+            if self.0.deleted.contains(&id) || !query.eligibility().accepts(record.attributes.kind)
             {
                 continue;
             }
@@ -332,12 +328,21 @@ impl Session<'_> {
                 self.1.check()?;
                 let next = game.line.moves.get(ply).map(|node| node.word);
                 if target.holds(&board) {
-                    collector.push(
-                        id,
-                        u32::try_from(ply).map_err(|_| Error::ResourceLimit)?,
-                        next,
-                        &facts,
-                    )?;
+                    total += 1;
+                    if mode != q::ExplorerOutput::Rows {
+                        continuations.entry(next).or_default().observe(&facts)?;
+                    }
+                    if mode != q::ExplorerOutput::Statistics {
+                        ranked.push(
+                            id,
+                            &facts,
+                            q::ExplorerRow {
+                                id,
+                                ply: u32::try_from(ply).map_err(|_| Error::ResourceLimit)?,
+                                next,
+                            },
+                        )?;
+                    }
                     break;
                 }
                 if let Some(word) = next {
@@ -346,11 +351,18 @@ impl Session<'_> {
                         .map_err(|_| Error::Corrupt("independent illegal move".into()))?;
                 }
             }
-            if collector.ordered_id_complete() {
+            if mode == q::ExplorerOutput::Rows && ranked.ordered_id_complete() {
                 break;
             }
         }
-        Ok(collector.finish())
+        let (page, rows) = ranked.finish();
+        Ok(q::ExplorerPage {
+            snapshot: self.snapshot(),
+            total,
+            continuations,
+            page,
+            rows,
+        })
     }
 }
 impl chessdb::read::OpeningStatistics for Session<'_> {

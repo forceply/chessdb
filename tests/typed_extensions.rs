@@ -197,6 +197,7 @@ fn query_extension_is_fail_closed_and_exactly_cursor_bound() {
         Err(q::QueryError::Unsupported(_))
     ));
     q::validate_capabilities(&first, &ExtensionCaps(true)).unwrap();
+    #[cfg(feature = "reference-execution")]
     assert!(matches!(
         q::ReplayPlan::new(&first, &ExtensionCaps(true)),
         Err(q::QueryError::Unsupported(_))

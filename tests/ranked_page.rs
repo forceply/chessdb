@@ -87,6 +87,7 @@ fn count_only_never_projects_rank_metadata() {
     );
 }
 
+#[cfg(feature = "reference-execution")]
 #[test]
 fn explorer_count_only_does_not_read_rank_or_score_facts() {
     struct Caps;

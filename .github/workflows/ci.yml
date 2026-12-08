@@ -38,6 +38,9 @@ jobs:
       - run: cargo +1.97.1 clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo +1.97.1 test --locked
       - run: cargo +1.97.1 test --locked --all-features
+      - run: cargo +1.97.1 clippy --locked --no-default-features --all-targets -- -D warnings
+      - run: cargo +1.97.1 test --locked --no-default-features
+      - run: cargo +1.97.1 test --locked --no-default-features --features serde
       - run: cargo +1.97.1 run --locked --example typed_query
   msrv:
     name: Minimum Rust 1.88
