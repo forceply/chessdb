@@ -1,0 +1,12 @@
+[package]
+name = "chessdb-exec"
+version = "0.2.1"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Optional reusable native execution algorithms for ChessDB."
+repository = "https://github.com/itshak/chessdb"
+readme = "README.md"
+[dependencies]
+chessdb = { path = "../..", version = "0.2.1", default-features = false }
+gigachess = { version = "0.4.1", default-features = false }

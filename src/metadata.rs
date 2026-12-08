@@ -272,16 +272,6 @@ pub enum Field {
 }
 
 pub trait MetadataView {
-    /// Lazy non-header fact; invoked only during complete expression evaluation.
-    fn annotation(
-        &self,
-        _predicate: &crate::annotation::Compiled,
-        _scratch: &mut String,
-    ) -> crate::query::Result<crate::query::Truth> {
-        Err(crate::query::QueryError::Unsupported(
-            "annotation predicate",
-        ))
-    }
     fn text(&self, field: TextField) -> Fact<&str>;
     fn number(&self, field: NumberField) -> Fact<u32>;
     fn eco_code(&self) -> Fact<EcoCode> {

@@ -3,8 +3,6 @@
 use crate::matcher;
 pub use crate::material::{Count, MaterialCondition, PawnFlags, SideMaterial};
 pub use crate::metadata::{DateRange, EcoCode, EcoRange, PartialDate, Range, TimeControl};
-#[cfg(feature = "reference-execution")]
-use crate::text::fold_into;
 use crate::text::{Needle, TextMatch};
 use crate::{Fragment, GameId, MoveNumbering, OccurrenceRef};
 pub use crate::{annotation, events};
@@ -14,12 +12,6 @@ use std::collections::BTreeMap;
 #[path = "query_cursor.rs"]
 mod cursor_codec;
 pub use cursor_codec::CURSOR_WIRE_MAX_BYTES;
-#[cfg(feature = "reference-execution")]
-#[path = "query/reference.rs"]
-mod reference;
-#[cfg(feature = "reference-execution")]
-pub use reference::{CompiledMetadata, ExplorerCollector, ReplayPlan, ReplayState};
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum QueryError {
@@ -114,7 +106,7 @@ impl<A> Expr<A> {
         }
         walk(self, 0, &mut 0, &mut leaf)
     }
-    fn compile<B>(&self, f: &mut impl FnMut(&A) -> Result<B>) -> Result<Expr<B>> {
+    pub fn compile<B>(&self, f: &mut impl FnMut(&A) -> Result<B>) -> Result<Expr<B>> {
         Ok(match self {
             Self::True => Expr::True,
             Self::False => Expr::False,
@@ -124,7 +116,7 @@ impl<A> Expr<A> {
             Self::Not(a) => Expr::Not(Box::new(a.compile(f)?)),
         })
     }
-    fn evaluate(&self, f: &mut impl FnMut(&A) -> Result<Truth>) -> Result<Truth> {
+    pub fn evaluate(&self, f: &mut impl FnMut(&A) -> Result<Truth>) -> Result<Truth> {
         Ok(match self {
             Self::True => Truth::Yes,
             Self::False => Truth::No,
@@ -271,11 +263,7 @@ impl MetadataAtom {
     }
 }
 pub use crate::metadata::date_fact;
-#[cfg(all(test, feature = "reference-execution"))]
-fn date_matches(value: PartialDate, range: DateRange) -> Result<Truth> {
-    crate::metadata::CompiledDateRange::new(range)?.evaluate(Fact::Value(value))
-}
-fn eco_valid(c: EcoCode) -> bool {
+pub fn eco_valid(c: EcoCode) -> bool {
     c.code <= 499 && c.extension.is_none_or(EcoExtension::valid)
 }
 fn eco_scheme(r: EcoRange) -> Result<Option<EcoScheme>> {
@@ -296,8 +284,7 @@ fn eco_bounds(r: EcoRange) -> (u32, u32) {
     };
     (key(r.from, false), key(r.to, true))
 }
-#[cfg(feature = "reference-execution")]
-fn eco_matches(code: EcoCode, range: EcoRange) -> Result<Truth> {
+pub fn eco_matches(code: EcoCode, range: EcoRange) -> Result<Truth> {
     if !eco_valid(code) {
         return Err(QueryError::Undecodable("ECO"));
     }
@@ -318,8 +305,11 @@ fn eco_matches(code: EcoCode, range: EcoRange) -> Result<Truth> {
     let key = base + u32::from(e.subdivision) + 1;
     Ok(Truth::known(from <= key && key <= to))
 }
-#[cfg(feature = "reference-execution")]
-fn rating_pair(view: &impl MetadataView, relation: RatingRelation, range: Range) -> Result<Truth> {
+pub fn rating_pair(
+    view: &impl MetadataView,
+    relation: RatingRelation,
+    range: Range,
+) -> Result<Truth> {
     fn read(r: Fact<u32>) -> Result<Option<i64>> {
         match r {
             Fact::Value(v) if v > 0 => Ok(Some(i64::from(v))),
@@ -540,7 +530,7 @@ pub enum BoardAtom {
     },
 }
 impl BoardAtom {
-    fn validate(&self) -> Result<()> {
+    pub fn validate(&self) -> Result<()> {
         match self {
             Self::Fragment(f) => f.validate(),
             Self::Material(m) => m.validate(),
@@ -551,214 +541,6 @@ impl BoardAtom {
         }
     }
 }
-#[derive(Clone, Debug)]
-enum BoardOp {
-    Exact(ExactPosition),
-    Material(
-        Box<crate::material::Material>,
-        #[cfg_attr(not(feature = "reference-execution"), allow(dead_code))] usize,
-    ),
-    Fragment(matcher::Pattern),
-    RoleCount(Color, Role, u8, u8),
-    PawnMask(Color, u64),
-}
-pub struct CompiledBoard(
-    Expr<BoardOp>,
-    bool,
-    bool,
-    #[cfg_attr(not(feature = "reference-execution"), allow(dead_code))] usize,
-);
-impl CompiledBoard {
-    pub fn new(expr: &Expr<BoardAtom>) -> Result<Self> {
-        expr.validate(BoardAtom::validate)?;
-        let mut checkers = false;
-        let mut material_bounds = false;
-        let mut material_slots = 0;
-        let compiled = expr.compile(&mut |a| {
-            Ok(match a {
-                BoardAtom::Exact(p) => {
-                    checkers = true;
-                    BoardOp::Exact(p.clone())
-                }
-                BoardAtom::Fragment(f) => BoardOp::Fragment(matcher::Pattern::new(f)?),
-                BoardAtom::Material(m) => {
-                    material_bounds = true;
-                    let slot = material_slots;
-                    material_slots += 1;
-                    BoardOp::Material(Box::new(crate::material::Material::new(m)?), slot)
-                }
-                BoardAtom::RoleCount {
-                    color,
-                    role,
-                    min,
-                    max,
-                } => BoardOp::RoleCount(*color, *role, *min, *max),
-                BoardAtom::PawnMask { color, mask } => BoardOp::PawnMask(*color, *mask),
-            })
-        })?;
-        Ok(Self(compiled, checkers, material_bounds, material_slots))
-    }
-    pub fn needs_checkers(&self) -> bool {
-        self.1
-    }
-    /// Conservative proof from a storage-provided overapproximation.
-    /// For OR every alternative must be impossible; NOT is not inferred.
-    pub fn material_impossible(&self, bounds: &crate::material::MaterialBounds) -> bool {
-        if !self.2 {
-            return false;
-        }
-        fn prove(e: &Expr<BoardOp>, b: &crate::material::MaterialBounds) -> bool {
-            match e {
-                Expr::False => true,
-                Expr::Atom(BoardOp::Material(m, _)) => !m.may_match_bounds(b),
-                Expr::All(v) => v.iter().any(|x| prove(x, b)),
-                Expr::Any(v) => v.iter().all(|x| prove(x, b)),
-                _ => false,
-            }
-        }
-        prove(&self.0, bounds)
-    }
-    /// Sufficient, never necessary, proof that this board and every
-    /// forward continuation cannot satisfy the expression. Negation never
-    /// inherits a positive impossibility proof. The bound is valid only
-    /// within the current line/subtree, not an unvisited sibling.
-    pub fn future_impossible(&self, board: &Board) -> bool {
-        if !self.2 {
-            return false;
-        }
-        fn prove(expr: &Expr<BoardOp>, board: &Board) -> bool {
-            match expr {
-                Expr::False => true,
-                Expr::Atom(BoardOp::Material(m, _)) => m.hopeless(board),
-                Expr::All(v) => v.iter().any(|x| prove(x, board)),
-                Expr::Any(v) => v.iter().all(|x| prove(x, board)),
-                _ => false,
-            }
-        }
-        prove(&self.0, board)
-    }
-    #[cfg(feature = "reference-execution")]
-    fn holds_cached(
-        &self,
-        board: &Board,
-        cache: &mut [MaterialCache],
-        epochs: MaterialEpochs,
-    ) -> bool {
-        self.0
-            .evaluate(&mut |a| {
-                Ok(Truth::known(match a {
-                    BoardOp::Material(m, slot) => cache[*slot].holds(m, board, epochs),
-                    BoardOp::Exact(p) => p.holds(board),
-                    BoardOp::Fragment(p) => p.holds(board),
-                    BoardOp::RoleCount(c, r, min, max) => {
-                        matcher::material_holds(board, *c, *r, *min, *max)
-                    }
-                    BoardOp::PawnMask(c, m) => matcher::pawns_hold(board, *c, Some(*m)),
-                }))
-            })
-            .expect("pure board evaluation")
-            == Truth::Yes
-    }
-    #[cfg(feature = "reference-execution")]
-    fn future_impossible_cached(
-        &self,
-        board: &Board,
-        cache: &mut [MaterialCache],
-        epochs: MaterialEpochs,
-    ) -> bool {
-        if !self.2 {
-            return false;
-        }
-        fn prove(
-            e: &Expr<BoardOp>,
-            board: &Board,
-            cache: &mut [MaterialCache],
-            epochs: MaterialEpochs,
-        ) -> bool {
-            match e {
-                Expr::False => true,
-                Expr::Atom(BoardOp::Material(m, slot)) => cache[*slot].hopeless(m, board, epochs),
-                Expr::All(v) => v.iter().any(|x| prove(x, board, cache, epochs)),
-                Expr::Any(v) => v.iter().all(|x| prove(x, board, cache, epochs)),
-                _ => false,
-            }
-        }
-        prove(&self.0, board, cache, epochs)
-    }
-    pub fn holds(&self, board: &Board) -> bool {
-        self.0
-            .evaluate(&mut |a| {
-                Ok(Truth::known(match a {
-                    BoardOp::Exact(p) => p.holds(board),
-                    BoardOp::Material(m, _) => m.holds(board),
-                    BoardOp::Fragment(p) => p.holds(board),
-                    BoardOp::RoleCount(c, r, min, max) => {
-                        matcher::material_holds(board, *c, *r, *min, *max)
-                    }
-                    BoardOp::PawnMask(c, m) => matcher::pawns_hold(board, *c, Some(*m)),
-                }))
-            })
-            .expect("pure board evaluation")
-            == Truth::Yes
-    }
-}
-/// P3 transition dependencies. Each material leaf has its own cache;
-/// no position fragment or mixed expression is cached as a whole.
-#[derive(Clone, Copy, Default)]
-struct MaterialEpochs {
-    counts: u64,
-    pawns: u64,
-}
-impl MaterialEpochs {
-    fn advance(&mut self, b: &Board, word: u16) {
-        let m = gigachess::Move::from_word(word);
-        if m.is_null() {
-            return;
-        }
-        let pawn = b.piece_bb(b.turn(), Role::Pawn) & (1u64 << m.from().0) != 0;
-        if m.promotion().is_some()
-            || b.occ_color(b.turn().other()) & (1u64 << m.to().0) != 0
-            || (pawn && m.from().0 % 8 != m.to().0 % 8)
-        {
-            self.counts += 1;
-            self.pawns += 1;
-        } else if pawn {
-            self.pawns += 1;
-        }
-    }
-}
-#[derive(Clone, Copy, Default)]
-struct MaterialCache {
-    epoch: u64,
-    holds: Option<bool>,
-    hopeless: Option<bool>,
-}
-impl MaterialCache {
-    fn prepare(&mut self, m: &crate::material::Material, epochs: MaterialEpochs) {
-        let e = if m.pawn_geometry_sensitive() {
-            epochs.pawns
-        } else {
-            epochs.counts
-        };
-        if self.epoch != e {
-            *self = Self {
-                epoch: e,
-                ..Default::default()
-            };
-        }
-    }
-    fn holds(&mut self, m: &crate::material::Material, b: &Board, e: MaterialEpochs) -> bool {
-        self.prepare(m, e);
-        *self.holds.get_or_insert_with(|| m.holds(b))
-    }
-    fn hopeless(&mut self, m: &crate::material::Material, b: &Board, e: MaterialEpochs) -> bool {
-        // Hopelessness depends only on counts, but reusing the geometry
-        // epoch is conservative and avoids a second cache key.
-        self.prepare(m, e);
-        *self.hopeless.get_or_insert_with(|| m.hopeless(b))
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum VariationScope {
@@ -818,6 +600,10 @@ pub struct Persistence {
     start: u32,
 }
 impl Persistence {
+    /// Return a witness at an already observed anchor without extending the run.
+    pub fn witness_at(&self, window: Window, ply: u32) -> Option<u32> {
+        (self.last_ply == Some(ply) && self.run >= window.length).then_some(self.start)
+    }
     pub fn observe(
         &mut self,
         window: Window,
@@ -1208,76 +994,6 @@ pub trait QueryWitnesses: crate::read::Session {
 pub trait QuerySession: QueryPages + QueryWitnesses {}
 impl<T: QueryPages + QueryWitnesses> QuerySession for T {}
 
-/// Specialized mainline ID-only execution of one positive material
-/// existential. All matching, numbering and persistence primitives are
-/// shared with ReplayState. This is not a second query contract.
-pub struct MaterialExistence<'a> {
-    material: &'a crate::material::Material,
-    window: Window,
-}
-impl<'a> MaterialExistence<'a> {
-    pub fn state(&self, start: &Board) -> MaterialExistenceState<'a> {
-        MaterialExistenceState {
-            material: self.material,
-            window: self.window,
-            labels: MoveLabels::new(start),
-            cache: MaterialCache::default(),
-            epochs: MaterialEpochs::default(),
-            persistence: Persistence::default(),
-            found: false,
-            done: false,
-        }
-    }
-}
-pub struct MaterialExistenceState<'a> {
-    material: &'a crate::material::Material,
-    window: Window,
-    labels: MoveLabels,
-    cache: MaterialCache,
-    epochs: MaterialEpochs,
-    persistence: Persistence,
-    found: bool,
-    done: bool,
-}
-impl MaterialExistenceState<'_> {
-    pub fn found(&self) -> bool {
-        self.found
-    }
-    pub fn done(&self) -> bool {
-        self.done
-    }
-    /// Native contiguous replay, including the initial and terminal board.
-    #[inline]
-    pub fn observe(&mut self, b: &Board, ply: u32, next: Option<u16>) {
-        if self.done {
-            return;
-        }
-        let label = self.labels.at(ply, self.window.numbering);
-        if label > u32::from(self.window.last) {
-            self.done = true;
-            return;
-        }
-        let matched = label >= u32::from(self.window.first)
-            && self.cache.holds(self.material, b, self.epochs);
-        if self
-            .persistence
-            .observe(self.window, ply, label, matched)
-            .is_some()
-        {
-            self.found = true;
-            self.done = true;
-            return;
-        }
-        if !matched && self.cache.hopeless(self.material, b, self.epochs) {
-            self.done = true;
-            return;
-        }
-        if let Some(word) = next {
-            self.epochs.advance(b, word);
-        }
-    }
-}
-
 /// Shared endpoint move labels derived from the record start, not from
 /// mutable post-move board caches. Null moves consume a ply normally.
 #[derive(Clone, Copy, Debug)]
@@ -1405,6 +1121,21 @@ impl PageRequest {
     pub fn is_count_only(&self) -> bool {
         self.limit == 0
     }
+    /// Validate the query and cursor once for a bounded native selection.
+    pub fn prepare<'a>(
+        &'a self,
+        snapshot: Snapshot,
+        query: &'a Query,
+        opening: Option<&'a ExactPosition>,
+    ) -> Result<PreparedPage<'a>> {
+        self.validated_boundary(snapshot, query, opening)?;
+        Ok(PreparedPage {
+            request: self,
+            snapshot,
+            query,
+            opening,
+        })
+    }
     /// Validate the complete binding before a native ordered scan. The returned
     /// canonical key is an exclusive lower bound, including the ID tie-breaker.
     /// Exact totals still describe the whole selection, not the suffix.
@@ -1432,9 +1163,7 @@ impl PageRequest {
             Ok(None)
         }
     }
-    /// Finish an independently executed, already ordered native page.
-    /// The driver must prove exact membership, order and whether more rows exist.
-    /// No generic top-N collection or rescan is required.
+    /// Finish an independently executed, ordered native selection.
     pub fn finish_ordered(
         &self,
         snapshot: Snapshot,
@@ -1444,38 +1173,11 @@ impl PageRequest {
         more: bool,
         exact_total: Option<u64>,
     ) -> Result<Page> {
-        let boundary = self.validated_boundary(snapshot, query, opening)?;
-        if keys.len() > self.limit
-            || (more && (keys.is_empty() || keys.len() != self.limit))
-            || exact_total.is_some() != self.exact_total
-            || exact_total
-                .is_some_and(|n| n < keys.len() as u64 || (more && n <= keys.len() as u64))
-            || keys.windows(2).any(|pair| pair[0] >= pair[1])
-            || keys.iter().any(|k| {
-                (k.missing && k.value != 0)
-                    || (query.sort == Sort::Id && (k.missing || k.value != 0 || k.tie != 0))
-            })
-            || keys
-                .first()
-                .is_some_and(|k| boundary.is_some_and(|b| *k <= b))
-        {
-            return Err(QueryError::Invalid("native ordered page"));
-        }
-        let next = if more {
-            Some(Cursor {
-                snapshot,
-                query: query.clone(),
-                opening: opening.cloned(),
-                after: *keys.last().expect("validated nonempty"),
-            })
-        } else {
-            None
-        };
-        Ok(Page {
-            ids: keys.iter().map(|k| k.id).collect(),
-            next,
+        self.prepare(snapshot, query, opening)?.finish_ordered(
+            keys.iter().copied(),
+            more,
             exact_total,
-        })
+        )
     }
     /// Whether the request requires an exact complete membership count.
     pub fn wants_total(&self) -> bool {
@@ -1486,194 +1188,74 @@ impl PageRequest {
         self
     }
 }
+/// Validated cold-path cursor binding for independently executed pages.
+pub struct PreparedPage<'a> {
+    request: &'a PageRequest,
+    snapshot: Snapshot,
+    query: &'a Query,
+    opening: Option<&'a ExactPosition>,
+}
+impl PreparedPage<'_> {
+    #[inline]
+    pub fn snapshot(&self) -> Snapshot {
+        self.snapshot
+    }
+    pub fn boundary(&self) -> Option<SortKey> {
+        self.request.after.as_ref().map(|c| c.after)
+    }
+    pub fn finish_ordered(
+        self,
+        keys: impl ExactSizeIterator<Item = SortKey>,
+        more: bool,
+        exact_total: Option<u64>,
+    ) -> Result<Page> {
+        let n = keys.len();
+        let limit = self.request.limit;
+        if n > limit
+            || (more && (n == 0 || n != limit))
+            || exact_total.is_some() != self.request.exact_total
+            || exact_total.is_some_and(|total| total < n as u64 || (more && total <= n as u64))
+        {
+            return Err(QueryError::Invalid("native ordered page"));
+        }
+        let mut previous = self.boundary();
+        let mut ids = Vec::with_capacity(n);
+        for key in keys {
+            if ids.len() >= n
+                || previous.is_some_and(|p| key <= p)
+                || (key.missing && key.value != 0)
+                || (self.query.sort == Sort::Id && (key.missing || key.value != 0 || key.tie != 0))
+            {
+                return Err(QueryError::Invalid("native ordered page"));
+            }
+            previous = Some(key);
+            ids.push(key.id);
+        }
+        if ids.len() != n {
+            return Err(QueryError::Invalid("native ordered page length"));
+        }
+        let next = if more {
+            Some(Cursor {
+                snapshot: self.snapshot,
+                query: self.query.clone(),
+                opening: self.opening.cloned(),
+                after: previous.expect("nonempty validated page"),
+            })
+        } else {
+            None
+        };
+        Ok(Page {
+            ids,
+            next,
+            exact_total,
+        })
+    }
+}
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Page {
     pub ids: Vec<GameId>,
     pub next: Option<Cursor>,
     pub exact_total: Option<u64>,
-}
-/// Observed execution facts, not storage-independent cost estimates.
-/// Counts refer to eligible header records, not physical slots or I/O.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ExecutionDiagnostics {
-    pub header_only: bool,
-    pub resumed_id_scan: bool,
-    pub eligible_headers: u64,
-    pub header_accepted: u64,
-    pub header_rejected: u64,
-    pub summary_records: u64,
-    pub summary_decided: u64,
-    pub summary_sampled: u64,
-    pub summary_sample_possible: u64,
-    pub replayed_records: u64,
-    pub matches: u64,
-    /// Distinct records whose annotation payloads were inspected.
-    /// None means the operation did not measure this counter.
-    pub annotation_payload_records: Option<u64>,
-    /// Distinct records whose move topology was traversed for annotation
-    /// attachment resolution. This is not necessarily a board replay.
-    pub annotation_topology_records: Option<u64>,
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MeasuredPage {
-    pub page: Page,
-    pub diagnostics: ExecutionDiagnostics,
-}
-
-/// Driver execution SPI: one bounded top-(limit+1) selection with an
-/// optional native payload. Validate the cold cursor binding once, then
-/// rank only canonical keys. The same implementation powers ID pages and
-/// explorer rows; drivers with already ordered storage can use
-/// PageRequest::finish_ordered instead.
-///
-/// Offer each qualifying record exactly once. Native keys must be produced
-/// with this query's Sort::key semantics, including missing values and ID
-/// tie-breaking. A precomputed key does not establish membership by itself.
-pub struct RankedPage<'a, T> {
-    snapshot: Snapshot,
-    query: &'a Query,
-    opening: Option<&'a ExactPosition>,
-    sort: Sort,
-    limit: usize,
-    after: Option<SortKey>,
-    exact_total: bool,
-    rows: BTreeMap<SortKey, T>,
-    worst: Option<SortKey>,
-    total: u64,
-}
-impl<'a, T> RankedPage<'a, T> {
-    pub fn new(
-        snapshot: Snapshot,
-        query: &'a Query,
-        request: &'a PageRequest,
-        opening: Option<&'a ExactPosition>,
-    ) -> Result<Self> {
-        let after = request.validated_boundary(snapshot, query, opening)?;
-        Ok(Self {
-            snapshot,
-            query,
-            opening,
-            sort: query.sort,
-            limit: request.limit,
-            after,
-            exact_total: request.exact_total,
-            rows: BTreeMap::new(),
-            worst: None,
-            total: 0,
-        })
-    }
-    #[inline]
-    pub fn push(&mut self, id: GameId, view: &impl MetadataView, payload: T) -> Result<()> {
-        if self.limit == 0 {
-            return add(&mut self.total, 1);
-        }
-        self.push_ranked(self.sort.key(id, view)?, payload)
-    }
-    /// Driver already has a canonical key (e.g. from its native index).
-    /// No header materialization or generic metadata lookup is required.
-    #[inline]
-    pub fn push_ranked(&mut self, key: SortKey, payload: T) -> Result<()> {
-        add(&mut self.total, 1)?;
-        if self.limit == 0
-            || self.after.is_some_and(|after| key <= after)
-            || self.worst.is_some_and(|worst| key > worst)
-        {
-            return Ok(());
-        }
-        self.rows.insert(key, payload);
-        if self.rows.len() > self.limit + 1 {
-            self.rows.pop_last();
-        }
-        if self.rows.len() == self.limit + 1 {
-            self.worst = self.rows.last_key_value().map(|(k, _)| *k);
-        }
-        Ok(())
-    }
-    pub fn ordered_resume_after(&self) -> Option<GameId> {
-        if self.sort == Sort::Id && !self.exact_total {
-            self.after.map(|k| k.id)
-        } else {
-            None
-        }
-    }
-    pub fn ordered_id_complete(&self) -> bool {
-        self.sort == Sort::Id && !self.exact_total && self.rows.len() > self.limit
-    }
-    pub fn finish(mut self) -> (Page, Vec<T>) {
-        let more = self.rows.len() > self.limit;
-        if more {
-            self.rows.pop_last();
-        }
-        let next = if more {
-            self.rows.last_key_value().map(|(k, _)| Cursor {
-                snapshot: self.snapshot,
-                query: self.query.clone(),
-                opening: self.opening.cloned(),
-                after: *k,
-            })
-        } else {
-            None
-        };
-        let (ids, payloads) = self.rows.into_iter().map(|(k, v)| (k.id, v)).unzip();
-        (
-            Page {
-                ids,
-                next,
-                exact_total: self.exact_total.then_some(self.total),
-            },
-            payloads,
-        )
-    }
-}
-
-/// ID-only facade over the shared ranked selection. Count-only requests
-/// have their own accumulator and never enter the ranking machinery.
-pub struct PageCollector<'a>(PageExecution<'a>);
-enum PageExecution<'a> {
-    Count(u64),
-    Ranked(RankedPage<'a, ()>),
-}
-impl<'a> PageCollector<'a> {
-    pub fn new(snapshot: Snapshot, query: &'a Query, request: &'a PageRequest) -> Result<Self> {
-        if request.is_count_only() {
-            request.validated_boundary(snapshot, query, None)?;
-            Ok(Self(PageExecution::Count(0)))
-        } else {
-            Ok(Self(PageExecution::Ranked(RankedPage::new(
-                snapshot, query, request, None,
-            )?)))
-        }
-    }
-    #[inline(always)]
-    pub fn push(&mut self, id: GameId, view: &impl MetadataView) -> Result<()> {
-        match &mut self.0 {
-            PageExecution::Count(total) => add(total, 1),
-            PageExecution::Ranked(page) => page.push_ranked(page.sort.key(id, view)?, ()),
-        }
-    }
-    pub fn ordered_resume_after(&self) -> Option<GameId> {
-        match &self.0 {
-            PageExecution::Count(_) => None,
-            PageExecution::Ranked(page) => page.ordered_resume_after(),
-        }
-    }
-    pub fn ordered_id_complete(&self) -> bool {
-        match &self.0 {
-            PageExecution::Count(_) => false,
-            PageExecution::Ranked(page) => page.ordered_id_complete(),
-        }
-    }
-    pub fn finish(self) -> Page {
-        match self.0 {
-            PageExecution::Count(total) => Page {
-                ids: Vec::new(),
-                next: None,
-                exact_total: Some(total),
-            },
-            PageExecution::Ranked(page) => page.finish().0,
-        }
-    }
 }
 /// Exact statistics for one continuation bucket. Each eligible record
 /// contributes once at its first mainline occurrence. None is the terminal
@@ -1737,14 +1319,6 @@ pub struct ExplorerRow {
     pub ply: u32,
     pub next: Option<u16>,
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ExplorerPage {
-    pub rows: Vec<ExplorerRow>,
-    pub snapshot: Snapshot,
-    pub continuations: BTreeMap<Option<u16>, ExplorerStats>,
-    pub total: u64,
-    pub page: Page,
-}
 /// Aggregate identity excludes ranking and pagination. Consumers may retain
 /// these owned statistics while the same source/snapshot/filter/target holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1773,38 +1347,6 @@ pub struct OpeningRows {
     pub rows: Vec<ExplorerRow>,
     pub page: Page,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ExplorerOutput {
-    Combined,
-    Statistics,
-    Rows,
-}
-impl ExplorerOutput {
-    pub fn aggregates(self) -> bool {
-        self != Self::Rows
-    }
-    pub fn ranks(self) -> bool {
-        self != Self::Statistics
-    }
-}
-impl ExplorerPage {
-    pub fn into_statistics(self, query: &Query, target: &ExactPosition) -> OpeningStatistics {
-        OpeningStatistics {
-            snapshot: self.snapshot,
-            selection: query.clone().with_sort(Sort::Id),
-            target: target.clone(),
-            continuations: self.continuations,
-            total: self.total,
-        }
-    }
-    pub fn into_rows(self) -> OpeningRows {
-        OpeningRows {
-            snapshot: self.snapshot,
-            rows: self.rows,
-            page: self.page,
-        }
-    }
-}
 /// Borrowed cancellation; checked before validation/IO and between records,
 /// and by native replay at its usual bounded polling points.
 #[derive(Clone, Copy, Default)]
@@ -1816,1058 +1358,5 @@ impl Cancellation<'_> {
         } else {
             Ok(())
         }
-    }
-}
-
-#[cfg(all(test, feature = "reference-execution"))]
-mod tests {
-    use super::*;
-    #[test]
-    fn required_annotation_inventory_is_enforced_before_execution() {
-        use crate::annotation::{Criterion, Inventory, Predicate, Scope};
-        let query = Query::new(Expr::atom(RecordAtom::Annotation(Predicate {
-            scope: Scope::Any,
-            criterion: Criterion::Any,
-        })))
-        .with_annotation_inventory(Inventory::NativeSource);
-        assert!(matches!(
-            ReplayPlan::new(&query, &Caps),
-            Err(QueryError::Unsupported("required annotation inventory"))
-        ));
-        assert!(
-            Query::new(Expr::True)
-                .with_annotation_inventory(Inventory::StoredLogical)
-                .validate()
-                .is_err()
-        );
-        assert!(
-            query
-                .clone()
-                .with_annotation_inventory(Inventory::Unspecified)
-                .validate()
-                .is_err()
-        );
-    }
-    #[test]
-    fn capabilities_are_fail_closed_under_boolean_short_circuit() {
-        struct MetadataOnly;
-        impl Capabilities for MetadataOnly {
-            fn field(&self, _: Field) -> bool {
-                true
-            }
-            fn eligibility(&self, _: Eligibility) -> bool {
-                true
-            }
-            fn sort(&self, _: Sort) -> bool {
-                true
-            }
-            fn record_atom(&self, a: &RecordAtom) -> bool {
-                matches!(a, RecordAtom::Metadata(_))
-            }
-            fn projection(&self, p: Projection) -> bool {
-                p == Projection::Ids
-            }
-        }
-        let w = Window::new(1, 2, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
-        let ex = Expr::atom(RecordAtom::Exists(
-            PositionSearch::new(Expr::True, w).unwrap(),
-        ));
-        for expr in [
-            Expr::True.or(ex.clone()),
-            Expr::False.and(ex.clone()),
-            ex.negate(),
-        ] {
-            assert!(matches!(
-                ReplayPlan::new(&Query::new(expr), &MetadataOnly),
-                Err(QueryError::Unsupported(_))
-            ));
-        }
-        assert!(ReplayPlan::new(&Query::new(Expr::True), &MetadataOnly).is_ok());
-        assert!(
-            ReplayPlan::new(
-                &Query::new(Expr::True).with_projection(Projection::AllWitnesses),
-                &MetadataOnly
-            )
-            .is_err()
-        );
-    }
-    struct Caps;
-    struct MainlineCaps;
-    impl Capabilities for MainlineCaps {
-        fn field(&self, f: Field) -> bool {
-            Caps.field(f)
-        }
-        fn eligibility(&self, e: Eligibility) -> bool {
-            Caps.eligibility(e)
-        }
-        fn sort(&self, s: Sort) -> bool {
-            Caps.sort(s)
-        }
-        fn variation_scope(&self, scope: VariationScope) -> bool {
-            scope == VariationScope::Mainline
-        }
-        fn record_atom(&self, a: &RecordAtom) -> bool {
-            Caps.record_atom(a)
-        }
-        fn board_atom(&self, b: &BoardAtom) -> bool {
-            Caps.board_atom(b)
-        }
-        fn projection(&self, p: Projection) -> bool {
-            Caps.projection(p)
-        }
-    }
-    impl Capabilities for Caps {
-        fn eco_scheme(&self, _: EcoScheme) -> bool {
-            true
-        }
-        fn variation_scope(&self, _: VariationScope) -> bool {
-            true
-        }
-        fn record_atom(&self, _: &RecordAtom) -> bool {
-            true
-        }
-        fn board_atom(&self, _: &BoardAtom) -> bool {
-            true
-        }
-        fn projection(&self, _: Projection) -> bool {
-            true
-        }
-
-        fn field(&self, f: Field) -> bool {
-            f != Field::Text(TextField::Round)
-        }
-        fn eligibility(&self, s: Eligibility) -> bool {
-            s != Eligibility::GuidingTexts
-        }
-        fn sort(&self, _: Sort) -> bool {
-            true
-        }
-    }
-    struct View<'a> {
-        event: Fact<&'a str>,
-        site: Fact<&'a str>,
-        year: Fact<u32>,
-    }
-    impl MetadataView for View<'_> {
-        fn text(&self, f: TextField) -> Fact<&str> {
-            match f {
-                TextField::Event => self.event,
-                TextField::Site => self.site,
-                _ => Fact::Missing,
-            }
-        }
-        fn number(&self, f: NumberField) -> Fact<u32> {
-            if f == NumberField::Year {
-                self.year
-            } else {
-                Fact::Missing
-            }
-        }
-    }
-    fn text(f: TextField, v: &str) -> Expr<RecordAtom> {
-        Expr::atom(RecordAtom::Metadata(MetadataAtom::Text {
-            field: f,
-            mode: TextMatch::Exact,
-            value: v.into(),
-        }))
-    }
-    fn missing(f: Field) -> Expr<RecordAtom> {
-        Expr::atom(RecordAtom::Metadata(MetadataAtom::Missing(f)))
-    }
-    #[test]
-    fn cached_material_leaves_match_uncached_special_transitions() {
-        let m = |condition| Expr::atom(BoardAtom::Material(condition));
-        let count = m(MaterialCondition {
-            white: SideMaterial {
-                pawns: Some(Count::exactly(1)),
-                ..Default::default()
-            },
-            ..Default::default()
-        });
-        let shape = m(MaterialCondition {
-            white: SideMaterial {
-                pawn_flags: PawnFlags {
-                    passed: Some(true),
-                    ..Default::default()
-                },
-                ..Default::default()
-            },
-            ..Default::default()
-        });
-        let cases = [
-            ("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", vec![(36, 43)]),
-            ("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", vec![(48, 56)]),
-            (
-                "4k3/8/8/8/8/8/P7/4K2R w K - 0 1",
-                vec![(8, 16), (60, 52), (4, 7)],
-            ),
-            (
-                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-                vec![
-                    (6, 21),
-                    (62, 45),
-                    (21, 6),
-                    (45, 62),
-                    (12, 28),
-                    (51, 35),
-                    (28, 35),
-                ],
-            ),
-        ];
-        for (fen, line) in cases {
-            let mut b = gigachess::fen::parse_fen(fen).unwrap();
-            // Include a changing ordinary board leaf to catch accidental
-            // reuse of a complete mixed Boolean expression.
-            let fragment = Expr::atom(BoardAtom::Exact(ExactPosition::from_board(&b)));
-            let e = count.clone().and(fragment).or(shape.clone().negate());
-            let compiled = CompiledBoard::new(&e).unwrap();
-            let mut cache = vec![MaterialCache::default(); compiled.3];
-            let mut epochs = MaterialEpochs::default();
-            for (from, to) in line {
-                assert_eq!(
-                    compiled.holds_cached(&b, &mut cache, epochs),
-                    compiled.holds(&b)
-                );
-                assert_eq!(
-                    compiled.future_impossible_cached(&b, &mut cache, epochs),
-                    compiled.future_impossible(&b)
-                );
-                let mv = b
-                    .legal_moves()
-                    .iter()
-                    .find(|m| m.from().0 == from && m.to().0 == to)
-                    .copied()
-                    .unwrap();
-                epochs.advance(&b, mv.word());
-                b.play_checkered(mv).unwrap();
-            }
-            assert_eq!(
-                compiled.holds_cached(&b, &mut cache, epochs),
-                compiled.holds(&b)
-            );
-        }
-    }
-
-    #[test]
-    fn material_pruning_is_conservative_under_boolean_and_promotion() {
-        let b = gigachess::fen::parse_fen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1").unwrap();
-        let m = |n| {
-            Expr::atom(BoardAtom::Material(MaterialCondition {
-                white: SideMaterial {
-                    queens: Some(Count::exactly(n)),
-                    ..Default::default()
-                },
-                ..Default::default()
-            }))
-        };
-        assert!(!CompiledBoard::new(&m(1)).unwrap().future_impossible(&b));
-        assert!(CompiledBoard::new(&m(2)).unwrap().future_impossible(&b));
-        assert!(
-            !CompiledBoard::new(&m(2).negate())
-                .unwrap()
-                .future_impossible(&b)
-        );
-        assert!(
-            !CompiledBoard::new(&m(2).or(m(1)))
-                .unwrap()
-                .future_impossible(&b)
-        );
-        assert!(
-            CompiledBoard::new(&m(2).and(m(1)))
-                .unwrap()
-                .future_impossible(&b)
-        );
-        let w = Window::new(1, 40, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
-        let exists = Expr::atom(RecordAtom::Exists(PositionSearch::new(m(2), w).unwrap()));
-        let query = Query::new(exists.negate());
-        let plan = ReplayPlan::new(&query, &Caps).unwrap();
-        let mut state = plan.state();
-        state
-            .observe(
-                &b,
-                MoveLabels::new(&b),
-                OccurrenceRef {
-                    game: GameId(1),
-                    variation: &[],
-                    ply: 0,
-                    next: Some(1),
-                },
-            )
-            .unwrap();
-        assert!(state.decided());
-        let view = View {
-            event: Fact::Missing,
-            site: Fact::Missing,
-            year: Fact::Missing,
-        };
-        assert_eq!(
-            state.finish(&view, &mut String::new()).unwrap().0,
-            Truth::Yes
-        );
-        state.reset();
-        assert!(!state.decided());
-        let w = Window::new(
-            1,
-            40,
-            1,
-            MoveNumbering::Relative,
-            VariationScope::AllVariations,
-        )
-        .unwrap();
-        let query = Query::new(Expr::atom(RecordAtom::Exists(
-            PositionSearch::new(m(2), w).unwrap(),
-        )));
-        let plan = ReplayPlan::new(&query, &Caps).unwrap();
-        let mut state = plan.state();
-        state
-            .observe(
-                &b,
-                MoveLabels::new(&b),
-                OccurrenceRef {
-                    game: GameId(1),
-                    variation: &[],
-                    ply: 0,
-                    next: Some(1),
-                },
-            )
-            .unwrap();
-        assert!(
-            !state.decided(),
-            "a shared variation scan must not suppress sibling evidence"
-        );
-    }
-
-    #[test]
-    fn exact_explorer_projection_and_cursor_binding() {
-        struct Facts(Option<Score>, Option<u32>, Option<u32>);
-        impl MetadataView for Facts {
-            fn text(&self, _: TextField) -> Fact<&str> {
-                Fact::Missing
-            }
-            fn number(&self, f: NumberField) -> Fact<u32> {
-                match f {
-                    NumberField::WhiteElo => self.1,
-                    NumberField::BlackElo => self.2,
-                    _ => None,
-                }
-                .map_or(Fact::Missing, Fact::Value)
-            }
-            fn score(&self) -> Fact<Score> {
-                self.0.map_or(Fact::Missing, Fact::Value)
-            }
-        }
-        let target = ExactPosition::from_board(&Board::startpos());
-        let other = ExactPosition::from_board(
-            &gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1").unwrap(),
-        );
-        let snap = Snapshot {
-            source: [4; 16],
-            generation: 2,
-        };
-        let q = Query::new(Expr::True).with_sort(Sort::WhiteEloDescending);
-        let req = PageRequest::new(1).unwrap().with_total();
-        let mut e = ExplorerCollector::new(snap, &q, &target, &req, &Caps).unwrap();
-        e.push(
-            GameId(1),
-            0,
-            Some(12),
-            &Facts(Some(Score::BothLost), Some(2000), None),
-        )
-        .unwrap();
-        e.push(
-            GameId(2),
-            0,
-            Some(12),
-            &Facts(Some(Score::WhiteWin), Some(2100), Some(2200)),
-        )
-        .unwrap();
-        e.push(GameId(3), 0, None, &Facts(None, None, Some(2300)))
-            .unwrap();
-        let p = e.finish();
-        assert_eq!(p.total, 3);
-        assert_eq!(p.page.exact_total, Some(3));
-        assert_eq!(p.page.ids, vec![GameId(2)]);
-        let v = &p.continuations[&Some(12)];
-        assert_eq!(
-            (
-                v.count,
-                v.both_lost,
-                v.white_wins,
-                v.rating_sum,
-                v.rating_count
-            ),
-            (2, 1, 1, [4100, 2200], [2, 1])
-        );
-        assert_eq!(p.continuations[&None].unscored, 1);
-        let req = PageRequest::new(1).unwrap().after(p.page.next.unwrap());
-        assert!(matches!(
-            ExplorerCollector::new(snap, &q, &other, &req, &Caps),
-            Err(QueryError::CursorQueryMismatch)
-        ));
-        assert!(matches!(
-            PageCollector::new(snap, &q, &req),
-            Err(QueryError::CursorQueryMismatch)
-        ));
-        assert!(matches!(
-            ExplorerCollector::new(
-                Snapshot {
-                    generation: 3,
-                    ..snap
-                },
-                &q,
-                &target,
-                &req,
-                &Caps
-            ),
-            Err(QueryError::StaleCursor)
-        ));
-        let mut next = ExplorerCollector::new(snap, &q, &target, &req, &Caps).unwrap();
-        next.push(
-            GameId(1),
-            0,
-            Some(12),
-            &Facts(Some(Score::BothLost), Some(2000), None),
-        )
-        .unwrap();
-        next.push(
-            GameId(2),
-            0,
-            Some(12),
-            &Facts(Some(Score::WhiteWin), Some(2100), Some(2200)),
-        )
-        .unwrap();
-        next.push(GameId(3), 0, None, &Facts(None, None, Some(2300)))
-            .unwrap();
-        let next = next.finish();
-        assert_eq!(next.page.ids, vec![GameId(1)]);
-        assert_eq!(next.total, p.total);
-        assert_eq!(next.continuations, p.continuations);
-    }
-
-    #[test]
-    fn portable_rating_and_eco_ranges() {
-        struct Header(Fact<u32>, Fact<u32>, Fact<EcoCode>);
-        impl MetadataView for Header {
-            fn text(&self, _: TextField) -> Fact<&str> {
-                Fact::Missing
-            }
-            fn number(&self, f: NumberField) -> Fact<u32> {
-                match f {
-                    NumberField::WhiteElo => self.0,
-                    NumberField::BlackElo => self.1,
-                    _ => Fact::Missing,
-                }
-            }
-            fn eco_code(&self) -> Fact<EcoCode> {
-                self.2
-            }
-        }
-        let code = |code, sub: Option<u8>| EcoCode {
-            code,
-            extension: sub.map(|subdivision| EcoExtension {
-                scheme: EcoScheme::ChessBase,
-                subdivision,
-            }),
-        };
-        let mean = MetadataAtom::RatingPair {
-            relation: RatingRelation::Mean,
-            range: Range::at_least(2400),
-        };
-        let gap = MetadataAtom::RatingPair {
-            relation: RatingRelation::WhiteMinusBlack,
-            range: Range::new(-2, -2),
-        };
-        let abs = MetadataAtom::RatingPair {
-            relation: RatingRelation::AbsoluteDifference,
-            range: Range::new(2, 2),
-        };
-        let eco = MetadataAtom::EcoRange(EcoRange {
-            from: code(120, Some(3)),
-            to: code(120, Some(7)),
-        });
-        let eval = |atom: MetadataAtom, h: &Header, negate: bool| {
-            let e = Expr::atom(RecordAtom::Metadata(atom));
-            let q = Query::new(if negate { e.negate() } else { e });
-            CompiledMetadata::new(&q, &Caps)
-                .unwrap()
-                .evaluate(h, &mut String::new())
-        };
-        let h = Header(
-            Fact::Value(2399),
-            Fact::Value(2400),
-            Fact::Value(code(120, None)),
-        );
-        assert_eq!(eval(mean.clone(), &h, false), Ok(Truth::No));
-        assert_eq!(eval(eco.clone(), &h, false), Ok(Truth::Unknown));
-        assert_eq!(eval(eco.clone(), &h, true), Ok(Truth::Unknown));
-        let h = Header(
-            Fact::Value(2399),
-            Fact::Value(2401),
-            Fact::Value(code(120, Some(3))),
-        );
-        for a in [mean.clone(), gap, abs, eco.clone()] {
-            assert_eq!(eval(a, &h, false), Ok(Truth::Yes));
-        }
-        let h = Header(
-            Fact::Missing,
-            Fact::Value(4800),
-            Fact::Value(code(120, Some(128))),
-        );
-        assert_eq!(eval(mean.clone(), &h, true), Ok(Truth::Unknown));
-        assert!(matches!(
-            eval(eco, &h, false),
-            Err(QueryError::Undecodable(_))
-        ));
-        let h = Header(Fact::Missing, Fact::Undecodable, Fact::Missing);
-        assert!(matches!(
-            eval(mean.clone(), &h, true),
-            Err(QueryError::Undecodable(_))
-        ));
-        let q = Query::new(Expr::atom(RecordAtom::Metadata(mean)));
-        assert!(q.references(Field::Number(NumberField::WhiteElo)));
-        assert!(q.references(Field::Number(NumberField::BlackElo)));
-        assert!(!q.references(Field::EcoCode));
-        struct OneRating;
-        impl Capabilities for OneRating {
-            fn field(&self, f: Field) -> bool {
-                f != Field::Number(NumberField::BlackElo)
-            }
-            fn eligibility(&self, _: Eligibility) -> bool {
-                true
-            }
-            fn sort(&self, _: Sort) -> bool {
-                true
-            }
-            fn record_atom(&self, _: &RecordAtom) -> bool {
-                true
-            }
-            fn projection(&self, _: Projection) -> bool {
-                true
-            }
-        }
-        assert!(matches!(
-            ReplayPlan::new(&q, &OneRating),
-            Err(QueryError::Unsupported(_))
-        ));
-    }
-    #[test]
-    fn typed_dates_and_scores() {
-        let d = |y, m, day| PartialDate {
-            year: y,
-            month: m,
-            day,
-        };
-        let feb = DateRange {
-            from: Some(d(2024, Some(2), Some(1))),
-            to: Some(d(2024, Some(2), Some(29))),
-        };
-        assert_eq!(date_matches(d(2024, Some(2), None), feb), Ok(Truth::Yes));
-        assert_eq!(date_matches(d(2024, None, None), feb), Ok(Truth::Unknown));
-        assert_eq!(date_matches(d(2024, Some(3), None), feb), Ok(Truth::No));
-        assert_eq!(date_fact(Some(2023), Some(2), Some(29)), Fact::Undecodable);
-        assert_eq!(date_fact(None, None, None), Fact::Missing);
-        assert!(MetadataAtom::Date(DateRange::default()).validate().is_err());
-        struct Typed;
-        impl MetadataView for Typed {
-            fn text(&self, _: TextField) -> Fact<&str> {
-                Fact::Missing
-            }
-            fn number(&self, _: NumberField) -> Fact<u32> {
-                Fact::Missing
-            }
-            fn score(&self) -> Fact<Score> {
-                Fact::Value(Score::BothLost)
-            }
-            fn time_controls(&self) -> Fact<TimeControls> {
-                Fact::Value(
-                    TimeControls::single(TimeControl::Rapid)
-                        .union(TimeControls::single(TimeControl::Blitz)),
-                )
-            }
-        }
-        let test = |m| {
-            CompiledMetadata::new(&Query::new(Expr::atom(RecordAtom::Metadata(m))), &Caps)
-                .unwrap()
-                .evaluate(&Typed, &mut String::new())
-        };
-        assert_eq!(test(MetadataAtom::Score(Score::BothLost)), Ok(Truth::Yes));
-        assert_eq!(test(MetadataAtom::Score(Score::Draw)), Ok(Truth::No));
-        assert_eq!(
-            test(MetadataAtom::TimeControl(TimeControl::Rapid)),
-            Ok(Truth::Yes)
-        );
-        assert_eq!(
-            test(MetadataAtom::TimeControl(TimeControl::Blitz)),
-            Ok(Truth::Yes)
-        );
-        assert_eq!(
-            test(MetadataAtom::TimeControl(TimeControl::Classical)),
-            Ok(Truth::No)
-        );
-    }
-    #[test]
-    fn metadata_boolean_missing_and_preflight() {
-        let event = text(TextField::Event, "Zürich");
-        let site = text(TextField::Site, "Paris");
-        let eval = |e: Expr<RecordAtom>, v: &View| {
-            CompiledMetadata::new(&Query::new(e), &Caps)
-                .unwrap()
-                .evaluate(v, &mut String::new())
-        };
-        let v = View {
-            event: Fact::Value("ZURICH"),
-            site: Fact::Missing,
-            year: Fact::Missing,
-        };
-        assert_eq!(
-            eval(event.clone().and(site.clone()), &v),
-            Ok(Truth::Unknown)
-        );
-        assert_eq!(eval(event.clone().or(site.clone()), &v), Ok(Truth::Yes));
-        assert_eq!(eval(site.clone().negate(), &v), Ok(Truth::Unknown));
-        assert_eq!(
-            eval(event.clone().and(missing(Field::Text(TextField::Site))), &v),
-            Ok(Truth::Yes)
-        );
-        let v = View {
-            site: Fact::Value("Zürich"),
-            event: Fact::Value("Paris"),
-            year: Fact::Missing,
-        };
-        assert_eq!(eval(event.clone(), &v), Ok(Truth::No));
-        assert_eq!(eval(site, &v), Ok(Truth::No));
-        let v = View {
-            site: Fact::Undecodable,
-            ..v
-        };
-        assert!(matches!(
-            eval(missing(Field::Text(TextField::Site)), &v),
-            Err(QueryError::Undecodable(_))
-        ));
-        let hidden = Query::new(Expr::True.or(text(TextField::Round, "1")));
-        assert!(matches!(
-            CompiledMetadata::new(&hidden, &Caps),
-            Err(QueryError::Unsupported(_))
-        ));
-        let invalid = Query::new(Expr::False.and(text(TextField::Event, " ")));
-        assert!(matches!(
-            CompiledMetadata::new(&invalid, &Caps),
-            Err(QueryError::Invalid(_))
-        ));
-        let mut deep = Expr::True;
-        for _ in 0..33 {
-            deep = deep.negate();
-        }
-        assert_eq!(Query::new(deep).validate(), Err(QueryError::ResourceLimit));
-    }
-    #[test]
-    fn independent_and_simultaneous_position_conditions_differ() {
-        // White rook is present on one board, zero white pawns on the other.
-        let boards = [
-            gigachess::fen::parse_fen("4k3/8/8/8/8/8/P7/R3K3 w - - 0 1").unwrap(),
-            gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/4K3 w - - 0 1").unwrap(),
-        ];
-        let rook = Expr::atom(BoardAtom::RoleCount {
-            color: Color::White,
-            role: Role::Rook,
-            min: 1,
-            max: 1,
-        });
-        let pawnless = Expr::atom(BoardAtom::PawnMask {
-            color: Color::White,
-            mask: 0,
-        });
-        let a = CompiledBoard::new(&rook).unwrap();
-        let b = CompiledBoard::new(&pawnless).unwrap();
-        assert!(boards.iter().any(|x| a.holds(x)) && boards.iter().any(|x| b.holds(x)));
-        let together = CompiledBoard::new(&rook.clone().and(pawnless)).unwrap();
-        assert!(!boards.iter().any(|x| together.holds(x)));
-        let not_rook = CompiledBoard::new(&rook.negate()).unwrap();
-        assert!(boards.iter().any(|x| not_rook.holds(x)));
-        assert!(boards.iter().any(|x| a.holds(x)));
-    }
-
-    #[test]
-    fn replay_clauses_independent_simultaneous_negative_and_branch_witnesses() {
-        let boards = [
-            gigachess::fen::parse_fen("4k3/8/8/8/8/8/P7/R3K3 w - - 0 1").unwrap(),
-            gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/4K3 b - - 0 1").unwrap(),
-        ];
-        let w = Window::new(
-            1,
-            40,
-            1,
-            MoveNumbering::Relative,
-            VariationScope::AllVariations,
-        )
-        .unwrap();
-        let rook = Expr::atom(BoardAtom::RoleCount {
-            color: Color::White,
-            role: Role::Rook,
-            min: 1,
-            max: 1,
-        });
-        let pawnless = Expr::atom(BoardAtom::PawnMask {
-            color: Color::White,
-            mask: 0,
-        });
-        let exists = |expression| {
-            Expr::atom(RecordAtom::Exists(
-                PositionSearch::new(expression, w).unwrap(),
-            ))
-        };
-        let view = View {
-            event: Fact::Missing,
-            site: Fact::Missing,
-            year: Fact::Missing,
-        };
-        let labels = MoveLabels::new(&boards[0]);
-        let mut scratch = String::new();
-        let query = Query::new(exists(rook.clone()).and(exists(pawnless.clone())))
-            .with_projection(Projection::AllWitnesses);
-        let plan = ReplayPlan::new(&query, &Caps).unwrap();
-        let mut state = plan.state();
-        let ep = |ply, next| OccurrenceRef {
-            game: GameId(1),
-            variation: &[],
-            ply,
-            next,
-        };
-        state.observe(&boards[0], labels, ep(0, Some(10))).unwrap();
-        let mut prefix = Vec::new();
-        state.save_prefix(&mut prefix);
-        state.observe(&boards[1], labels, ep(1, None)).unwrap();
-        state.restore_prefix(&prefix).unwrap();
-        state
-            .branch_root(OccurrenceRef {
-                game: GameId(1),
-                variation: &[0, 0],
-                ply: 0,
-                next: Some(11),
-            })
-            .unwrap();
-        let (truth, hits) = state.finish(&view, &mut scratch).unwrap();
-        assert_eq!(truth, Truth::Yes);
-        assert_eq!(
-            hits.iter()
-                .map(|h| (h.clause, h.ply, h.variation.clone(), h.next))
-                .collect::<Vec<_>>(),
-            vec![
-                (0, 0, vec![], Some(10)),
-                (1, 1, vec![], None),
-                (0, 0, vec![0, 0], Some(11))
-            ]
-        );
-        assert!(hits.iter().all(|h| h.borrowed().well_formed()));
-        for (expression, expected) in [
-            (exists(rook.clone().and(pawnless)), Truth::No),
-            (exists(rook.clone()).negate(), Truth::No),
-            (exists(rook.negate()), Truth::Yes),
-        ] {
-            let q = Query::new(expression);
-            let p = ReplayPlan::new(&q, &Caps).unwrap();
-            let mut s = p.state();
-            for (i, b) in boards.iter().enumerate() {
-                s.observe(b, labels, ep(i as u32, None)).unwrap();
-            }
-            assert_eq!(s.finish(&view, &mut scratch).unwrap().0, expected);
-        }
-        assert!(matches!(
-            ReplayPlan::new(&query, &MainlineCaps),
-            Err(QueryError::Unsupported(_))
-        ));
-        state.reset();
-        assert_eq!(
-            state.finish(&view, &mut scratch).unwrap(),
-            (Truth::No, &[][..])
-        );
-        let black = gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/4K3 b - - 0 17").unwrap();
-        let labels = MoveLabels::new(&black);
-        assert_eq!(
-            (0..5)
-                .map(|p| labels.at(p, MoveNumbering::Fen))
-                .collect::<Vec<_>>(),
-            vec![17, 17, 18, 18, 19]
-        );
-        assert_eq!(
-            (0..5)
-                .map(|p| labels.at(p, MoveNumbering::Relative))
-                .collect::<Vec<_>>(),
-            vec![1, 1, 2, 2, 3]
-        );
-    }
-
-    #[test]
-    fn exact_identity_and_occurrence_do_not_saturate_at_255() {
-        let parse = |fen| gigachess::fen::parse_fen(fen).unwrap();
-        let rights = parse("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
-        let no_rights = parse("r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1");
-        assert!(!ExactPosition::from_board(&rights).holds(&no_rights));
-        let target = ExactPosition::from_board(&rights);
-        let query = Query::new(Expr::True);
-        let snapshot = Snapshot {
-            source: [19; 16],
-            generation: 7,
-        };
-        let request = PageRequest::new(1).unwrap();
-        let mut collector = ExplorerCollector::new_mode(
-            snapshot,
-            &query,
-            &target,
-            &request,
-            &Caps,
-            ExplorerOutput::Rows,
-        )
-        .unwrap();
-        let view = View {
-            event: Fact::Missing,
-            site: Fact::Missing,
-            year: Fact::Missing,
-        };
-        // Native traversal has already established the first occurrence.
-        // The collector and portable result must not truncate its coordinate.
-        collector.push(GameId(19), 513, None, &view).unwrap();
-        let result = collector.finish();
-        assert_eq!(result.rows[0].ply, 513);
-        assert_eq!(result.rows[0].next, None);
-    }
-
-    #[test]
-    fn exact_positions_and_terminal_share_replay() {
-        let parse = |fen| gigachess::fen::parse_fen(fen).unwrap();
-        let a = parse("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 12");
-        let b = parse("4k3/8/8/3pP3/8/8/8/4K3 w - d6 4 19");
-        let c = parse("4k3/8/8/3pP3/8/8/8/4K3 w - - 0 12");
-        let exact = ExactPosition::from_board(&a);
-        assert_eq!(exact, ExactPosition::from_board(&b));
-        assert_ne!(exact, ExactPosition::from_board(&c));
-        let atom = Expr::atom(BoardAtom::Exact(exact));
-        let compiled = CompiledBoard::new(&atom).unwrap();
-        assert!(compiled.needs_checkers() && compiled.holds(&b) && !compiled.holds(&c));
-        let no_ep = parse("4k3/8/8/3p4/8/8/8/4K3 w - - 0 12");
-        let irrelevant = parse("4k3/8/8/3p4/8/8/8/4K3 w - d6 0 12");
-        assert_eq!(
-            ExactPosition::from_board(&no_ep),
-            ExactPosition::from_board(&irrelevant)
-        );
-        let query = Query::new(Expr::atom(RecordAtom::Terminal(
-            crate::metadata::Ending::Mate,
-        )));
-        let plan = ReplayPlan::new(&query, &Caps).unwrap();
-        let mut state = plan.state();
-        assert!(plan.needs_replay() && plan.needs_checkers() && !state.decided());
-        let mate = parse("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
-        let view = View {
-            event: Fact::Missing,
-            site: Fact::Missing,
-            year: Fact::Missing,
-        };
-        state
-            .observe(
-                &mate,
-                MoveLabels::new(&mate),
-                OccurrenceRef {
-                    game: GameId(1),
-                    variation: &[],
-                    ply: 0,
-                    next: None,
-                },
-            )
-            .unwrap();
-        assert!(state.decided());
-        assert_eq!(
-            state.finish(&view, &mut String::new()).unwrap().0,
-            Truth::Yes
-        );
-        state.reset();
-        state
-            .observe(
-                &no_ep,
-                MoveLabels::new(&no_ep),
-                OccurrenceRef {
-                    game: GameId(1),
-                    variation: &[],
-                    ply: 0,
-                    next: None,
-                },
-            )
-            .unwrap();
-        assert_eq!(
-            state.finish(&view, &mut String::new()).unwrap().0,
-            Truth::No
-        );
-    }
-    #[test]
-    fn header_decision_preserves_missing_and_decode_errors() {
-        let w = Window::new(1, 2, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
-        let ex = Expr::atom(RecordAtom::Exists(
-            PositionSearch::new(Expr::True, w).unwrap(),
-        ));
-        let site = text(TextField::Site, "Paris");
-        let view = View {
-            event: Fact::Missing,
-            site: Fact::Value("Rome"),
-            year: Fact::Missing,
-        };
-        let mut scratch = String::new();
-        let plan = ReplayPlan::new(&Query::new(site.clone().and(ex.clone())), &Caps).unwrap();
-        assert_eq!(plan.header_decision(&view, &mut scratch), Some(false));
-        let plan =
-            ReplayPlan::new(&Query::new(site.clone().negate().or(ex.clone())), &Caps).unwrap();
-        assert_eq!(plan.header_decision(&view, &mut scratch), Some(true));
-        let absent = View {
-            site: Fact::Missing,
-            ..view
-        };
-        assert_eq!(plan.header_decision(&absent, &mut scratch), None);
-        let bad = View {
-            site: Fact::Undecodable,
-            ..absent
-        };
-        assert_eq!(plan.header_decision(&bad, &mut scratch), None);
-        let labels = MoveLabels::new(&Board::startpos());
-        let plan = ReplayPlan::new(&Query::new(ex), &Caps).unwrap();
-        let state = plan.state();
-        assert!(!state.line_exhausted(labels, 4, false));
-        assert!(state.line_exhausted(labels, 5, false));
-    }
-    #[test]
-    fn windows_and_branch_prefix_are_local() {
-        let w = Window::new(
-            2,
-            3,
-            2,
-            MoveNumbering::Relative,
-            VariationScope::AllVariations,
-        )
-        .unwrap();
-        let mut state = Persistence::default();
-        assert_eq!(state.observe(w, 0, 1, true), None);
-        assert_eq!(state.observe(w, 1, 2, true), None);
-        let prefix = state;
-        assert_eq!(state.observe(w, 2, 2, true), Some(1));
-        assert_eq!(state.observe(w, 3, 4, true), None);
-        let mut sibling = prefix;
-        assert_eq!(sibling.observe(w, 2, 2, false), None);
-        assert_eq!(sibling.observe(w, 3, 3, true), None);
-        assert_eq!(sibling.observe(w, 4, 3, true), Some(3));
-        assert_eq!(sibling.observe(w, 7, 3, true), None);
-    }
-    #[test]
-    fn resume_bound_is_only_for_count_free_id_pages() {
-        let q = Query::new(Expr::True);
-        let snapshot = Snapshot {
-            source: [3; 16],
-            generation: 1,
-        };
-        let request = PageRequest::new(1).unwrap();
-        let view = View {
-            event: Fact::Missing,
-            site: Fact::Missing,
-            year: Fact::Missing,
-        };
-        let mut collector = PageCollector::new(snapshot, &q, &request).unwrap();
-        collector.push(GameId(1), &view).unwrap();
-        collector.push(GameId(2), &view).unwrap();
-        let cursor = collector.finish().next.unwrap();
-        let request = PageRequest::new(1).unwrap().after(cursor.clone());
-        assert_eq!(
-            PageCollector::new(snapshot, &q, &request)
-                .unwrap()
-                .ordered_resume_after(),
-            Some(GameId(1))
-        );
-        let only = PageRequest::count_only();
-        assert!(only.wants_total());
-        let mut count = PageCollector::new(snapshot, &q, &only).unwrap();
-        count.push(GameId(1), &view).unwrap();
-        count.push(GameId(2), &view).unwrap();
-        let page = count.finish();
-        assert_eq!(page.exact_total, Some(2));
-        assert!(page.ids.is_empty() && page.next.is_none());
-        assert!(matches!(
-            PageCollector::new(snapshot, &q, &PageRequest::count_only().after(cursor)),
-            Err(QueryError::Invalid(_))
-        ));
-        let counted = request.with_total();
-        assert_eq!(
-            PageCollector::new(snapshot, &q, &counted)
-                .unwrap()
-                .ordered_resume_after(),
-            None
-        );
-    }
-    #[test]
-    fn ordered_pages_missing_last_snapshot_and_query_bound() {
-        let q = Query::new(Expr::True).with_sort(Sort::YearDescending);
-        let snap = Snapshot {
-            source: [1; 16],
-            generation: 2,
-        };
-        let request = PageRequest::new(2).unwrap().with_total();
-        let mut p = PageCollector::new(snap, &q, &request).unwrap();
-        let rows = [
-            (4, Fact::Missing),
-            (3, Fact::Value(2025)),
-            (2, Fact::Value(2025)),
-            (1, Fact::Value(1999)),
-        ];
-        for (id, year) in rows {
-            p.push(
-                GameId(id),
-                &View {
-                    event: Fact::Missing,
-                    site: Fact::Missing,
-                    year,
-                },
-            )
-            .unwrap();
-        }
-        let page = p.finish();
-        assert_eq!(page.ids, vec![GameId(2), GameId(3)]);
-        assert_eq!(page.exact_total, Some(4));
-        let request = PageRequest::new(3)
-            .unwrap()
-            .after(page.next.unwrap())
-            .with_total();
-        assert!(matches!(
-            PageCollector::new(
-                Snapshot {
-                    generation: 3,
-                    ..snap
-                },
-                &q,
-                &request
-            ),
-            Err(QueryError::StaleCursor)
-        ));
-        assert!(matches!(
-            PageCollector::new(snap, &q.clone().with_sort(Sort::Id), &request),
-            Err(QueryError::CursorQueryMismatch)
-        ));
-        let mut p = PageCollector::new(snap, &q, &request).unwrap();
-        for (id, year) in rows {
-            p.push(
-                GameId(id),
-                &View {
-                    event: Fact::Missing,
-                    site: Fact::Missing,
-                    year,
-                },
-            )
-            .unwrap();
-        }
-        assert_eq!(
-            p.finish(),
-            Page {
-                ids: vec![GameId(1), GameId(4)],
-                next: None,
-                exact_total: Some(4)
-            }
-        );
-        assert_eq!(
-            Cancellation(Some(&|| true)).check(),
-            Err(QueryError::Cancelled)
-        );
     }
 }

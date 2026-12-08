@@ -75,9 +75,6 @@ impl TryFrom<GameId> for u32 {
     }
 }
 
-#[cfg(test)]
-mod matcher_tests;
-
 pub mod metadata;
 pub mod text;
 

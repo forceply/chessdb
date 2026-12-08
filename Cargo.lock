@@ -33,6 +33,15 @@ name = "chessdb-conformance"
 version = "0.2.1"
 dependencies = [
  "chessdb",
+ "chessdb-exec",
+ "gigachess",
+]
+
+[[package]]
+name = "chessdb-exec"
+version = "0.2.1"
+dependencies = [
+ "chessdb",
  "gigachess",
 ]
 

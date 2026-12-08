@@ -197,9 +197,8 @@ fn query_extension_is_fail_closed_and_exactly_cursor_bound() {
         Err(q::QueryError::Unsupported(_))
     ));
     q::validate_capabilities(&first, &ExtensionCaps(true)).unwrap();
-    #[cfg(feature = "reference-execution")]
     assert!(matches!(
-        q::ReplayPlan::new(&first, &ExtensionCaps(true)),
+        chessdb_exec::query::ReplayPlan::new(&first, &ExtensionCaps(true)),
         Err(q::QueryError::Unsupported(_))
     ));
     let snapshot = q::Snapshot {
@@ -207,10 +206,11 @@ fn query_extension_is_fail_closed_and_exactly_cursor_bound() {
         generation: 9,
     };
     let request = q::PageRequest::new(1).unwrap();
-    let mut collector = q::PageCollector::new(snapshot, &first, &request).unwrap();
+    let mut collector =
+        chessdb_exec::query::PageCollector::new(snapshot, &first, &request).unwrap();
     collector.push(GameId(0), &NoMetadata).unwrap();
     collector.push(GameId(19), &NoMetadata).unwrap();
-    let cursor = collector.finish().next.unwrap();
+    let cursor = collector.finish().unwrap().next.unwrap();
     let bytes = cursor.encode().unwrap();
     assert_eq!(
         q::Cursor::decode(&bytes, snapshot, &first, None).unwrap(),
@@ -222,7 +222,7 @@ fn query_extension_is_fail_closed_and_exactly_cursor_bound() {
     ));
     let request = q::PageRequest::new(1).unwrap().after(cursor);
     assert!(matches!(
-        q::PageCollector::new(snapshot, &changed, &request),
+        chessdb_exec::query::PageCollector::new(snapshot, &changed, &request),
         Err(q::QueryError::CursorQueryMismatch)
     ));
 }

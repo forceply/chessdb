@@ -12,15 +12,17 @@ an independently maintained query model.
 2. Implement `query::Capabilities` for the selected reader. Validate
    required fields, record/board atoms, variation scope, projection, sort, annotation predicate and inventory before
    reading any record, even on an empty database.
-3. Compile `query::ReplayPlan::new(&query, &caps)`. Use its
+3. Optionally compile `chessdb_exec::query::ReplayPlan::new(&query, &caps)`. Use its
    conservative metadata/material/annotation decisions and native indexes
    only when they prove the same result; possible matches need exact
    verification. Unknown facts are not proof of absence.
-4. Expose borrowed `MetadataView`, `BorrowedRecords`, `BorrowedVariations`
-   and `annotation::BorrowedAnnotations` where applicable. Replay canonical
+4. Expose borrowed `MetadataView`, `BorrowedHeader`, `BorrowedMainline` and
+   `BorrowedVariations` where applicable. The optional executor supplies
+   `chessdb_exec::annotation::BorrowedAnnotations`. Replay canonical
    moves2 through GigaChess. The callback lifetime is transient; copy
    only selected result evidence. Reuse native scratch buffers.
-5. Use shared page and opening collectors. Bind cursors to the exact
+5. Use optional execution-crate page and opening collectors, or execute directly
+   with native ordering and `PageRequest::prepare`. Bind cursors to the exact
    query, target (where applicable), snapshot source/generation and
    ordering. Reject mismatched or stale cursors. Keep aggregate statistics,
    ranked rows and exact counts independent where possible.
@@ -81,13 +83,13 @@ and qualification links in [compatibility.md](compatibility.md).
 
 ## Minimal independent driver
 
-Run `cargo run --example minimal_driver`. The example implements only
-ReadDatabase, ReadSession and an optional typed DatabaseDriver factory, using
+Run `cargo run -p chessdb-conformance --example minimal_driver`. The example implements
+Database, Session, RecordBrowse, RecordRead and a typed DatabaseDriver factory, using
 a non-Send/non-Sync Rc-backed sorted record source and no native database
 dependency. It rejects counted browsing, supports sparse IDs including zero
 and u64::MAX, checks snapshot-bound cursors, and passes independent golden
 read conformance. A generic consumer also selects between two distinct
 concrete source implementations once per operation. This demonstrates API
 feasibility, not a native performance benchmark. Opening/search/writer
-profiles are independently optional. The package qualification compiles this
-example from the actual crate archive, not from the workspace source tree.
+profiles are independently optional. Registry-only workspace package qualification must also compile this example
+from the actual package archives before release.

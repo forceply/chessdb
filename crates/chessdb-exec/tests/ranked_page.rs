@@ -1,5 +1,6 @@
 //! Independent native-key and payload interoperability.
 use chessdb::{GameId, query::*};
+use chessdb_exec::query::{ExplorerCollector, ExplorerOutput, PageCollector, RankedPage};
 
 struct Year(Option<u32>);
 impl MetadataView for Year {
@@ -31,8 +32,8 @@ fn native_keys_preserve_payload_ties_missing_and_continuation() {
                 .unwrap();
             ids.push(id, &view).unwrap();
         }
-        let result = p.finish();
-        assert_eq!(result.0, ids.finish());
+        let result = p.finish().unwrap();
+        assert_eq!(result.0, ids.finish().unwrap());
         result
     };
     let (page, payloads) = collect(&first);
@@ -78,7 +79,7 @@ fn count_only_never_projects_rank_metadata() {
         collector.push(GameId(id), &NoFields).unwrap();
     }
     assert_eq!(
-        collector.finish(),
+        collector.finish().unwrap(),
         Page {
             ids: Vec::new(),
             next: None,
@@ -87,7 +88,6 @@ fn count_only_never_projects_rank_metadata() {
     );
 }
 
-#[cfg(feature = "reference-execution")]
 #[test]
 fn explorer_count_only_does_not_read_rank_or_score_facts() {
     struct Caps;
@@ -130,7 +130,7 @@ fn explorer_count_only_does_not_read_rank_or_score_facts() {
     for id in [0, 19, u64::MAX] {
         c.push(GameId(id), 513, None, &NoFields).unwrap();
     }
-    let page = c.finish();
+    let page = c.finish().unwrap();
     assert_eq!(page.total, 3);
     assert_eq!(page.page.exact_total, Some(3));
     assert!(page.rows.is_empty() && page.continuations.is_empty());

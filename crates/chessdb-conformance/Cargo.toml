@@ -11,3 +11,5 @@ readme = "README.md"
 chessdb = { path = "../..", version = "0.2.1", default-features = false }
 [dev-dependencies]
 gigachess = { version = "0.4.1", default-features = false }
+
+chessdb-exec = { path = "../chessdb-exec", version = "0.2.1" }

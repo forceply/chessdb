@@ -27,7 +27,19 @@ backends can use ChessDB and GigaChess directly. There is no mandatory
 wrapper layer, dynamic dispatch, intermediate game conversion or database
 engine bundled into the crate.
 
-## Installation
+## Development workspace (unreleased)
+
+The approved 0.3 architecture separates three independently selectable crates:
+
+- `chessdb`: portable contracts, logical records and lightweight semantic primitives.
+- `chessdb-exec`: optional compiled matching, replay, ranking and aggregation.
+- `chessdb-conformance`: independent golden-fixture checks for driver tests.
+
+Core does not depend on either other crate. Native consumers use their own
+execution or opt into the reusable algorithms. This branch is not a release:
+existing 0.2.0 users must use its version-matched documentation.
+
+## Installation (published 0.2)
 
 ChessDB 0.2.0 is published. Use the current canonical contracts with:
 
@@ -110,11 +122,11 @@ Rust 1.88 minimum (verified by CI); CI also checks the pinned contemporary
 toolchain on Linux, macOS and Windows, x64 and ARM64.
 
 ```sh
-cargo fmt --check
-cargo clippy --locked --all-targets --all-features -- -D warnings
-cargo test --locked --all-features
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+cargo test --locked --workspace --all-features
 cargo run --locked --example typed_query
-cargo doc --locked --no-deps --all-features
+cargo doc --locked --workspace --no-deps --all-features
 ```
 
 Use [OpenSpec](https://github.com/Fission-AI/OpenSpec) for semantic or API

@@ -1,6 +1,6 @@
 use crate::matcher::Pattern;
-use crate::query::{FragmentCondition, Persistence, VariationScope, Window};
-use crate::{Fragment, Man, MoveNumbering};
+use chessdb::query::{FragmentCondition, Persistence, VariationScope, Window};
+use chessdb::{Fragment, Man, MoveNumbering};
 use gigachess::{Board, Color, Role, Square};
 
 fn expected(q: &FragmentCondition, b: &Board) -> bool {
@@ -78,16 +78,13 @@ fn independent_square_oracle() {
         )
     };
     for i in 0..4096 {
-        let q = FragmentCondition {
-            look_for: Fragment { men: vec![man()] },
-            alternatives: Fragment {
-                men: vec![man(), man()],
-            },
-            exclude: Fragment { men: vec![man()] },
-            mirror_horizontal: i & 1 != 0,
-            mirror_vertical: i & 2 != 0,
-            ..Default::default()
+        let mut q = FragmentCondition::new(Fragment { men: vec![man()] });
+        q.alternatives = Fragment {
+            men: vec![man(), man()],
         };
+        q.exclude = Fragment { men: vec![man()] };
+        q.mirror_horizontal = i & 1 != 0;
+        q.mirror_vertical = i & 2 != 0;
         q.validate().unwrap();
         let p = Pattern::new(&q).unwrap();
         for b in &boards {
@@ -128,13 +125,10 @@ fn deliberate_mirror_or_exclude_controls() {
             false,
         ),
     ] {
-        let q = FragmentCondition {
-            look_for: Fragment { men: vec![look] },
-            alternatives: Fragment { men: vec![or] },
-            exclude: Fragment { men: vec![exclude] },
-            mirror_horizontal: mirror,
-            ..Default::default()
-        };
+        let mut q = FragmentCondition::new(Fragment { men: vec![look] });
+        q.alternatives = Fragment { men: vec![or] };
+        q.exclude = Fragment { men: vec![exclude] };
+        q.mirror_horizontal = mirror;
         assert_eq!(expected(&q, &b), want);
         assert_eq!(Pattern::new(&q).unwrap().holds(&b), want);
     }
@@ -153,8 +147,8 @@ fn branch_local_and_inclusive() {
 #[test]
 fn id_width_checked() {
     assert_eq!(
-        u32::try_from(crate::GameId::from(u32::MAX)).unwrap(),
+        u32::try_from(chessdb::GameId::from(u32::MAX)).unwrap(),
         u32::MAX
     );
-    assert!(u32::try_from(crate::GameId(u64::from(u32::MAX) + 1)).is_err());
+    assert!(u32::try_from(chessdb::GameId(u64::from(u32::MAX) + 1)).is_err());
 }

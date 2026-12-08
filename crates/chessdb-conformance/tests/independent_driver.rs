@@ -68,7 +68,8 @@ impl RecordBrowse for FixtureSession<'_> {
             return Err(Error::Unsupported("record scope"));
         }
         let query = q::Query::new(q::Expr::True).with_eligibility(scope);
-        let mut collector = q::PageCollector::new(self.snapshot(), &query, request)?;
+        let mut collector =
+            chessdb_exec::query::PageCollector::new(self.snapshot(), &query, request)?;
         for (&id, record) in &self.0.records {
             self.1.check()?;
             if scope.accepts(record.attributes.kind) && !self.0.deleted.contains(&id) {
@@ -78,7 +79,7 @@ impl RecordBrowse for FixtureSession<'_> {
                 }
             }
         }
-        Ok(collector.finish())
+        Ok(collector.finish()?)
     }
 }
 impl RecordRead for FixtureSession<'_> {
@@ -313,14 +314,15 @@ impl FixtureSession<'_> {
         query: &q::Query,
         target: &q::ExactPosition,
         request: &q::PageRequest,
-        mode: q::ExplorerOutput,
-    ) -> Result<q::ExplorerPage, Error> {
+        mode: chessdb_exec::query::ExplorerOutput,
+    ) -> Result<chessdb_exec::query::ExplorerPage, Error> {
         self.1.check()?;
         q::validate_capabilities(query, &ExplorerCaps)?;
         if !matches!(query.expression(), q::Expr::True) {
             return Err(Error::Unsupported("independent opening selection"));
         }
-        let mut ranked = q::RankedPage::new(self.snapshot(), query, request, Some(target))?;
+        let mut ranked =
+            chessdb_exec::query::RankedPage::new(self.snapshot(), query, request, Some(target))?;
         let mut continuations: BTreeMap<Option<u16>, q::ExplorerStats> = BTreeMap::new();
         let mut total = 0u64;
         for (&id, record) in &self.0.records {
@@ -337,10 +339,10 @@ impl FixtureSession<'_> {
                 let next = game.line.moves.get(ply).map(|node| node.word);
                 if target.holds(&board) {
                     total += 1;
-                    if mode != q::ExplorerOutput::Rows {
+                    if mode != chessdb_exec::query::ExplorerOutput::Rows {
                         continuations.entry(next).or_default().observe(&facts)?;
                     }
-                    if mode != q::ExplorerOutput::Statistics {
+                    if mode != chessdb_exec::query::ExplorerOutput::Statistics {
                         ranked.push(
                             id,
                             &facts,
@@ -359,12 +361,12 @@ impl FixtureSession<'_> {
                         .map_err(|_| Error::Corrupt("independent illegal move".into()))?;
                 }
             }
-            if mode == q::ExplorerOutput::Rows && ranked.ordered_id_complete() {
+            if mode == chessdb_exec::query::ExplorerOutput::Rows && ranked.ordered_id_complete() {
                 break;
             }
         }
-        let (page, rows) = ranked.finish();
-        Ok(q::ExplorerPage {
+        let (page, rows) = ranked.finish()?;
+        Ok(chessdb_exec::query::ExplorerPage {
             snapshot: self.snapshot(),
             total,
             continuations,
@@ -385,7 +387,7 @@ impl chessdb::read::OpeningStatistics for FixtureSession<'_> {
                 &selection,
                 target,
                 &q::PageRequest::new(1)?,
-                q::ExplorerOutput::Statistics,
+                chessdb_exec::query::ExplorerOutput::Statistics,
             )?
             .into_statistics(&selection, target))
     }
@@ -397,7 +399,7 @@ impl chessdb::read::OpeningCount for FixtureSession<'_> {
                 &query.clone().with_sort(q::Sort::Id),
                 target,
                 &q::PageRequest::count_only(),
-                q::ExplorerOutput::Rows,
+                chessdb_exec::query::ExplorerOutput::Rows,
             )?
             .total)
     }
@@ -410,7 +412,12 @@ impl chessdb::read::OpeningRows for FixtureSession<'_> {
         request: &q::PageRequest,
     ) -> Result<q::OpeningRows, Error> {
         Ok(self
-            .explore(query, target, request, q::ExplorerOutput::Rows)?
+            .explore(
+                query,
+                target,
+                request,
+                chessdb_exec::query::ExplorerOutput::Rows,
+            )?
             .into_rows())
     }
 }
@@ -594,7 +601,8 @@ impl FixtureSession<'_> {
         self.1.check()?;
         q::validate_capabilities(query, &IdCapabilities)?;
         let plan = IdPlan::compile(query.expression())?;
-        let mut collector = q::PageCollector::new(self.snapshot(), query, request)?;
+        let mut collector =
+            chessdb_exec::query::PageCollector::new(self.snapshot(), query, request)?;
         for (&id, record) in &self.0.records {
             self.1.check()?;
             if !self.0.deleted.contains(&id)
@@ -607,7 +615,7 @@ impl FixtureSession<'_> {
                 }
             }
         }
-        Ok(collector.finish())
+        Ok(collector.finish()?)
     }
 }
 #[test]
@@ -766,7 +774,8 @@ impl chessdb::lifecycle::LifecycleRead for FixtureSession<'_> {
             return Err(Error::Unsupported("lifecycle selection"));
         }
         let query = chessdb::lifecycle::selection_query(kind, state);
-        let mut collector = q::PageCollector::new(self.snapshot(), &query, request)?;
+        let mut collector =
+            chessdb_exec::query::PageCollector::new(self.snapshot(), &query, request)?;
         for &id in self.0.records.keys() {
             let identity = self.record_identity(id)?;
             if identity.kind.is_some_and(|k| kind.accepts(k)) && state.accepts(identity.state) {
@@ -776,7 +785,7 @@ impl chessdb::lifecycle::LifecycleRead for FixtureSession<'_> {
                 }
             }
         }
-        Ok(collector.finish())
+        Ok(collector.finish()?)
     }
     fn read_selected(
         &self,
