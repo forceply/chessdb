@@ -36,6 +36,30 @@ impl RatingKind {
         system: RatingSystem::Elo,
         category: RatingCategory::Unspecified,
     };
+    /// Enumerate the standardized rating kinds, including ordinary Elo.
+    /// Order and cardinality are not native storage identifiers.
+    pub fn all() -> impl Iterator<Item = Self> {
+        [
+            RatingSystem::Elo,
+            RatingSystem::Generic,
+            RatingSystem::Iccf,
+            RatingSystem::Uscf,
+            RatingSystem::Dwz,
+            RatingSystem::Ecf,
+        ]
+        .into_iter()
+        .flat_map(|system| {
+            [
+                RatingCategory::Unspecified,
+                RatingCategory::Classical,
+                RatingCategory::Rapid,
+                RatingCategory::Blitz,
+                RatingCategory::Correspondence,
+            ]
+            .into_iter()
+            .map(move |category| Self { system, category })
+        })
+    }
     /// Private logical bit index, independent of native rating codes.
     pub(super) const fn bit(self) -> u32 {
         let system = match self.system {

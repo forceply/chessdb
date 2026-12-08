@@ -3,10 +3,63 @@ use super::*;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+enum PresentRatings {
+    #[default]
+    Empty,
+    One(Rating),
+    Many(Vec<Rating>),
+}
+impl PresentRatings {
+    fn slice(&self) -> &[Rating] {
+        match self {
+            Self::Empty => &[],
+            Self::One(v) => std::slice::from_ref(v),
+            Self::Many(v) => v,
+        }
+    }
+    fn insert(&mut self, rating: Rating) {
+        match self {
+            Self::Empty => *self = Self::One(rating),
+            Self::One(v) if v.kind == rating.kind => *v = rating,
+            Self::One(v) => {
+                let mut pair = [*v, rating];
+                pair.sort_unstable_by_key(|v| v.kind.bit());
+                *self = Self::Many(Vec::from(pair));
+            }
+            Self::Many(v) => {
+                let bit = rating.kind.bit();
+                match v.binary_search_by_key(&bit, |r| r.kind.bit()) {
+                    Ok(i) => v[i] = rating,
+                    Err(i) => v.insert(i, rating),
+                }
+            }
+        }
+    }
+    fn remove(&mut self, kind: RatingKind) {
+        match self {
+            Self::One(v) if v.kind == kind => *self = Self::Empty,
+            Self::Many(v) => {
+                if let Ok(i) = v.binary_search_by_key(&kind.bit(), |r| r.kind.bit()) {
+                    v.remove(i);
+                    if v.len() == 1 {
+                        *self = Self::One(v[0]);
+                    }
+                }
+            }
+            _ => (),
+        }
+    }
+    fn valid_shape(&self) -> bool {
+        !matches!(self,Self::Many(v) if v.len()<2)
+    }
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "RatingWire"))]
 pub struct SparseRatings {
     supported: u32,
     undecodable: u32,
-    values: Vec<Rating>,
+    values: PresentRatings,
 }
 impl SparseRatings {
     /// Set a supplemental rating fact. Ordinary Elo is owned by Header.
@@ -16,7 +69,6 @@ impl SparseRatings {
             return Err(crate::record::Error::Invalid("supplemental rating".into()));
         }
         let bit = kind.bit();
-        let index = self.values.iter().position(|r| r.kind == kind);
         self.supported &= !bit;
         self.undecodable &= !bit;
         match fact {
@@ -32,18 +84,11 @@ impl SparseRatings {
                     kind,
                     value: Fact::Value(v),
                 };
-                if let Some(i) = index {
-                    self.values[i] = rating;
-                } else {
-                    let i = self.values.partition_point(|r| r.kind.bit() < bit);
-                    self.values.insert(i, rating);
-                }
+                self.values.insert(rating);
                 return Ok(());
             }
         }
-        if let Some(i) = index {
-            self.values.remove(i);
-        }
+        self.values.remove(kind);
         Ok(())
     }
     #[inline]
@@ -56,24 +101,58 @@ impl SparseRatings {
             return Fact::Undecodable;
         }
         self.values
+            .slice()
             .iter()
             .find(|r| r.kind == kind)
             .map_or(Fact::Missing, |r| r.value)
     }
     /// Present values only, not one allocation/entry per supported kind.
     pub fn values(&self) -> &[Rating] {
-        &self.values
+        self.values.slice()
+    }
+    /// Enumerate supported supplemental facts, including missing and
+    /// undecodable states. No allocation, and no exposed physical mask.
+    pub fn facts(&self) -> impl Iterator<Item = Rating> + '_ {
+        RatingKind::all().filter_map(|kind| {
+            let value = self.get(kind);
+            (value != Fact::Unsupported).then_some(Rating { kind, value })
+        })
     }
     fn valid(&self) -> bool {
         self.supported & !((1u32 << 30) - 1) == 0
             && self.supported & RatingKind::ELO.bit() == 0
             && self.undecodable & !self.supported == 0
-            && self.values.iter().enumerate().all(|(i, r)| {
+            && self.values.valid_shape()
+            && self.values.slice().iter().enumerate().all(|(i, r)| {
                 matches!(r.value,Fact::Value(n) if n>0)
                     && self.supported & r.kind.bit() != 0
                     && self.undecodable & r.kind.bit() == 0
-                    && (i == 0 || self.values[i - 1].kind.bit() < r.kind.bit())
+                    && (i == 0 || self.values.slice()[i - 1].kind.bit() < r.kind.bit())
             })
+    }
+}
+
+#[cfg(feature = "serde")]
+#[derive(serde::Deserialize)]
+struct RatingWire {
+    supported: u32,
+    undecodable: u32,
+    values: PresentRatings,
+}
+#[cfg(feature = "serde")]
+impl TryFrom<RatingWire> for SparseRatings {
+    type Error = &'static str;
+    fn try_from(w: RatingWire) -> std::result::Result<Self, Self::Error> {
+        let value = Self {
+            supported: w.supported,
+            undecodable: w.undecodable,
+            values: w.values,
+        };
+        if value.valid() {
+            Ok(value)
+        } else {
+            Err("invalid sparse rating coverage")
+        }
     }
 }
 
@@ -108,6 +187,7 @@ impl AdditionalMetadata {
         self.details
             .get_or_insert_with(|| Box::new(MetadataDetails::default()))
     }
+    #[inline]
     pub fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
         self.details.as_ref().map_or(Fact::Unsupported, |d| {
             d.ratings[match side {
@@ -117,6 +197,7 @@ impl AdditionalMetadata {
             .get(kind)
         })
     }
+    #[inline]
     pub fn count(&self, unit: CountUnit) -> Fact<ReportedCount> {
         self.counts[match unit {
             CountUnit::Plies => 0,

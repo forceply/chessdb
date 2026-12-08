@@ -95,6 +95,7 @@ pub struct PlayableRecord {
 /// The owned logical record exposes the same metadata vocabulary as native
 /// lazy borrowed views. No query engine must construct this owned record.
 impl MetadataView for PlayableRecord {
+    #[inline]
     fn text(&self, field: TextField) -> Fact<&str> {
         let h = &self.game.header;
         let a = &self.attributes;
@@ -143,12 +144,14 @@ impl MetadataView for PlayableRecord {
         let d = self.game.header.date;
         crate::query::date_fact(d.year_opt(), d.month, d.day)
     }
+    #[inline]
     fn event_date(&self) -> Fact<PartialDate> {
         self.attributes
             .additional
             .as_ref()
             .map_or(Fact::Unsupported, |m| m.event_date)
     }
+    #[inline]
     fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
         if kind == RatingKind::ELO {
             match side {
@@ -162,18 +165,21 @@ impl MetadataView for PlayableRecord {
                 .map_or(Fact::Unsupported, |m| m.rating(side, kind))
         }
     }
+    #[inline]
     fn reported_count(&self, unit: CountUnit) -> Fact<ReportedCount> {
         self.attributes
             .additional
             .as_ref()
             .map_or(Fact::Unsupported, |m| m.count(unit))
     }
+    #[inline]
     fn award_method(&self) -> Fact<AwardMethod> {
         self.attributes
             .additional
             .as_ref()
             .map_or(Fact::Unsupported, |m| m.award_method)
     }
+    #[inline]
     fn score(&self) -> Fact<Score> {
         self.game.header.result
     }

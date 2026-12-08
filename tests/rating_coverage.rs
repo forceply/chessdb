@@ -93,3 +93,48 @@ fn sparse_values_are_canonical_and_replace_states() {
     assert!(a.set(k[0], Fact::Value(1)).is_err());
     assert!(a.set(k[2], Fact::Value(0)).is_err());
 }
+
+#[test]
+fn coverage_enumeration_and_inline_value_transitions() {
+    let ks = kinds();
+    let mut ratings = SparseRatings::default();
+    ratings.set(ks[1], Fact::Missing).unwrap();
+    ratings.set(ks[2], Fact::Value(u32::MAX)).unwrap();
+    ratings.set(ks[3], Fact::Undecodable).unwrap();
+    let expected = [
+        Rating {
+            kind: ks[1],
+            value: Fact::Missing,
+        },
+        Rating {
+            kind: ks[2],
+            value: Fact::Value(u32::MAX),
+        },
+        Rating {
+            kind: ks[3],
+            value: Fact::Undecodable,
+        },
+    ];
+    assert_eq!(ratings.facts().collect::<Vec<_>>(), expected);
+    let original = ratings.clone();
+    ratings.set(ks[4], Fact::Value(2000)).unwrap();
+    ratings.set(ks[4], Fact::Unsupported).unwrap();
+    assert_eq!(original, ratings);
+    assert_eq!(RatingKind::all().count(), 30);
+}
+#[cfg(feature = "serde")]
+#[test]
+fn invalid_wire_masks_and_value_shapes_are_rejected() {
+    for data in [
+        r#"{"supported":1,"undecodable":0,"values":"Empty"}"#,
+        r#"{"supported":0,"undecodable":32,"values":"Empty"}"#,
+        r#"{"supported":2147483648,"undecodable":0,"values":"Empty"}"#,
+        r#"{"supported":32,"undecodable":0,"values":{"Many":[]}}"#,
+        r#"{"supported":32,"undecodable":32,"values":{"One":{"kind":{"system":"Generic","category":"Unspecified"},"value":{"Value":1}}}}"#,
+    ] {
+        assert!(
+            serde_json::from_str::<SparseRatings>(data).is_err(),
+            "{data}"
+        );
+    }
+}
