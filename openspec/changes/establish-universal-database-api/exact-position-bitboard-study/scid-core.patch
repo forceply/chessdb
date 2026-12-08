@@ -1,0 +1,26 @@
+diff --git a/src/query.rs b/src/query.rs
+index e4f4a8f..509d791 100644
+--- a/src/query.rs
++++ b/src/query.rs
+@@ -462,6 +462,21 @@ impl ExactPosition {
+             ep: Self::legal_ep(b),
+         }
+     }
++    /// Canonical bitboard of all pieces of this color and role, using
++    /// GigaChess square numbering. Borrows the existing exact identity;
++    /// does not reconstruct a board or serialize the key.
++    ///
++    /// The ordering of the private bitboard array and serialized key
++    /// is not part of this accessor's contract.
++    #[inline]
++    pub const fn piece_bb(&self, color: Color, role: Role) -> u64 {
++        let offset = match color {
++            Color::White => 0,
++            Color::Black => 6,
++        };
++        self.pieces[offset + role.index()]
++    }
++
+     fn legal_ep(b: &Board) -> u8 {
+         b.en_passant()
+             .filter(|&sq| {

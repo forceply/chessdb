@@ -124,3 +124,15 @@ Do not assume the organization transfer has already happened.
   and mode-free MatchCount restore isolated flagged cells. Retain as
   experimental, not release-qualified. F-06 architecture implemented;
   packaging, native adoption and performance remain open.
+
+## Canonical exact-position bitboards (ScidVault transfer finding)
+
+Add generalized ExactPosition::piece_bb(Color, Role) as an additive
+remediation candidate. No new key layout contract or reachability
+abstraction. Isolated pawn and dynamic piece extraction improvements,
+all twelve masks checked against GigaChess and historical key oracle.
+Old-pin SCID local native comparisons preserve results and certification;
+two non-reproducing timing flags remain unresolved, so no native
+performance acceptance or production repin. Full evidence:
+exact-position-bitboard-study/README.md. Prior remediation
+run 48025528099 passed all six platforms and MSRV before this addition.

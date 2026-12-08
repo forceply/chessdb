@@ -1,0 +1,28 @@
+{
+  "core_baseline": "de3890912669c2f714b407ed5a2a2f6526987c29",
+  "core_experiment": "6c7d7e402817bd4e87c2d5e94585d247c6083bd4",
+  "candidate": "445d895ed7a46c5f0946d6411c925d7720012881",
+  "scid_driver": "cf29b7d0e36bfbfa64fefe95b3af141249e9b5a3",
+  "scid_core": "9412b8235a686c595d1a83fb1b1b500db6112d20",
+  "scid_fixture": "benini/scid@4a0d935680980ef135db089d7292bac18f76b1ca",
+  "compiler": "1.97.1",
+  "raw_sha256": {
+    "README.md": "3849ca342dbf75859c1ea20d6089cad5015ede72946e4be080f9956632d8931f",
+    "accessor-x86_64.asm": "42189aebe576353c62c9bebefa9ff15e7214dc24a8f5405a05db8849f9245ea9",
+    "build.py": "fc78c2b40a9f8333389ab1fb91e88f8561b993037d7cc03f9339071bb2249b4b",
+    "official.sha256": "34c9c8b3ab340dca2a16a4dced7fe4b6bbbe1e4f73a8bb35cb72c8b622111712",
+    "pair.json": "0b3e7b2f9089d25c7169b9b5accaf0230fe69722a09c1541eb8d1ba6ccf3efd9",
+    "pair.py": "ab1372f7aef75a76a3fb27ddb665ef7aa6d2d978feaecacc15bbea740bd63617",
+    "probe-A.rs": "5661d18d03d51fa95d77412ed1bb0ad3cb0dc60e10438d5017dcc689e6c2d7b6",
+    "probe-B.rs": "5d52b91ef6867a55dd2b5db60f3bdb712c414f6accf2183ac3368a66ab706fa0",
+    "scid-consumer.patch": "5eab67bad3be859b6186598b5e95add53e1de880217eca01b72df137b97446a3",
+    "scid-core.patch": "f92dd129148ca2b410049918a083030459c6a246e4482ea38bf2020349b70226",
+    "scid-dependency.patch.gz": "7d08510f84329c0717cddf9a9e80025ab3f20805062d70f8ed502fd704aa2539",
+    "scid-pair-repeat.json.gz": "7853f1791ccdafeb10679a704f49902ad65e2487927f89fb895831ba95504ed0",
+    "scid-pair.json.gz": "f606514743f6827715fa54cd997bdb6b9af72528afe2ce493fa9efda040d2e47",
+    "scid-summary-repeat.json": "9dd3364bb5bc6cfe251fa298974aebad84533288c5a2e326aa82b610907e3701",
+    "scid-summary.json": "1ad1c8ed6d5df4770a2424fed435387d70a7f5f3eed5e0434e68d738a18981eb",
+    "scid_pair.py": "c3d35de09632b1b6a54c52ba0dcbffc5883244ba7442d23000db15be133cf755",
+    "scid_pair_repeat.py": "04c3bc375c2658f24a141ea18c614c25fe73357e257ab22c6b3a3e784ae63e0e"
+  }
+}
