@@ -72,6 +72,47 @@ pub enum Attachment<'a> {
     },
     Unknown,
 }
+/// Membership-only observation of a known native attachment. This
+/// deliberately carries no witness coordinates or provenance. Use
+/// [Attachment] when delivering actual occurrences.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ObservedScope {
+    Record,
+    Initial,
+    MainlineMove,
+    VariationMove,
+    UnresolvedMove,
+    Unknown,
+}
+impl ObservedScope {
+    #[inline]
+    pub const fn from_attachment(attachment: Attachment<'_>) -> Self {
+        match attachment {
+            Attachment::Record => Self::Record,
+            Attachment::Initial { .. } => Self::Initial,
+            Attachment::Move { path, .. } if path.is_empty() => Self::MainlineMove,
+            Attachment::Move { .. } => Self::VariationMove,
+            Attachment::UnresolvedMove { .. } => Self::UnresolvedMove,
+            Attachment::Unknown => Self::Unknown,
+        }
+    }
+    /// Preserve the attachment-specific three-valued membership semantics.
+    #[inline]
+    pub const fn matches(self, scope: Scope) -> crate::query::Truth {
+        use crate::query::Truth;
+        match (scope, self) {
+            (Scope::Any, _)
+            | (Scope::Record, Self::Record)
+            | (Scope::Initial, Self::Initial)
+            | (Scope::MainlineMove, Self::MainlineMove)
+            | (Scope::VariationMove, Self::VariationMove) => Truth::Yes,
+            (_, Self::Unknown)
+            | (Scope::MainlineMove | Scope::VariationMove, Self::UnresolvedMove) => Truth::Unknown,
+            _ => Truth::No,
+        }
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Value<'a> {

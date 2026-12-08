@@ -56,35 +56,29 @@ impl Scan<'_> {
         scratch: &mut String,
         cancel: Cancellation<'_>,
     ) -> Result<()> {
+        self.observe_scope(
+            ObservedScope::from_attachment(item.attachment),
+            item.value,
+            scratch,
+            cancel,
+        )
+    }
+    /// Observe membership without constructing a path, ply or provenance.
+    /// Incomplete source traversal must still be reported to finish().
+    #[inline]
+    pub fn observe_scope(
+        &mut self,
+        scope: ObservedScope,
+        item: Value<'_>,
+        scratch: &mut String,
+        cancel: Cancellation<'_>,
+    ) -> Result<()> {
         cancel.check()?;
-        let scope = match (self.compiled.predicate.scope, item.attachment) {
-            (Scope::Any, _)
-            | (Scope::Record, Attachment::Record)
-            | (Scope::Initial, Attachment::Initial { .. }) => Truth::Yes,
-            (Scope::MainlineMove, Attachment::Move { path, .. }) => {
-                if path.is_empty() {
-                    Truth::Yes
-                } else {
-                    Truth::No
-                }
-            }
-            (Scope::VariationMove, Attachment::Move { path, .. }) => {
-                if path.is_empty() {
-                    Truth::No
-                } else {
-                    Truth::Yes
-                }
-            }
-            (_, Attachment::Unknown)
-            | (Scope::MainlineMove | Scope::VariationMove, Attachment::UnresolvedMove { .. }) => {
-                Truth::Unknown
-            }
-            _ => Truth::No,
-        };
+        let scope = scope.matches(self.compiled.predicate.scope);
         if scope == Truth::No {
             return Ok(());
         }
-        let value = match (&self.compiled.predicate.criterion, item.value) {
+        let value = match (&self.compiled.predicate.criterion, item) {
             (Criterion::Any, _) => Truth::Yes,
             (_, Value::Opaque) => Truth::Unknown,
             (_, Value::OtherKnown) => Truth::No,
@@ -195,6 +189,110 @@ mod tests {
     }
     fn item<'a>(attachment: Attachment<'a>, value: Value<'a>) -> AnnotationRef<'a> {
         AnnotationRef::new(attachment, value, None)
+    }
+    #[test]
+    fn scope_only_matches_original_attachment_truth_table() {
+        use Truth::*;
+        let attachments = [
+            Attachment::Record,
+            Attachment::Initial { path: &[2, 0] },
+            Attachment::Move {
+                path: &[],
+                ply: 7,
+                placement: Placement::Before,
+            },
+            Attachment::Move {
+                path: &[3, 0],
+                ply: 7,
+                placement: Placement::After,
+            },
+            Attachment::UnresolvedMove {
+                stored_index: 42,
+                placement: Placement::Unspecified,
+            },
+            Attachment::Unknown,
+        ];
+        let scopes = [
+            Scope::Any,
+            Scope::Record,
+            Scope::Initial,
+            Scope::MainlineMove,
+            Scope::VariationMove,
+        ];
+        // Independent frozen truth table, not a comparison of two aliases.
+        let expected = [
+            [Yes, Yes, Yes, Yes, Yes, Yes],
+            [Yes, No, No, No, No, Unknown],
+            [No, Yes, No, No, No, Unknown],
+            [No, No, Yes, No, Unknown, Unknown],
+            [No, No, No, Yes, Unknown, Unknown],
+        ];
+        assert_eq!(std::mem::size_of::<ObservedScope>(), 1);
+        for (i, scope) in scopes.into_iter().enumerate() {
+            let p = pred(scope, Criterion::Any);
+            for (j, attachment) in attachments.into_iter().enumerate() {
+                let mut scan = p.scan();
+                scan.observe_scope(
+                    ObservedScope::from_attachment(attachment),
+                    Value::Opaque,
+                    &mut String::new(),
+                    Cancellation::default(),
+                )
+                .unwrap();
+                assert_eq!(scan.finish(true), expected[i][j]);
+                for criterion in [
+                    Criterion::Any,
+                    Criterion::Kind(Kind::Text),
+                    Criterion::WholeWord("cafe".into()),
+                    Criterion::Text {
+                        value: "cafe".into(),
+                        mode: TextMatch::Contains,
+                    },
+                    Criterion::Symbol(3),
+                ] {
+                    let p = pred(scope, criterion);
+                    for value in [
+                        Value::Text("Un café!"),
+                        Value::Text("absent"),
+                        Value::Symbol(3),
+                        Value::Symbols(&[1, 3]),
+                        Value::Kind(Kind::Text),
+                        Value::Opaque,
+                        Value::OtherKnown,
+                    ] {
+                        let mut full = p.scan();
+                        let mut compact = p.scan();
+                        full.observe(
+                            item(attachment, value),
+                            &mut String::new(),
+                            Cancellation::default(),
+                        )
+                        .unwrap();
+                        compact
+                            .observe_scope(
+                                ObservedScope::from_attachment(attachment),
+                                value,
+                                &mut String::new(),
+                                Cancellation::default(),
+                            )
+                            .unwrap();
+                        assert_eq!(full.finish(true), compact.finish(true));
+                    }
+                }
+            }
+        }
+        let p = pred(Scope::Any, Criterion::Any);
+        let stopped = || true;
+        assert!(
+            p.scan()
+                .observe_scope(
+                    ObservedScope::Record,
+                    Value::Opaque,
+                    &mut String::new(),
+                    Cancellation(Some(&stopped))
+                )
+                .is_err()
+        );
     }
     #[test]
     fn complete_absence_and_incomplete_source_are_distinct() {
