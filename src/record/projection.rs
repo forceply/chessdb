@@ -46,15 +46,20 @@ pub fn validate_game(game: &Game, cancel: &Cancel) -> Result<()> {
                 line(board, alt, c, depth + 1)?;
             }
             let m = Move::from_word(n.word);
-            if m != Move::NULL && !board.legal_moves().contains(&m) {
-                return Err(Error::Corrupt(format!(
-                    "noncanonical or illegal moves2 word {:04x}",
-                    n.word
-                )));
-            }
-            board
-                .play(m)
-                .map_err(|_| Error::Corrupt("illegal move".into()))?;
+            // The pinned GigaChess checked transition rejects noncanonical
+            // packed words and illegal moves. Exhaustive packed-word parity
+            // tests retain the former legal-list check as an independent
+            // oracle. Do not generate a full move list just to check one move.
+            board.play(m).map_err(|_| {
+                if m == Move::NULL {
+                    Error::Corrupt("illegal move".into())
+                } else {
+                    Error::Corrupt(format!(
+                        "noncanonical or illegal moves2 word {:04x}",
+                        n.word
+                    ))
+                }
+            })?;
         }
         Ok(())
     }
