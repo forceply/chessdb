@@ -23,7 +23,7 @@ def checkout(name, scratch):
     dst = scratch / name
     dst.mkdir()
     run("git", "init", "-q", dst)
-    run("git", "-C", dst, "fetch", "--depth=1", "https://github.com/" + ("forceply/" if name == "plybyte" else "itshak/") + name + ".git", PINS[name])
+    run("git", "-C", dst, "fetch", "--depth=1", "https://github.com/" + ("forceply/" if name in ("plybyte", "scidvault") else "itshak/") + name + ".git", PINS[name])
     run("git", "-C", dst, "checkout", "--detach", "FETCH_HEAD")
     assert subprocess.check_output(["git", "-C", str(dst), "rev-parse", "HEAD"], text=True).strip() == PINS[name]
     return dst
@@ -48,6 +48,20 @@ def patch_manifest(path, cb=None):
     before += "".join(n+" = { path = "+json.dumps(str(p))+" }\n" for n,p in overrides.items())
     tomllib.loads(before)
     path.write_text(before)
+
+def patch_scid_manifest(path):
+    # ScidVault still deliberately has a private driver. Test that real
+    # implementation with its exact source and test suite; do not expose
+    # a synthetic public adapter just to exercise a trait.
+    text = path.read_text()
+    source = tomllib.loads(text)["dependencies"]
+    for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec")):
+        assert source[name]["git"].endswith("/chessdb.git")
+        text, count = re.subn(r"(?m)^"+re.escape(name)+r" = \{[^\n]+\}$",
+                             lambda _: name+" = { path = "+json.dumps(str(local))+" }", text)
+        assert count == 1, name
+    tomllib.loads(text)
+    path.write_text(text)
 
 def resolve(manifest):
     run("cargo", "update", "--workspace", "--manifest-path", manifest)
@@ -77,6 +91,8 @@ def main():
     scratch.mkdir(parents=True, exist_ok=False)
     cb = checkout("cbvault", scratch)
     pb = checkout("plybyte", scratch)
+    scid = checkout("scidvault", scratch)
+    patch_scid_manifest(scid/"Cargo.toml")
     # Use the exact current common checkout and the coordinated native revisions.
     # Fixtures are private to the test workspace and must share the same source.
     patch_manifest(cb/"Cargo.toml")
@@ -93,6 +109,7 @@ def main():
         "cbvault": resolve(cb/"Cargo.toml"),
         "plybyte": resolve(pb/"Cargo.toml"),
         "paired": resolve(manifest),
+        "scidvault": resolve(scid/"Cargo.toml"),
     }
     assert len(set(ids.values())) == 1, ids
     if a.resolve_only:
@@ -103,6 +120,7 @@ def main():
     run("cargo","test","--locked","--manifest-path",pb/"Cargo.toml","-p","plybyte",
         "--features","native,cbvault,research","--test","native_preview","--test","canonical_native")
     run("cargo","test","--locked","--manifest-path",manifest,"--test","annotation_pair","--test","direct_native")
+    run("cargo","test","--locked","--manifest-path",scid/"Cargo.toml","--all-features")
     (scratch/"receipt.json").write_text(json.dumps({"passed":True,"pins":PINS,"common_and_gigachess_ids":ids,
         "registry_gigachess":True,"chessdb_revision":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()},indent=2)+"\n")
 

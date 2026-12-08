@@ -84,7 +84,7 @@ jobs:
             target/package/chessdb-*.crate
             target/package/receipt.json
   downstream:
-    name: Native CBVault and PlyByte integration
+    name: Native CBVault, PlyByte and private ScidVault integration
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
