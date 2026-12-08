@@ -85,31 +85,68 @@ pub struct MetadataDetails {
     pub undecodable_text: Vec<TextField>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Builder and borrowed scalar facts. Neither is a physical format.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub struct AdditionalMetadata {
+pub struct MetadataScalars {
     pub event_date: Fact<PartialDate>,
     pub award_method: Fact<AwardMethod>,
     pub counts: [Fact<ReportedCount>; 2],
-    pub details: Option<Box<MetadataDetails>>,
 }
-impl Default for AdditionalMetadata {
+impl Default for MetadataScalars {
     fn default() -> Self {
         Self {
             event_date: Fact::Unsupported,
             award_method: Fact::Unsupported,
             counts: [Fact::Unsupported; 2],
-            details: None,
         }
     }
 }
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct RichMetadata {
+    pub scalars: MetadataScalars,
+    pub details: MetadataDetails,
+}
+/// Zero allocations for absent metadata, exactly one outer allocation for
+/// either populated shape. Build details before choosing a representation.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum AdditionalMetadata {
+    #[default]
+    Absent,
+    Scalars(Box<MetadataScalars>),
+    Rich(Box<RichMetadata>),
+}
 impl AdditionalMetadata {
-    pub fn details_mut(&mut self) -> &mut MetadataDetails {
-        self.details
-            .get_or_insert_with(|| Box::new(MetadataDetails::default()))
+    pub fn new(scalars: MetadataScalars, details: MetadataDetails) -> Self {
+        if details == MetadataDetails::default() {
+            if scalars == MetadataScalars::default() {
+                Self::Absent
+            } else {
+                Self::Scalars(Box::new(scalars))
+            }
+        } else {
+            Self::Rich(Box::new(RichMetadata { scalars, details }))
+        }
+    }
+    #[inline]
+    pub fn scalars(&self) -> MetadataScalars {
+        match self {
+            Self::Absent => MetadataScalars::default(),
+            Self::Scalars(s) => **s,
+            Self::Rich(r) => r.scalars,
+        }
+    }
+    #[inline]
+    pub fn details(&self) -> Option<&MetadataDetails> {
+        match self {
+            Self::Rich(r) => Some(&r.details),
+            _ => None,
+        }
     }
     pub fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
-        self.details.as_ref().map_or(Fact::Unsupported, |d| {
+        self.details().map_or(Fact::Unsupported, |d| {
             d.ratings[match side {
                 PlayerSide::White => 0,
                 PlayerSide::Black => 1,
@@ -118,26 +155,25 @@ impl AdditionalMetadata {
         })
     }
     pub fn count(&self, unit: CountUnit) -> Fact<ReportedCount> {
-        self.counts[match unit {
+        self.scalars().counts[match unit {
             CountUnit::Plies => 0,
             CountUnit::FullMoves => 1,
         }]
     }
     pub fn valid_for_record(&self, score: Fact<Score>) -> bool {
         self.valid()
-            && (!matches!(self.award_method, Fact::Value(_))
+            && (!matches!(self.scalars().award_method, Fact::Value(_))
                 || matches!(
                     score,
                     Fact::Value(Score::WhiteWin | Score::BlackWin | Score::Draw | Score::BothLost)
                 ))
     }
     pub fn valid(&self) -> bool {
-        self.details
-            .as_ref()
+        self.details()
             .is_none_or(|d| d.ratings.iter().all(SparseRatings::valid))
             && [CountUnit::Plies, CountUnit::FullMoves]
                 .into_iter()
                 .all(|u| !matches!(self.count(u),Fact::Value(c) if c.unit!=u || !c.valid()))
-            && !matches!(self.event_date,Fact::Value(d) if !d.valid())
+            && !matches!(self.scalars().event_date,Fact::Value(d) if !d.valid())
     }
 }

@@ -33,8 +33,8 @@ fn kinds() -> [RatingKind; 7] {
 #[test]
 fn scid_coverage_requires_no_missing_value_entries() {
     let kinds = kinds();
-    let mut extra = AdditionalMetadata::default();
-    let w = &mut extra.details_mut().ratings[0];
+    let mut details = MetadataDetails::default();
+    let w = &mut details.ratings[0];
     for &k in &kinds[1..] {
         w.set(k, Fact::Missing).unwrap();
     }
@@ -65,6 +65,7 @@ fn scid_coverage_requires_no_missing_value_entries() {
     for &k in &kinds[1..] {
         assert_eq!(w.get(k), Fact::Undecodable);
     }
+    let extra = AdditionalMetadata::new(MetadataScalars::default(), details);
     assert_eq!(extra.rating(PlayerSide::Black, kinds[2]), Fact::Unsupported);
     assert!(extra.valid());
     #[cfg(feature = "serde")]

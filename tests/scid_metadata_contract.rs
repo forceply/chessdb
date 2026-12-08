@@ -104,15 +104,14 @@ fn owned_additional_facts_preserve_award_and_rating_identity() {
         category: RatingCategory::Unspecified,
     };
     let mut attributes = RecordAttributes::authored(&game).unwrap();
-    let mut extra = AdditionalMetadata {
+    let scalars = MetadataScalars {
         event_date: Fact::Value("2024.02".parse().unwrap()),
         award_method: Fact::Value(AwardMethod::Forfeit),
         ..Default::default()
     };
-    extra.details_mut().ratings[0]
-        .set(kind, Fact::Value(2400))
-        .unwrap();
-    attributes.additional = Some(Box::new(extra));
+    let mut details = MetadataDetails::default();
+    details.ratings[0].set(kind, Fact::Value(2400)).unwrap();
+    attributes.additional = AdditionalMetadata::new(scalars, details);
     attributes.validate_playable(&game).unwrap();
     let mut r = PlayableRecord { game, attributes };
     assert_eq!(r.award_method(), Fact::Value(AwardMethod::Forfeit));
@@ -130,12 +129,7 @@ fn owned_additional_facts_preserve_award_and_rating_identity() {
     assert!(r.attributes.validate_playable(&r.game).is_err());
     r.game.header.result = Fact::Value(Score::WhiteWin);
     assert!(
-        r.attributes
-            .additional
-            .as_mut()
-            .unwrap()
-            .details_mut()
-            .ratings[0]
+        SparseRatings::default()
             .set(RatingKind::ELO, Fact::Value(2500))
             .is_err()
     );

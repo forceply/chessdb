@@ -6,7 +6,9 @@ mod outcome;
 pub use outcome::{AwardMethod, ScoreFacts};
 mod owned;
 mod scalars;
-pub use owned::{AdditionalMetadata, MetadataDetails, SparseRatings};
+pub use owned::{
+    AdditionalMetadata, MetadataDetails, MetadataScalars, RichMetadata, SparseRatings,
+};
 pub use scalars::*;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Range {
