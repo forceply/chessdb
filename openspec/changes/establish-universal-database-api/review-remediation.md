@@ -136,3 +136,17 @@ two non-reproducing timing flags remain unresolved, so no native
 performance acceptance or production repin. Full evidence:
 exact-position-bitboard-study/README.md. Prior remediation
 run 48025528099 passed all six platforms and MSRV before this addition.
+
+## Owned metadata layout experiment
+
+F-02 scalar-inline, cold boxed payload prototype 8cb793591877004a76436caa8ad8bff2edc08d64.
+Full core tests and strict Clippy passed. Allocation and latency
+benefits for scalar-only/rich imports, but bare logical records grow
+40 bytes and bare bulk flags a 7.72% regression; repeat median +5.89%
+with interval including parity. Do not promote this layout or
+serialize it into PlyByte. Preserve baseline and all scalar facts.
+See owned-metadata-layout-study/README.md and raw evidence. Private
+physical codec and canonical metadata authority remain release gates.
+
+Accessor workspace CI 48028710261 passed all six platforms and MSRV.
+Native timing qualification remains open as documented.

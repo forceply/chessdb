@@ -1,0 +1,16 @@
+{
+  "baseline": "0326f169632227cecbef479ea29951cb4b384d28",
+  "prototype": "8cb793591877004a76436caa8ad8bff2edc08d64",
+  "rust": "1.97.1",
+  "rows": 100000,
+  "raw_sha256": {
+    "build.py": "e050788a20aef6c3d0c6f09204093235a85947e9fa1a157a551ce3bc8e6ec481",
+    "pair-bare-repeat.json": "992a4ec91a5acded6051a3d6a36bd5d0d25a519398e0f65d80fa60da56cf0f73",
+    "pair-bare-repeat.py": "915da769af5c4a53f6eb6270ce89d8dff88dce3d6739c5845069177afa4e3c03",
+    "pair.json": "e0ba33754fa5a4cd957925258005f59616bf72221e723996d39430d0f1548935",
+    "pair.py": "e456e4175aa869e5d00544c21d44373429beb4f9e3511068925fc2a9f36d98c8",
+    "probe-A.rs": "8c302e064ac11d89aaeccd145d6a4247e51e34e61ef9b95983fdffc7d9fb1211",
+    "probe-B.rs": "2cfab32e21a1813cf9f9a9022d29a0448359ac2119217fc09297f899a468fad7",
+    "probe.rs": "2cfab32e21a1813cf9f9a9022d29a0448359ac2119217fc09297f899a468fad7"
+  }
+}
