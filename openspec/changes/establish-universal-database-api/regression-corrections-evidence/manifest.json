@@ -145,5 +145,12 @@
     "run": "48008304237",
     "cells": 20,
     "complete_artifact": true
+  },
+  {
+    "file": "48008304237-scale.json.gz",
+    "sha256_uncompressed": "b53bca8e1b6e63395ac72a479e0b89152484a484700b0c6ead2ad9b119828873",
+    "run": "48008304237",
+    "cells": 20,
+    "complete_artifact": true
   }
 ]

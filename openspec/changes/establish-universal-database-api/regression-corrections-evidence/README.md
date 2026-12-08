@@ -112,3 +112,23 @@ The consolidated source set remains the previous pin until native
 corrections qualify and are integrated. API ownership disposition,
 capability audit, durable physical codec decision, and isolated BlindBase
 adoption remain open. No independent reviewer assignment yet.
+
+
+## Subsequent scale and correctness results
+
+Run 48008304237 completed all four tiers. Its scale artifact is included
+in the manifest. The candidate d81f852 has exactly one scale cell with
+a wholly positive paired latency interval: modern random PGN +0.89%
+(CI +0.32..+1.27%). Other tiers still contain the previously reported
+positive intervals. No zero-regression claim.
+
+Run 48008471832 completed successfully, including all six platform
+check-and-test jobs and nightly fuzz. New isolated candidate
+b753cc7dd101f85abbcc0535a47168230bb6a4ea retains concrete modern header
+references for retrieval and rendering. 27 focused tests and strict
+Clippy passed. Runs 48010300411 (paired) and 48010301068 (correctness)
+were still running at capture. This latest candidate is not integrated.
+
+The separate extended-row performance probe was not implemented:
+the execution request was blocked by the environment. Do not treat
+the ordinary opening fixtures as extended-row qualification.
