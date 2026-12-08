@@ -1,0 +1,292 @@
+{
+  "package": "chessdb",
+  "version": "0.2.1",
+  "revision": "e129543eaa1038871066cfd609203b9af9990a0f",
+  "lock_sha256": "0bf358ef433a34924c918c308fcc10ef65bf5ffbcb1f843d04e2014d2ee4a353",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-unknown-linux-gnu\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+  "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+  "profiles": [
+    {
+      "profile": "default",
+      "flags": [],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11590,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 848,
+        "function": 4146,
+        "struct": 131,
+        "impl": 5169,
+        "assoc_const": 218,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 54,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "348d8bb5b7fe3309ad83bfd3afe2621d8b130a6b591359e5c402b428057eba8a",
+      "unique_item_ids": 5615,
+      "source_items": 3072
+    },
+    {
+      "profile": "no-default",
+      "flags": [
+        "--no-default-features"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11418,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 836,
+        "function": 4066,
+        "struct": 127,
+        "impl": 5101,
+        "assoc_const": 214,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 50,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "eb5aca30de59e8546dbcb00043627c1b1f34c4632d9a4c2ae163aa00ef25b2e2",
+      "unique_item_ids": 5503,
+      "source_items": 3016
+    },
+    {
+      "profile": "all",
+      "flags": [
+        "--all-features"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11920,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 848,
+        "function": 4278,
+        "struct": 131,
+        "impl": 5367,
+        "assoc_const": 218,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 54,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "1c28b1bfe8c3ba9ab8ebf434177f0fa9cea9f1beb77011cc45621c53dea4f177",
+      "unique_item_ids": 5820,
+      "source_items": 3277
+    },
+    {
+      "profile": "features-active-lanes",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "active-lanes"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11418,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 836,
+        "function": 4066,
+        "struct": 127,
+        "impl": 5101,
+        "assoc_const": 214,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 50,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "eb5aca30de59e8546dbcb00043627c1b1f34c4632d9a4c2ae163aa00ef25b2e2",
+      "unique_item_ids": 5503,
+      "source_items": 3016
+    },
+    {
+      "profile": "features-reference-execution",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "reference-execution"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11590,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 848,
+        "function": 4146,
+        "struct": 131,
+        "impl": 5169,
+        "assoc_const": 218,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 54,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "348d8bb5b7fe3309ad83bfd3afe2621d8b130a6b591359e5c402b428057eba8a",
+      "unique_item_ids": 5615,
+      "source_items": 3072
+    },
+    {
+      "profile": "features-serde",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "serde"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11748,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 836,
+        "function": 4198,
+        "struct": 127,
+        "impl": 5299,
+        "assoc_const": 214,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 50,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "89cd6b4243bf9b9a0ff6f22088ba3f79f97a05d1bfd6cf2261e576f55fa19e5a",
+      "unique_item_ids": 5708,
+      "source_items": 3221
+    },
+    {
+      "profile": "features-active-lanes+reference-execution",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "active-lanes,reference-execution"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11590,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 848,
+        "function": 4146,
+        "struct": 131,
+        "impl": 5169,
+        "assoc_const": 218,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 54,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "348d8bb5b7fe3309ad83bfd3afe2621d8b130a6b591359e5c402b428057eba8a",
+      "unique_item_ids": 5615,
+      "source_items": 3072
+    },
+    {
+      "profile": "features-active-lanes+serde",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "active-lanes,serde"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11748,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 836,
+        "function": 4198,
+        "struct": 127,
+        "impl": 5299,
+        "assoc_const": 214,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 50,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "89cd6b4243bf9b9a0ff6f22088ba3f79f97a05d1bfd6cf2261e576f55fa19e5a",
+      "unique_item_ids": 5708,
+      "source_items": 3221
+    },
+    {
+      "profile": "features-reference-execution+serde",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "reference-execution,serde"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11920,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 848,
+        "function": 4278,
+        "struct": 131,
+        "impl": 5367,
+        "assoc_const": 218,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 54,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "1c28b1bfe8c3ba9ab8ebf434177f0fa9cea9f1beb77011cc45621c53dea4f177",
+      "unique_item_ids": 5820,
+      "source_items": 3277
+    },
+    {
+      "profile": "features-active-lanes+reference-execution+serde",
+      "flags": [
+        "--no-default-features",
+        "--features",
+        "active-lanes,reference-execution,serde"
+      ],
+      "exit": 0,
+      "rustdoc_format_version": 45,
+      "rows": 11920,
+      "kinds": {
+        "module": 21,
+        "trait": 31,
+        "assoc_type": 848,
+        "function": 4278,
+        "struct": 131,
+        "impl": 5367,
+        "assoc_const": 218,
+        "struct_field": 489,
+        "enum": 79,
+        "variant": 399,
+        "use": 54,
+        "constant": 2,
+        "type_alias": 3
+      },
+      "raw_sha256": "1c28b1bfe8c3ba9ab8ebf434177f0fa9cea9f1beb77011cc45621c53dea4f177",
+      "unique_item_ids": 5820,
+      "source_items": 3277
+    }
+  ]
+}
