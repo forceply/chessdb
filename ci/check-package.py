@@ -22,18 +22,33 @@ with tempfile.TemporaryDirectory(prefix="chessdb-package-") as tmp:
     unpack = d / f"chessdb-{version}"
     m = tomllib.loads((unpack/"Cargo.toml").read_text())
     assert m["package"]["name"] == "chessdb" and m["package"]["version"] == version
-    assert m["dependencies"]["gigachess"]["version"] == manifest["dependencies"]["gigachess"]
+    assert m["dependencies"]["gigachess"]["version"] == manifest["dependencies"]["gigachess"]["version"]
+    assert m["dependencies"]["gigachess"].get("default-features", True) == manifest["dependencies"]["gigachess"].get("default-features", True)
     assert set(m["dependencies"]) == {"gigachess","unicode-normalization","serde"}
     assert m["dependencies"]["serde"]["optional"]
     assert all("git" not in dep and "path" not in dep for dep in m["dependencies"].values())
-    for name in ("README.md","LICENSE","NOTICE","CHANGELOG.md","docs/backend-integration.md","examples/typed_query.rs","examples/minimal_driver.rs"):
+    for name in ("README.md","LICENSE","NOTICE","CHANGELOG.md","docs/backend-integration.md","examples/typed_query.rs"):
         assert (unpack/name).is_file(), name
     consumer = d/"consumer"
     (consumer/"src").mkdir(parents=True)
     (consumer/"Cargo.toml").write_text('[package]\nname="chessdb-external-consumer"\nversion="0.0.0"\nedition="2024"\n[dependencies]\nchessdb={path='+json.dumps(str(unpack))+'}\n')
-    for example in ("typed_query.rs", "minimal_driver.rs"):
-        shutil.copyfile(unpack/"examples"/example,consumer/"src/main.rs")
-        subprocess.run(["cargo","run","--manifest-path",str(consumer/"Cargo.toml")],check=True)
+    shutil.copyfile(unpack/"examples/typed_query.rs",consumer/"src/main.rs")
+    subprocess.run(["cargo","run","--manifest-path",str(consumer/"Cargo.toml")],check=True)
+    # The independent minimal driver now belongs to conformance, not core.
+    # Compile it against the actual extracted archive, not the checkout.
+    conformance = d/"conformance"
+    (conformance/"src").mkdir(parents=True)
+    shutil.copyfile(ROOT/"crates/chessdb-conformance/src/lib.rs", conformance/"src/lib.rs")
+    (conformance/"Cargo.toml").write_text(
+        '[package]\nname="chessdb-conformance"\nversion='+json.dumps(version)+'\nedition="2024"\n[dependencies]\nchessdb={path='+json.dumps(str(unpack))+',default-features=false}\n')
+    with (consumer/"Cargo.toml").open("a") as f:
+        f.write('chessdb-conformance={path='+json.dumps(str(conformance))+'}\n')
+    shutil.copyfile(ROOT/"crates/chessdb-conformance/examples/minimal_driver.rs",consumer/"src/main.rs")
+    subprocess.run(["cargo","run","--manifest-path",str(consumer/"Cargo.toml")],check=True)
+    # Published GigaChess must independently satisfy the same checked-move
+    # oracle; a workspace Git patch cannot establish archive correctness.
+    for args in ([], ["--", "--ignored"]):
+        subprocess.run(["cargo","test","--release","--manifest-path",str(unpack/"Cargo.toml"),"--test","checked_move_validation",*args],check=True)
 receipt = {"name": "chessdb", "version": version, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
            "bytes": archive.stat().st_size, "external_archive_consumer": True}
 (ROOT/"target/package/receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")

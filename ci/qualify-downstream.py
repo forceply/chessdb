@@ -35,7 +35,7 @@ def patch_manifest(path, cb=None):
     after = text[start:].splitlines()[1:]
     assert all(not line.strip() or line.strip().startswith("#") or "=" in line for line in after)
     assert not any(line.strip().startswith("[") for line in after)
-    overrides = {"chessdb": ROOT}
+    overrides = {"chessdb": ROOT, "chessdb-exec": ROOT/"crates/chessdb-exec"}
     if cb is not None:
         for name in ("cbvault", "cbvault-format", "cbvault-chess"):
             overrides[name] = cb/"crates"/name
@@ -56,6 +56,11 @@ def resolve(manifest):
     assert len(common) == 1 and common[0]["version"] == COMMON_VERSION, common
     assert pathlib.Path(common[0]["manifest_path"]).resolve() == ROOT/"Cargo.toml"
     assert not any(p["name"] == "chessdb-core-poc" for p in meta["packages"])
+    execution = [p for p in meta["packages"] if p["name"] == "chessdb-exec"]
+    assert len(execution) <= 1, execution
+    if execution:
+        assert execution[0]["version"] == COMMON_VERSION
+        assert pathlib.Path(execution[0]["manifest_path"]).resolve() == ROOT/"crates/chessdb-exec/Cargo.toml"
     gc = [p for p in meta["packages"] if p["name"]=="gigachess"]
     assert len(gc)==1 and gc[0]["version"]==PINS["gigachess"],gc
     assert gc[0]["source"]=="registry+https://github.com/rust-lang/crates.io-index"
