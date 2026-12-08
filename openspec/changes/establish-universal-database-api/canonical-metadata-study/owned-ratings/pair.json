@@ -1,0 +1,5438 @@
+[
+  {
+    "kind": "bare",
+    "mode": "stream",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 9360886,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 9062466,
+        "ratio": 0.9803267641267727,
+        "ci95": [
+          0.9315802997246113,
+          1.221232785782352
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 9272551,
+        "ratio": 1.0539897044574902,
+        "ci95": [
+          0.9010312701334724,
+          1.1724778637731883
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 9629410,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 9360886,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 9854547,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8569004,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 11148307,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8466548,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8093972,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8638613,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 9787985,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 10528187,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8221149,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8168229,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 10004709,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 10081820,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8316887,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 9062466,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 13362315,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 9423818,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 10790901,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8368617,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 10339626,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8943335,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8029435,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 9118294,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8031095,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8845301,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8362922,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 9807884,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 8178793,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 10519226,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 10149299,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 13747603,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 8879255,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 9914716,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 9272551,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 8664480,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 9490003,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 13787962,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 10026633,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 8476441,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 10220523,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 9178410,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 8985063,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 8966130,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 9087703,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "bare",
+    "mode": "bulk",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 40615278,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 1,
+        "bytes": 67200000,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 42556636,
+        "ratio": 1.0878275182660704,
+        "ci95": [
+          0.9794647661198058,
+          1.1283085775936037
+        ],
+        "allocs": 1,
+        "bytes": 67200000,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 40539651,
+        "ratio": 0.9891371123062924,
+        "ci95": [
+          0.9577777387131496,
+          1.0544195462603998
+        ],
+        "allocs": 1,
+        "bytes": 67200000,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 40543278,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 40615278,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 42373235,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 40616170,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 40034079,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 45117285,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 39139405,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 45696407,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 41802097,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 41924827,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 39120757,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 45512977,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 39138541,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 39818600,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 40605576,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 45206963,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 38536232,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 46472626,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 45827573,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 42083729,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 42283434,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 48705962,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 41242144,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 48383979,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 39557276,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 42556636,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 50196321,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 45176004,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 41130941,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 39771731,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 40497431,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 42825543,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 40539651,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 48451515,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 43110157,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 44627181,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 40767057,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 39349716,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 39004738,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 40154666,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 37470830,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 38806576,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 48578513,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 48900954,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 38938101,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "bare",
+    "mode": "scan",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 5211784,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 5742325,
+        "ratio": 1.032043318569731,
+        "ci95": [
+          0.87012879390449,
+          1.184192554498023
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 4749462,
+        "ratio": 1.0040746630489528,
+        "ci95": [
+          0.9590614107109611,
+          1.0772497344909535
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 4510881,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4239475,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4384973,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5702312,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5820801,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5211784,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5715838,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5225092,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4803396,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4405505,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4347913,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5375151,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5760271,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5961416,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4952198,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 5786902,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4853303,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5742325,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5885033,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4850455,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5795158,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4572536,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4546503,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4865768,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4683358,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5838360,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4420389,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5864404,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5929978,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5864356,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 4387445,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4400073,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4723711,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5725547,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4484905,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5737337,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5191222,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4537678,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4605426,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4774335,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4703199,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5869238,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5890128,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5863029,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4749462,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "bare",
+    "mode": "clone",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 59915003,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 1,
+        "bytes": 67200000,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 59195770,
+        "ratio": 0.9758409759238433,
+        "ci95": [
+          0.9202780809336908,
+          1.0047061797528447
+        ],
+        "allocs": 1,
+        "bytes": 67200000,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 58437131,
+        "ratio": 0.9385131764936316,
+        "ci95": [
+          0.8756209818066041,
+          1.0124624037795673
+        ],
+        "allocs": 1,
+        "bytes": 67200000,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 74003802,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74670062,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 68341255,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 60691188,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 57956837,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 60793917,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 56862277,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 75691785,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 59915003,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 59672476,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 58919067,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 65945603,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 58918489,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 55772863,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 52565155,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 58052505,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 61690635,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 62892959,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 59216353,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 61946298,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 66308285,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 65363788,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 59021123,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 58467515,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 58570452,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 57605982,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 63785796,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 59195770,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 56580776,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 50272091,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 56207804,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 65382673,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 57973310,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 55718714,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 77369803,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 59645566,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 59797093,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 68101862,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 60773016,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 56003405,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 58437131,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 57507166,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 59652755,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 51229079,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 50346185,
+          "allocs": 1,
+          "bytes": 67200000,
+          "digest": 212090000,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "scalar",
+    "mode": "stream",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 12415998,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 100000,
+        "bytes": 13600000,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 12836399,
+        "ratio": 0.9797068730919046,
+        "ci95": [
+          0.9407623516003184,
+          1.0624023633662343
+        ],
+        "allocs": 100000,
+        "bytes": 13600000,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 12283470,
+        "ratio": 0.9611701664103718,
+        "ci95": [
+          0.8989019113738865,
+          1.0159486997107452
+        ],
+        "allocs": 100000,
+        "bytes": 13600000,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 12333634,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 13542402,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12934823,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12144007,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 13455913,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12943424,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12093242,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 13721583,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12263466,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12415998,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12300318,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12082427,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12289184,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16939237,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 13157499,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 12083346,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12818259,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 11844681,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12829308,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12945384,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12176686,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12888962,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12163150,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 14739048,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16089449,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 13628288,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12836399,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12989315,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 13799215,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 12494926,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 11697962,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 12283470,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 11312785,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 12376320,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 14893740,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 12440833,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 11684352,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 11608396,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 12482188,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 12613175,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 11629635,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 12275126,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 12828158,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 13749198,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 11827301,
+          "allocs": 100000,
+          "bytes": 13600000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "scalar",
+    "mode": "bulk",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 55873105,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 100001,
+        "bytes": 80800000,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 55619973,
+        "ratio": 0.9944703660509854,
+        "ci95": [
+          0.96572698998276,
+          1.013891260183195
+        ],
+        "allocs": 100001,
+        "bytes": 80800000,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 54062376,
+        "ratio": 0.9773401981693699,
+        "ci95": [
+          0.9363929381956083,
+          1.031127829110514
+        ],
+        "allocs": 100001,
+        "bytes": 80800000,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 55873105,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 62199647,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 56089574,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 56684595,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 52576541,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 55862777,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 52884681,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 52588498,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 55429739,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 53496127,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 60942582,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 54629097,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 60208697,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 56774470,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 56797012,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 57352867,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 58844542,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 55630263,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 55746109,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 52526041,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 55619973,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 56220244,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 53820572,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 53529995,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 53200313,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 57528405,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 55387964,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 55190987,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 54668940,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 58609280,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 55350916,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 58680845,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 52521881,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 72676623,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 51385167,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 58027235,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 55251523,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 51737649,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 52402469,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 51672073,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 53980668,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 54062376,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 55426263,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 58541736,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 51663814,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "scalar",
+    "mode": "scan",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 5120014,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 4922340,
+        "ratio": 0.9888756109773252,
+        "ci95": [
+          0.9610377558373486,
+          1.0638477217347733
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 5083417,
+        "ratio": 1.0389054524031778,
+        "ci95": [
+          0.9696320068667891,
+          1.070168470497267
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 5366349,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4971771,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4693613,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4933663,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 6310564,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5773177,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5650850,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5242625,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5300612,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4930310,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5120014,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4822806,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4997711,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5240161,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4973056,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 5157264,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4922340,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5251808,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4837050,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5226645,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4875654,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4823427,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5184304,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5639044,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4887149,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5816060,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4882950,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4919959,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 4780376,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5440616,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 5739298,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5165200,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4904685,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5258158,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4786612,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 6178272,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4726112,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5083417,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4926847,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4806993,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5671878,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4842051,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5782815,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 4936409,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5381672,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "scalar",
+    "mode": "clone",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 74166049,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 100001,
+        "bytes": 80800000,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 74805994,
+        "ratio": 0.995091672014511,
+        "ci95": [
+          0.9710866665256886,
+          1.053222266729528
+        ],
+        "allocs": 100001,
+        "bytes": 80800000,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 83869023,
+        "ratio": 1.1312777185417755,
+        "ci95": [
+          1.0184268013087279,
+          1.2250531078950488
+        ],
+        "allocs": 100001,
+        "bytes": 80800000,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 68209815,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74166049,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 82153492,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 72655864,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 72784555,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 76268070,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 69494777,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 72149009,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 70980243,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 76480508,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 71602421,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 77033283,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74900544,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 76257977,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 79001992,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 69705004,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 75781881,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 78167553,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 72312190,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 76658314,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 71005012,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 98035464,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 71794878,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 86955561,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 71740557,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 84098935,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74805994,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 73037675,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74414976,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 76821260,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 71420766,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 86689051,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 92938415,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 89007292,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 74144094,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 93835134,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 70685252,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 93320158,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 70638409,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 73878472,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 83656271,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 78452760,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 97715887,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 83869023,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 91727818,
+          "allocs": 100001,
+          "bytes": 80800000,
+          "digest": 267881712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "rare",
+    "mode": "stream",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 16375336,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 175000,
+        "bytes": 24600000,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 16294320,
+        "ratio": 0.9537769390511964,
+        "ci95": [
+          0.9206920469186518,
+          1.0953078139067538
+        ],
+        "allocs": 175000,
+        "bytes": 24600000,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 15900162,
+        "ratio": 0.9541257657247461,
+        "ci95": [
+          0.8832679226942891,
+          0.9934674384081332
+        ],
+        "allocs": 175000,
+        "bytes": 24600000,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 23176343,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16834927,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 15027235,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16902958,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16005360,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16265421,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16181503,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16033145,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 17318454,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 17843394,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 14649053,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16375336,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16858057,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 18124973,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16351773,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 17136192,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 15523695,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16894154,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 15562419,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16101084,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 15228766,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 15990198,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 17561229,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 13758157,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16513325,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 18747769,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16826774,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 20104126,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 16294320,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 15595944,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 16177064,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 14869751,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 15767013,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 16590035,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 15900804,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 15023239,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 20581470,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 13677214,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 15900162,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 15840332,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 18443839,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 15624130,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 16384343,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 15876182,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 15963801,
+          "allocs": 175000,
+          "bytes": 24600000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "rare",
+    "mode": "bulk",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 76318720,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 175001,
+        "bytes": 91800000,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 78237496,
+        "ratio": 0.9968050319175875,
+        "ci95": [
+          0.9456132073870515,
+          1.0992901540332785
+        ],
+        "allocs": 175001,
+        "bytes": 91800000,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 76661884,
+        "ratio": 0.9915455285206177,
+        "ci95": [
+          0.9265671153223897,
+          1.098921398059999
+        ],
+        "allocs": 175001,
+        "bytes": 91800000,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 82727587,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 92066850,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74549156,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 77087473,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 79391461,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 79636593,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 72991742,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 73329797,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 75525333,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 93099105,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 84548321,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 76318720,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74838386,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74444702,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 68168451,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 82463275,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 79053872,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 83768796,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 76317830,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 78237496,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 84277521,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 72452859,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 75801041,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 71207697,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 75714856,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 79950009,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 91011887,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 75317072,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 85491560,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 74936907,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 72579551,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76436310,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76970050,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 86658713,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 73561517,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 87816631,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 93573968,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76661884,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 72759349,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76095039,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 77952703,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 73304469,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 74205667,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 81808876,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 78052149,
+          "allocs": 175001,
+          "bytes": 91800000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "rare",
+    "mode": "scan",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 5492753,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 5490648,
+        "ratio": 1.00497384961998,
+        "ci95": [
+          0.9740918624959105,
+          1.0288468479809731
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 5537701,
+        "ratio": 0.9954398095090021,
+        "ci95": [
+          0.9649530743161331,
+          1.0437600173544834
+        ],
+        "allocs": 0,
+        "bytes": 0,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 5491600,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5428793,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5624046,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 6472775,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5428493,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5534922,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5605790,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5535204,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 6010620,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5477547,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5831260,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5411858,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5492753,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5486944,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5468584,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 5389342,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5455795,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5786282,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5465942,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5457197,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5402259,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5426213,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 6022633,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5490648,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5619645,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5687858,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5968274,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5350446,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 5947835,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 6286330,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 5765705,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5541186,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5568202,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5317703,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5369671,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5340940,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5296402,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5537701,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5443844,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5722321,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 6216832,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5648681,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5467705,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5376428,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 5638646,
+          "allocs": 0,
+          "bytes": 0,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  },
+  {
+    "kind": "rare",
+    "mode": "clone",
+    "cpu": 3,
+    "stats": {
+      "A": {
+        "median_ns": 80452135,
+        "ratio": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "allocs": 175001,
+        "bytes": 83525000,
+        "record_size": 672
+      },
+      "A2": {
+        "median_ns": 82121902,
+        "ratio": 0.9889085841878386,
+        "ci95": [
+          0.9687377289911153,
+          1.0220057842557404
+        ],
+        "allocs": 175001,
+        "bytes": 83525000,
+        "record_size": 672
+      },
+      "B": {
+        "median_ns": 76992446,
+        "ratio": 0.9736914897746267,
+        "ci95": [
+          0.954588126666013,
+          1.0092349183944687
+        ],
+        "allocs": 175001,
+        "bytes": 83525000,
+        "record_size": 672
+      }
+    },
+    "samples": {
+      "A": [
+        {
+          "ns": 80452135,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 78664459,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 75928554,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 78695884,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 85834935,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 79098207,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 78102112,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 79858821,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 86360997,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 85458931,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 78370561,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 84388584,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 82484566,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 85060860,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 81515068,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "A2": [
+        {
+          "ns": 75236592,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 71978748,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 75181820,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 78544735,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 83151540,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 82597137,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 77235849,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 82121902,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 84402151,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 83213548,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 84392419,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 89466059,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 78680341,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 79145567,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        },
+        {
+          "ns": 83308871,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 328,
+          "additional_size": 136
+        }
+      ],
+      "B": [
+        {
+          "ns": 74030237,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 75175525,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76629748,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76271725,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76260618,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76957149,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76499471,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 80415984,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 88031052,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 87535851,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 76992446,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 78838885,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 89415647,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 81198087,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        },
+        {
+          "ns": 79370528,
+          "allocs": 175001,
+          "bytes": 83525000,
+          "digest": 320581712,
+          "record_size": 672,
+          "attributes_size": 320,
+          "additional_size": 136
+        }
+      ]
+    }
+  }
+]
