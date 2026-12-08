@@ -75,16 +75,11 @@ impl RecordAttributes {
         if self.chess960 != game.start.board()?.is_chess960() {
             return Err(Error::Invalid("record variant mismatch".into()));
         }
-        if self.additional.as_ref().is_some_and(|m| {
-            !m.valid()
-                || matches!(m.award_method, Fact::Value(_))
-                    && !matches!(
-                        game.header.result,
-                        Fact::Value(
-                            Score::WhiteWin | Score::BlackWin | Score::Draw | Score::BothLost
-                        )
-                    )
-        }) || matches!(self.eco, Fact::Value(e) if e.code > 499 || e.extension.is_some_and(|v|!v.valid()))
+        if self
+            .additional
+            .as_ref()
+            .is_some_and(|m| !m.valid_for_record(game.header.result, self.moves))
+            || matches!(self.eco, Fact::Value(e) if e.code > 499 || e.extension.is_some_and(|v|!v.valid()))
             || matches!(self.time_controls, Fact::Value(t) if !t.valid())
         {
             return Err(Error::Invalid("invalid semantic metadata".into()));
