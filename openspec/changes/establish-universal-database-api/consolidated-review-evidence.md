@@ -174,3 +174,8 @@ than evidence of a 15.94% additional algorithmic cost. It requires
 repeat on a controlled runner, with comparison of the inner and outer
 timing distributions and A/A controls. No work-counter or performance
 waiver. Exact extended row benchmarks are still absent.
+
+
+## Hosted-only qualification directive (2026-12-08)
+
+The owner requires all tests and performance experiments on GitHub-hosted Actions. Prior local diagnostics cannot qualify any gate. The current CBVault adoption checkpoint is 3129d63563507068f1144b71543480c837f6405b (hosted run 48099178172). It includes two independent 30-pair repetitions of all four public corpus tiers, canonical logical-fact parity, allocation accounting and explicit regression flags. Native decoder diagnosis is isolated at bf7eb104e0b4c382e4df5e49f143e4127788869a (run 48099997788). PlyByte private supplemental codec checkpoint 791177b7a588a6dd877d661df732cf19ff6a7ed5 uses hosted correctness run 48099662165 and new paired codec workflow 48099660595. These are experiment revisions, not coordinated dependency pins or acceptance. The current common checkpoint remains 4824d4f28e882f6aa26b9aeaaebc5ece69d97860. Do not declare the review gate closed.

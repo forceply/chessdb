@@ -55,7 +55,7 @@ as the sole source of truth. Review can explicitly reject the candidate.
    duplicate type families or PGN as an internal interchange? Can a native
    driver retain its richer API, loss receipts, native indexes and raw facts?
 7. Independently inspect code and reproduce critical tests and paired benchmarks.
-   Challenge benchmark equivalence, noise, sample selection, allocation counts,
+   Reproduce all qualification on GitHub-hosted CI, not aiserver. Challenge benchmark equivalence, noise, sample selection, allocation counts,
    platform coverage and omitted scenarios. Distinguish observed evidence from
    conclusions. No reproducible regression is acceptable.
 8. Identify overdesign, missing capabilities, leakage of proprietary formats,
