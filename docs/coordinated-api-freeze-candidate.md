@@ -19,3 +19,10 @@ PlyByte e28451c: OpenChessDB/Brett/Ruru position-index incumbent comparisons; re
 ScidVault share-native-performance-findings 566e4a0: compact scope, demand-directed decoding, bounded preparation, adaptive traversal and sparse facts. Transfer only qualified optimizations. Current scope and dictionary experiments are preserved with negative evidence rather than accepted.
 
 No gate relaxation, no release claim, no publication. Independent reviewer handoff requires successful coordinated correctness and performance evidence against the incumbent baselines.
+
+## Remaining qualification (2026-12-08)
+
+- Coordinated native integration passed on the preceding pin; the PlyByte CLI migration is now included in the updated pin. Requalify the full workspace.
+- Independently test exceptional rating facts in indexed opening queries: positive narrow Elo posting selection must not suppress canonical Unsupported or Undecodable errors. Qualify any required fallback or exception-posting representation for both semantics and performance.
+- Qualify persisted extended-record legacy wire migration explicitly before publication.
+- CBVault benchmark flags remain open; no performance gate waiver. ScidVault still requires final contract adoption.
