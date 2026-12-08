@@ -4,7 +4,7 @@ use chessdb::query::*;
 use chessdb::text::{Needle, fold_into};
 use chessdb::{GameId, MoveNumbering, OccurrenceRef};
 use gigachess::{Board, Color, Role};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BinaryHeap};
 /// Optional annotation evaluator for reference replay, not part of metadata views.
 pub trait EvaluationView: MetadataView {
     fn annotation(
@@ -327,14 +327,31 @@ pub struct MeasuredPage {
 /// Offer each qualifying record exactly once. Native keys must be produced
 /// with this query's Sort::key semantics, including missing values and ID
 /// tie-breaking. A precomputed key does not establish membership by itself.
+// Key-only ordering; payloads never participate in ranking.
+struct RankedEntry<T>(SortKey, T);
+impl<T> PartialEq for RankedEntry<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+impl<T> Eq for RankedEntry<T> {}
+impl<T> PartialOrd for RankedEntry<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl<T> Ord for RankedEntry<T> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.cmp(&other.0)
+    }
+}
 pub struct RankedPage<'a, T> {
     prepared: PreparedPage<'a>,
     sort: Sort,
     limit: usize,
     after: Option<SortKey>,
     exact_total: bool,
-    rows: BTreeMap<SortKey, T>,
-    worst: Option<SortKey>,
+    rows: BinaryHeap<RankedEntry<T>>,
     total: u64,
 }
 impl<'a, T> RankedPage<'a, T> {
@@ -352,8 +369,7 @@ impl<'a, T> RankedPage<'a, T> {
             limit: request.limit(),
             after,
             exact_total: request.wants_total(),
-            rows: BTreeMap::new(),
-            worst: None,
+            rows: BinaryHeap::new(),
             total: 0,
         })
     }
@@ -369,18 +385,13 @@ impl<'a, T> RankedPage<'a, T> {
     #[inline]
     pub fn push_ranked(&mut self, key: SortKey, payload: T) -> Result<()> {
         add(&mut self.total, 1)?;
-        if self.limit == 0
-            || self.after.is_some_and(|after| key <= after)
-            || self.worst.is_some_and(|worst| key > worst)
-        {
+        if self.limit == 0 || self.after.is_some_and(|after| key <= after) {
             return Ok(());
         }
-        self.rows.insert(key, payload);
-        if self.rows.len() > self.limit + 1 {
-            self.rows.pop_last();
-        }
-        if self.rows.len() == self.limit + 1 {
-            self.worst = self.rows.last_key_value().map(|(k, _)| *k);
+        if self.rows.len() <= self.limit {
+            self.rows.push(RankedEntry(key, payload));
+        } else if self.rows.peek().is_some_and(|worst| key < worst.0) {
+            *self.rows.peek_mut().expect("nonempty full heap") = RankedEntry(key, payload);
         }
         Ok(())
     }
@@ -397,14 +408,17 @@ impl<'a, T> RankedPage<'a, T> {
     pub fn finish(mut self) -> Result<(Page, Vec<T>)> {
         let more = self.rows.len() > self.limit;
         if more {
-            self.rows.pop_last();
+            self.rows.pop();
         }
         let mut payloads = Vec::with_capacity(self.rows.len());
         let page = self.prepared.finish_ordered(
-            self.rows.into_iter().map(|(k, v)| {
-                payloads.push(v);
-                k
-            }),
+            self.rows
+                .into_sorted_vec()
+                .into_iter()
+                .map(|RankedEntry(k, v)| {
+                    payloads.push(v);
+                    k
+                }),
             more,
             self.exact_total.then_some(self.total),
         )?;
