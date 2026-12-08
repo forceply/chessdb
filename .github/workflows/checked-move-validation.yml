@@ -25,3 +25,4 @@ jobs:
           "CARGO_TARGET_DIR=$($env:SystemDrive)\t" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - run: rustup toolchain install 1.97.1 --profile minimal
       - run: cargo +1.97.1 test --locked --release -p chessdb --test checked_move_validation -- --nocapture
+      - run: cargo +1.97.1 test --locked --release -p chessdb --test checked_move_validation -- --ignored --nocapture
