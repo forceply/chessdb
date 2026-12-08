@@ -34,7 +34,7 @@ pub struct RecordAttributes {
     pub subround: Option<u32>,
     pub time_controls: Fact<TimeControls>,
     pub provenance: Option<SourceProvenance>,
-    pub additional: Option<Box<AdditionalMetadata>>,
+    pub additional: AdditionalMetadata,
 }
 impl RecordAttributes {
     /// Ordinary explicitly authored record, not a guessed native record kind.
@@ -54,7 +54,7 @@ impl RecordAttributes {
             subround: None,
             time_controls: Fact::Missing,
             provenance: None,
-            additional: None,
+            additional: AdditionalMetadata::default(),
         })
     }
     pub fn effective_eco(&self, header: &Header) -> Fact<EcoCode> {
@@ -75,10 +75,9 @@ impl RecordAttributes {
         if self.chess960 != game.start.board()?.is_chess960() {
             return Err(Error::Invalid("record variant mismatch".into()));
         }
-        if self
+        if !self
             .additional
-            .as_ref()
-            .is_some_and(|m| !m.valid_for_record(game.header.result, self.moves))
+            .valid_for_record(game.header.result, self.moves)
             || matches!(self.eco, Fact::Value(e) if e.code > 499 || e.extension.is_some_and(|v|!v.valid()))
             || matches!(self.time_controls, Fact::Value(t) if !t.valid())
         {
@@ -101,6 +100,7 @@ impl MetadataView for PlayableRecord {
         let h = &self.game.header;
         let a = &self.attributes;
         if a.additional
+            .details
             .as_ref()
             .is_some_and(|m| m.undecodable_text.contains(&field))
         {
@@ -149,17 +149,12 @@ impl MetadataView for PlayableRecord {
         crate::query::date_fact(d.year_opt(), d.month, d.day)
     }
     fn event_date(&self) -> Fact<PartialDate> {
-        self.attributes
-            .additional
-            .as_ref()
-            .map_or(Fact::Unsupported, |m| m.event_date)
+        self.attributes.additional.event_date
     }
     fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
-        if let Some(m) = &self.attributes.additional {
-            let r = m.rating(side, kind);
-            if r != Fact::Unsupported {
-                return r;
-            }
+        let r = self.attributes.additional.rating(side, kind);
+        if r != Fact::Unsupported {
+            return r;
         }
         if kind == RatingKind::ELO {
             self.number(match side {
@@ -171,16 +166,10 @@ impl MetadataView for PlayableRecord {
         }
     }
     fn reported_count(&self, unit: CountUnit) -> Fact<ReportedCount> {
-        self.attributes
-            .additional
-            .as_ref()
-            .map_or(Fact::Unsupported, |m| m.count(unit))
+        self.attributes.additional.count(unit)
     }
     fn award_method(&self) -> Fact<AwardMethod> {
-        self.attributes
-            .additional
-            .as_ref()
-            .map_or(Fact::Unsupported, |m| m.award_method)
+        self.attributes.additional.award_method
     }
     fn score(&self) -> Fact<Score> {
         self.game.header.result
@@ -201,7 +190,7 @@ impl BorrowedProvenance for PlayableRecord {
         if let Some(p) = &self.attributes.provenance {
             visit(p.view())?;
         }
-        if let Some(m) = &self.attributes.additional {
+        if let Some(m) = &self.attributes.additional.details {
             for p in &m.provenance {
                 visit(p.view())?;
             }

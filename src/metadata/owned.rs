@@ -5,14 +5,16 @@ use super::*;
 pub struct AdditionalMetadata {
     pub event_date: Fact<PartialDate>,
     pub award_method: Fact<AwardMethod>,
-    /// Additional rating kinds; ordinary Elo belongs exclusively to Header.
-    /// Its range and absent/undecodable representation remain a review item.
-    pub ratings: [Vec<Rating>; 2],
     pub counts: [Fact<ReportedCount>; 2],
-    /// Additional origin evidence from earlier sources; preserve the original
-    /// context when forwarding through another driver.
+    /// Rare variable-size facts. Ordinary scalar-only records allocate none.
+    pub details: Option<Box<MetadataDetails>>,
+}
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct MetadataDetails {
+    /// Additional rating kinds; ordinary Elo belongs exclusively to Header.
+    pub ratings: [Vec<Rating>; 2],
     pub provenance: Vec<SourceProvenance>,
-    /// Invalid text is not an absent name. Raw bytes are carried in provenance.
     pub undecodable_text: Vec<TextField>,
 }
 impl Default for AdditionalMetadata {
@@ -20,22 +22,29 @@ impl Default for AdditionalMetadata {
         Self {
             event_date: Fact::Unsupported,
             award_method: Fact::Unsupported,
-            ratings: [vec![], vec![]],
             counts: [Fact::Unsupported; 2],
-            provenance: vec![],
-            undecodable_text: vec![],
+            details: None,
         }
     }
 }
 impl AdditionalMetadata {
+    /// Allocate the cold payload only when there are rare facts to retain.
+    pub fn details_mut(&mut self) -> &mut MetadataDetails {
+        self.details
+            .get_or_insert_with(|| Box::new(MetadataDetails::default()))
+    }
     pub fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
-        self.ratings[match side {
-            PlayerSide::White => 0,
-            PlayerSide::Black => 1,
-        }]
-        .iter()
-        .find(|r| r.kind == kind)
-        .map_or(Fact::Unsupported, |r| r.value)
+        self.details
+            .as_ref()
+            .and_then(|d| {
+                d.ratings[match side {
+                    PlayerSide::White => 0,
+                    PlayerSide::Black => 1,
+                }]
+                .iter()
+                .find(|r| r.kind == kind)
+            })
+            .map_or(Fact::Unsupported, |r| r.value)
     }
     pub fn count(&self, unit: CountUnit) -> Fact<ReportedCount> {
         self.counts[match unit {
@@ -56,11 +65,13 @@ impl AdditionalMetadata {
             && !matches!((reported_moves,self.count(CountUnit::FullMoves)), (Some(n),Fact::Value(c)) if n!=c.value)
     }
     pub fn valid(&self) -> bool {
-        self.ratings.iter().all(|rs| {
-            rs.iter().enumerate().all(|(i, r)| {
-                r.kind != RatingKind::ELO
-                    && !matches!(r.value, Fact::Value(0))
-                    && !rs[..i].iter().any(|a| a.kind == r.kind)
+        self.details.as_ref().is_none_or(|details| {
+            details.ratings.iter().all(|rs| {
+                rs.iter().enumerate().all(|(i, r)| {
+                    r.kind != RatingKind::ELO
+                        && !matches!(r.value, Fact::Value(0))
+                        && !rs[..i].iter().any(|a| a.kind == r.kind)
+                })
             })
         }) && [CountUnit::Plies, CountUnit::FullMoves]
             .into_iter()
