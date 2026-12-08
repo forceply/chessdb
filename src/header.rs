@@ -60,37 +60,70 @@ impl<'a, V: MetadataView> Projection<'a, V> {
         })
     }
 }
+/// Explicit permission to touch game bodies for a requested fact. An
+/// indexed-only request never silently becomes a replay operation.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Demand {
+    #[default]
+    IndexedOnly,
+    AllowBodyDerived,
+}
+
+/// Borrowed batch, preserving input order and duplicates. No allocation.
+#[derive(Clone, Copy, Debug)]
+pub struct Request<'a> {
+    pub ids: &'a [GameId],
+    pub fields: &'a [Field],
+    pub demand: Demand,
+}
+impl<'a> Request<'a> {
+    pub fn indexed(ids: &'a [GameId], fields: &'a [Field]) -> Self {
+        Self {
+            ids,
+            fields,
+            demand: Demand::IndexedOnly,
+        }
+    }
+    pub fn validate(self, reader: &impl HeaderReader) -> Result<(), Error> {
+        if self.ids.len() > reader.max_header_batch().get() || self.fields.len() > 64 {
+            return Err(Error::ResourceLimit);
+        }
+        for &field in self.fields {
+            match (reader.field_origin(field), self.demand) {
+                (Some(Origin::Indexed), _)
+                | (Some(Origin::BodyDerived), Demand::AllowBodyDerived) => (),
+                _ => return Err(Error::Unsupported("header projection demand")),
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Preserve the caller's error without translating it into a database error.
 pub trait Visitor {
-    fn header<V: MetadataView>(&mut self, id: GameId, view: Projection<'_, V>)
-    -> Result<(), Error>;
+    type Error;
+    fn header<V: MetadataView>(
+        &mut self,
+        id: GameId,
+        view: Projection<'_, V>,
+    ) -> Result<(), Self::Error>;
+}
+#[derive(Debug)]
+pub enum VisitError<D, V> {
+    Request(Error),
+    Driver(D),
+    Visitor(V),
 }
 /// Header-only capability, separate from complete record and query profiles.
-/// Reject unsupported requested fields and over-limit batches before delivery.
-/// Preserve input order and duplicates; failures may follow a delivered prefix.
-/// No allocation of an owned logical header or full game is required.
+/// Validate the entire request before delivery. Preserve input order and
+/// duplicates; a native or visitor error can follow a delivered prefix.
+/// The visitor's first failure must stop delivery and be returned unchanged.
 pub trait HeaderReader: Session {
     fn field_origin(&self, field: Field) -> Option<Origin>;
     fn max_header_batch(&self) -> std::num::NonZeroUsize;
-    fn visit_headers(
+    fn visit_headers<V: Visitor>(
         &self,
-        ids: &[GameId],
-        fields: &[Field],
-        visitor: &mut impl Visitor,
-    ) -> Result<(), Self::Error>;
-}
-pub fn validate_request(
-    reader: &impl HeaderReader,
-    ids: &[GameId],
-    fields: &[Field],
-) -> Result<(), Error> {
-    if ids.len() > reader.max_header_batch().get() || fields.len() > 64 {
-        return Err(Error::ResourceLimit);
-    }
-    if fields
-        .iter()
-        .any(|f| reader.field_origin(*f) != Some(Origin::Indexed))
-    {
-        return Err(Error::Unsupported("indexed header projection field"));
-    }
-    Ok(())
+        request: Request<'_>,
+        visitor: &mut V,
+    ) -> Result<(), VisitError<Self::Error, V::Error>>;
 }
