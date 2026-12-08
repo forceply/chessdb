@@ -2,9 +2,9 @@
 //! never an input to portable metadata evaluation.
 use super::*;
 use crate::metadata::{
-    AdditionalMetadata, BorrowedProvenance, CountUnit, EcoCode, Fact, MetadataView, NumberField,
-    PlayerSide, ProvenanceView, RatingKind, ReportedCount, SourceProvenance, TextField,
-    TimeControls,
+    AdditionalMetadata, AwardMethod, BorrowedProvenance, CountUnit, EcoCode, Fact, MetadataView,
+    NumberField, PlayerSide, ProvenanceView, RatingKind, ReportedCount, SourceProvenance,
+    TextField, TimeControls,
 };
 pub use crate::metadata::{Ending, Score, TimeControl};
 pub use crate::query::{Eligibility, RecordKind};
@@ -75,8 +75,16 @@ impl RecordAttributes {
         if self.chess960 != game.start.board()?.is_chess960() {
             return Err(Error::Invalid("record variant mismatch".into()));
         }
-        if self.additional.as_ref().is_some_and(|m| !m.valid())
-            || matches!(self.eco, Fact::Value(e) if e.code > 499 || e.extension.is_some_and(|v|!v.valid()))
+        if self.additional.as_ref().is_some_and(|m| {
+            !m.valid()
+                || matches!(m.award_method, Fact::Value(_))
+                    && !matches!(
+                        game.header.result,
+                        Fact::Value(
+                            Score::WhiteWin | Score::BlackWin | Score::Draw | Score::BothLost
+                        )
+                    )
+        }) || matches!(self.eco, Fact::Value(e) if e.code > 499 || e.extension.is_some_and(|v|!v.valid()))
             || matches!(self.time_controls, Fact::Value(t) if !t.valid())
         {
             return Err(Error::Invalid("invalid semantic metadata".into()));
@@ -172,6 +180,12 @@ impl MetadataView for PlayableRecord {
             .additional
             .as_ref()
             .map_or(Fact::Unsupported, |m| m.count(unit))
+    }
+    fn award_method(&self) -> Fact<AwardMethod> {
+        self.attributes
+            .additional
+            .as_ref()
+            .map_or(Fact::Unsupported, |m| m.award_method)
     }
     fn score(&self) -> Fact<Score> {
         self.game.header.result

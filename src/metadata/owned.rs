@@ -4,6 +4,9 @@ use super::*;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct AdditionalMetadata {
     pub event_date: Fact<PartialDate>,
+    pub award_method: Fact<AwardMethod>,
+    /// Additional rating kinds; ordinary Elo belongs exclusively to Header.
+    /// Its range and absent/undecodable representation remain a review item.
     pub ratings: [Vec<Rating>; 2],
     pub counts: [Fact<ReportedCount>; 2],
     /// Additional origin evidence from earlier sources; preserve the original
@@ -16,6 +19,7 @@ impl Default for AdditionalMetadata {
     fn default() -> Self {
         Self {
             event_date: Fact::Unsupported,
+            award_method: Fact::Unsupported,
             ratings: [vec![], vec![]],
             counts: [Fact::Unsupported; 2],
             provenance: vec![],
@@ -42,7 +46,9 @@ impl AdditionalMetadata {
     pub fn valid(&self) -> bool {
         self.ratings.iter().all(|rs| {
             rs.iter().enumerate().all(|(i, r)| {
-                !matches!(r.value, Fact::Value(0)) && !rs[..i].iter().any(|a| a.kind == r.kind)
+                r.kind != RatingKind::ELO
+                    && !matches!(r.value, Fact::Value(0))
+                    && !rs[..i].iter().any(|a| a.kind == r.kind)
             })
         }) && [CountUnit::Plies, CountUnit::FullMoves]
             .into_iter()

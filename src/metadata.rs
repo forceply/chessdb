@@ -2,6 +2,8 @@
 pub use crate::text::TextMatch;
 mod calendar;
 pub use calendar::{CompiledDateRange, date_fact};
+mod outcome;
+pub use outcome::{AwardMethod, ScoreFacts};
 mod owned;
 mod scalars;
 pub use owned::AdditionalMetadata;
@@ -306,6 +308,12 @@ pub trait MetadataView {
         Fact::Unsupported
     }
     fn score(&self) -> Fact<Score> {
+        Fact::Unsupported
+    }
+    /// Optional result detail; neither a required query capability nor
+    /// evidence of participation. Native drivers need not project it in
+    /// score-only operations.
+    fn award_method(&self) -> Fact<AwardMethod> {
         Fact::Unsupported
     }
     /// Semantic classifications, never a physical format bit mask.

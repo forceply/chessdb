@@ -283,3 +283,66 @@ fn single_authoritative_score_preserves_uncertainty() {
         }
     }
 }
+
+#[test]
+fn owned_additional_facts_preserve_award_and_rating_identity() {
+    use chessdb::record::{
+        Entity, Game, Header, Line, Start,
+        records::{PlayableRecord, RecordAttributes},
+    };
+    let game = Game {
+        header: Header {
+            id: GameId(0),
+            white: Entity::default(),
+            black: Entity::default(),
+            event: Entity::default(),
+            site: Entity::default(),
+            date: PartialDate::default(),
+            white_elo: Some(2300),
+            black_elo: None,
+            result: Fact::Value(Score::WhiteWin),
+            eco: None,
+            round: None,
+            tags: Default::default(),
+            mainline_plies: 0,
+        },
+        start: Start::Standard,
+        line: Line::default(),
+    };
+    let kind = RatingKind {
+        system: RatingSystem::Uscf,
+        category: RatingCategory::Unspecified,
+    };
+    let mut attributes = RecordAttributes::authored(&game).unwrap();
+    let mut extra = AdditionalMetadata {
+        event_date: Fact::Value("2024.02".parse().unwrap()),
+        award_method: Fact::Value(AwardMethod::Forfeit),
+        ..Default::default()
+    };
+    extra.ratings[0].push(Rating {
+        kind,
+        value: Fact::Value(2400),
+    });
+    attributes.additional = Some(Box::new(extra));
+    attributes.validate_playable(&game).unwrap();
+    let mut r = PlayableRecord { game, attributes };
+    assert_eq!(r.award_method(), Fact::Value(AwardMethod::Forfeit));
+    assert_eq!(r.rating(PlayerSide::White, kind), Fact::Value(2400));
+    assert_eq!(
+        r.rating(PlayerSide::White, RatingKind::ELO),
+        Fact::Value(2300)
+    );
+    #[cfg(feature = "serde")]
+    assert_eq!(
+        bincode::deserialize::<PlayableRecord>(&bincode::serialize(&r).unwrap()).unwrap(),
+        r
+    );
+    r.game.header.result = Fact::Missing;
+    assert!(r.attributes.validate_playable(&r.game).is_err());
+    r.game.header.result = Fact::Value(Score::WhiteWin);
+    r.attributes.additional.as_mut().unwrap().ratings[0].push(Rating {
+        kind: RatingKind::ELO,
+        value: Fact::Value(2500),
+    });
+    assert!(r.attributes.validate_playable(&r.game).is_err());
+}
