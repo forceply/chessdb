@@ -44,16 +44,14 @@ impl AdditionalMetadata {
         }]
     }
     /// Validate supplemental facts against the authoritative core score and
-    /// the legacy source-reported full-move projection. No duplicate facts
-    /// may contradict one another.
-    pub fn valid_for_record(&self, score: Fact<Score>, reported_moves: Option<u32>) -> bool {
+    /// award classification. Reported counts have a single authority.
+    pub fn valid_for_record(&self, score: Fact<Score>) -> bool {
         self.valid()
             && (!matches!(self.award_method, Fact::Value(_))
                 || matches!(
                     score,
                     Fact::Value(Score::WhiteWin | Score::BlackWin | Score::Draw | Score::BothLost)
                 ))
-            && !matches!((reported_moves,self.count(CountUnit::FullMoves)), (Some(n),Fact::Value(c)) if n!=c.value)
     }
     pub fn valid(&self) -> bool {
         self.ratings.iter().all(|rs| {

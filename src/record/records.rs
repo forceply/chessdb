@@ -29,7 +29,6 @@ pub struct RecordAttributes {
     pub source: Option<String>,
     pub eco: Fact<EcoCode>,
     pub chess960: bool,
-    pub moves: Option<u32>,
     pub round: Option<u32>,
     pub subround: Option<u32>,
     pub time_controls: Fact<TimeControls>,
@@ -49,7 +48,6 @@ impl RecordAttributes {
             // is a separate explicit fact; see effective_eco.
             eco: Fact::Missing,
             chess960: game.start.board()?.is_chess960(),
-            moves: None,
             round: None,
             subround: None,
             time_controls: Fact::Missing,
@@ -78,7 +76,7 @@ impl RecordAttributes {
         if self
             .additional
             .as_ref()
-            .is_some_and(|m| !m.valid_for_record(game.header.result, self.moves))
+            .is_some_and(|m| !m.valid_for_record(game.header.result))
             || matches!(self.eco, Fact::Value(e) if e.code > 499 || e.extension.is_some_and(|v|!v.valid()))
             || matches!(self.time_controls, Fact::Value(t) if !t.valid())
         {
@@ -135,14 +133,10 @@ impl MetadataView for PlayableRecord {
                 Fact::Unsupported => Fact::Unsupported,
             };
         }
-        let value = match field {
-            NumberField::WhiteElo => h.white_elo.filter(|&n| n > 0).map(u32::from),
-            NumberField::BlackElo => h.black_elo.filter(|&n| n > 0).map(u32::from),
-            NumberField::MainlinePlies => Some(h.mainline_plies),
-            NumberField::ReportedMainlineMoves => self.attributes.moves,
-            _ => return Fact::Unsupported,
-        };
-        value.map_or(Fact::Missing, Fact::Value)
+        match field {
+            NumberField::MainlinePlies => Fact::Value(h.mainline_plies),
+            NumberField::Year => unreachable!("handled above"),
+        }
     }
     fn date(&self) -> Fact<PartialDate> {
         let d = self.game.header.date;
@@ -155,19 +149,18 @@ impl MetadataView for PlayableRecord {
             .map_or(Fact::Unsupported, |m| m.event_date)
     }
     fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
-        if let Some(m) = &self.attributes.additional {
-            let r = m.rating(side, kind);
-            if r != Fact::Unsupported {
-                return r;
-            }
-        }
         if kind == RatingKind::ELO {
-            self.number(match side {
-                PlayerSide::White => NumberField::WhiteElo,
-                PlayerSide::Black => NumberField::BlackElo,
-            })
+            match side {
+                PlayerSide::White => self.game.header.white_elo,
+                PlayerSide::Black => self.game.header.black_elo,
+            }
+            .filter(|&n| n > 0)
+            .map_or(Fact::Missing, |n| Fact::Value(u32::from(n)))
         } else {
-            Fact::Unsupported
+            self.attributes
+                .additional
+                .as_ref()
+                .map_or(Fact::Unsupported, |m| m.rating(side, kind))
         }
     }
     fn reported_count(&self, unit: CountUnit) -> Fact<ReportedCount> {

@@ -276,10 +276,7 @@ fn public_conformance_kit_accepts_sparse_independent_driver() {
 struct ExplorerCaps;
 impl q::Capabilities for ExplorerCaps {
     fn field(&self, f: q::Field) -> bool {
-        matches!(
-            f,
-            q::Field::Score | q::Field::Number(NumberField::WhiteElo | NumberField::BlackElo)
-        )
+        matches!(f, q::Field::Score | q::Field::Rating(_, q::RatingKind::ELO))
     }
     fn eligibility(&self, scope: Eligibility) -> bool {
         scope == Eligibility::Games
@@ -296,11 +293,16 @@ impl MetadataView for GameFacts<'_> {
     fn text(&self, _: TextField) -> Fact<&str> {
         Fact::Unsupported
     }
-    fn number(&self, f: NumberField) -> Fact<u32> {
-        match f {
-            NumberField::WhiteElo => self.0.header.white_elo,
-            NumberField::BlackElo => self.0.header.black_elo,
-            _ => return Fact::Unsupported,
+    fn number(&self, _: NumberField) -> Fact<u32> {
+        Fact::Unsupported
+    }
+    fn rating(&self, side: q::PlayerSide, kind: q::RatingKind) -> Fact<u32> {
+        if kind != q::RatingKind::ELO {
+            return Fact::Unsupported;
+        }
+        match side {
+            q::PlayerSide::White => self.0.header.white_elo,
+            q::PlayerSide::Black => self.0.header.black_elo,
         }
         .map_or(Fact::Missing, |n| Fact::Value(u32::from(n)))
     }

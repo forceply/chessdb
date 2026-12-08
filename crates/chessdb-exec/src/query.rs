@@ -525,6 +525,7 @@ enum MetadataOp {
     RatingPair(RatingRelation, Range),
     EcoRange(EcoRange),
     Score(Score),
+    AwardMethod(AwardMethod),
     TimeControl(TimeControl),
     Presence(Field, bool),
 }
@@ -592,6 +593,7 @@ impl MetadataOp {
             MetadataAtom::RatingPair { relation, range } => Self::RatingPair(*relation, *range),
             MetadataAtom::EcoRange(r) => Self::EcoRange(*r),
             MetadataAtom::Score(s) => Self::Score(*s),
+            MetadataAtom::AwardMethod(m) => Self::AwardMethod(*m),
             MetadataAtom::TimeControl(t) => Self::TimeControl(*t),
             MetadataAtom::Missing(f) => Self::Presence(*f, false),
             MetadataAtom::Present(f) => Self::Presence(*f, true),
@@ -629,6 +631,7 @@ impl MetadataOp {
                 Fact::Unsupported => Err(QueryError::Unsupported("ECO")),
             },
             Self::Score(s) => fact(view.score(), |v| v == *s),
+            Self::AwardMethod(m) => fact(view.award_method(), |v| v == *m),
             Self::TimeControl(t) => fact(view.time_controls(), |v| v.contains(*t)),
             Self::Presence(Field::EcoCode, p) => match view.eco_code() {
                 Fact::Value(c) if !eco_valid(c) => Err(QueryError::Undecodable("ECO")),
@@ -641,6 +644,7 @@ impl MetadataOp {
                 presence(view.reported_count(*unit), *p)
             }
             Self::Presence(Field::Score, p) => presence(view.score(), *p),
+            Self::Presence(Field::AwardMethod, p) => presence(view.award_method(), *p),
             Self::Presence(Field::TimeControl, p) => presence(view.time_controls(), *p),
             Self::Presence(Field::Text(f), p) => presence(view.text(*f), *p),
             Self::Presence(Field::Number(f), p) => presence(view.number(*f), *p),
@@ -1223,8 +1227,8 @@ impl<'a> ExplorerCollector<'a> {
         if output.aggregates() {
             for f in [
                 Field::Score,
-                Field::Number(NumberField::WhiteElo),
-                Field::Number(NumberField::BlackElo),
+                Field::Rating(PlayerSide::White, RatingKind::ELO),
+                Field::Rating(PlayerSide::Black, RatingKind::ELO),
             ] {
                 if !caps.field(f) {
                     return Err(QueryError::Unsupported("explorer facts"));
@@ -1657,11 +1661,16 @@ mod tests {
             fn text(&self, _: TextField) -> Fact<&str> {
                 Fact::Missing
             }
-            fn number(&self, f: NumberField) -> Fact<u32> {
-                match f {
-                    NumberField::WhiteElo => self.1,
-                    NumberField::BlackElo => self.2,
-                    _ => None,
+            fn number(&self, _: NumberField) -> Fact<u32> {
+                Fact::Unsupported
+            }
+            fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
+                if kind != RatingKind::ELO {
+                    return Fact::Unsupported;
+                }
+                match side {
+                    PlayerSide::White => self.1,
+                    PlayerSide::Black => self.2,
                 }
                 .map_or(Fact::Missing, Fact::Value)
             }
@@ -1765,11 +1774,16 @@ mod tests {
             fn text(&self, _: TextField) -> Fact<&str> {
                 Fact::Missing
             }
-            fn number(&self, f: NumberField) -> Fact<u32> {
-                match f {
-                    NumberField::WhiteElo => self.0,
-                    NumberField::BlackElo => self.1,
-                    _ => Fact::Missing,
+            fn number(&self, _: NumberField) -> Fact<u32> {
+                Fact::Unsupported
+            }
+            fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
+                if kind != RatingKind::ELO {
+                    return Fact::Unsupported;
+                }
+                match side {
+                    PlayerSide::White => self.0,
+                    PlayerSide::Black => self.1,
                 }
             }
             fn eco_code(&self) -> Fact<EcoCode> {
@@ -1838,13 +1852,13 @@ mod tests {
             Err(QueryError::Undecodable(_))
         ));
         let q = Query::new(Expr::atom(RecordAtom::Metadata(mean)));
-        assert!(q.references(Field::Number(NumberField::WhiteElo)));
-        assert!(q.references(Field::Number(NumberField::BlackElo)));
+        assert!(q.references(Field::Rating(PlayerSide::White, RatingKind::ELO)));
+        assert!(q.references(Field::Rating(PlayerSide::Black, RatingKind::ELO)));
         assert!(!q.references(Field::EcoCode));
         struct OneRating;
         impl Capabilities for OneRating {
             fn field(&self, f: Field) -> bool {
-                f != Field::Number(NumberField::BlackElo)
+                f != Field::Rating(PlayerSide::Black, RatingKind::ELO)
             }
             fn eligibility(&self, _: Eligibility) -> bool {
                 true

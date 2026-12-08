@@ -12,9 +12,16 @@ impl MetadataView for Facts {
     fn number(&self, f: NumberField) -> Fact<u32> {
         match f {
             NumberField::Year => self.year,
-            NumberField::WhiteElo => self.white,
-            NumberField::BlackElo => self.black,
             _ => Fact::Unsupported,
+        }
+    }
+    fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
+        if kind != RatingKind::ELO {
+            return Fact::Unsupported;
+        }
+        match side {
+            PlayerSide::White => self.white,
+            PlayerSide::Black => self.black,
         }
     }
     fn date(&self) -> Fact<PartialDate> {

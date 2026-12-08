@@ -1,9 +1,10 @@
 use chessdb::annotation::{Criterion, Inventory, Predicate, Scope};
-use chessdb::query::{Expr, MetadataAtom, NumberField, Query, RecordAtom};
+use chessdb::query::{Expr, MetadataAtom, PlayerSide, Query, RatingKind, RecordAtom};
 
 fn main() -> chessdb::query::Result<()> {
-    let rating = Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
-        field: NumberField::WhiteElo,
+    let rating = Expr::atom(RecordAtom::Metadata(MetadataAtom::Rating {
+        side: PlayerSide::White,
+        kind: RatingKind::ELO,
         min: Some(2400),
         max: None,
     }));

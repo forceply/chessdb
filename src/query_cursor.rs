@@ -2,7 +2,7 @@
 //! This is not a query parser, database format, or authentication token.
 use super::*;
 
-const MAGIC: &[u8; 8] = b"CDBCUR03";
+const MAGIC: &[u8; 8] = b"CDBCUR04";
 const HEADER: usize = 57;
 /// Maximum encoded cursor size, including the exact query binding.
 pub const CURSOR_WIRE_MAX_BYTES: usize = 256 * 1024;
@@ -92,10 +92,7 @@ impl Encoder {
     fn number_field(&mut self, f: NumberField) -> Result<()> {
         self.byte(match f {
             NumberField::Year => 0,
-            NumberField::WhiteElo => 1,
-            NumberField::BlackElo => 2,
             NumberField::MainlinePlies => 3,
-            NumberField::ReportedMainlineMoves => 4,
         })
     }
     fn rating_kind(&mut self, side: PlayerSide, kind: RatingKind) -> Result<()> {
@@ -137,6 +134,7 @@ impl Encoder {
             }
             Field::Date => self.byte(2),
             Field::Score => self.byte(3),
+            Field::AwardMethod => self.byte(9),
             Field::TimeControl => self.byte(4),
             Field::EcoCode => self.byte(5),
             Field::EventDate => self.byte(6),
@@ -188,6 +186,13 @@ impl Encoder {
                     Score::Draw => 2,
                     Score::BothLost => 3,
                     Score::Unfinished => 4,
+                })
+            }
+            MetadataAtom::AwardMethod(method) => {
+                self.byte(12)?;
+                self.byte(match method {
+                    AwardMethod::NonForfeit => 0,
+                    AwardMethod::Forfeit => 1,
                 })
             }
             MetadataAtom::TimeControl(t) => {

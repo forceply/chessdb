@@ -148,6 +148,7 @@ impl<A> Expr<A> {
     }
 }
 
+pub use crate::metadata::{AwardMethod, Score, TimeControls};
 /// Missing, native undecodable, and backend unsupported are not equivalent.
 /// A backend must preflight unsupported fields; a decode error is reported
 /// when a needed field is read, never converted to Missing or false.
@@ -155,7 +156,6 @@ pub use crate::metadata::{
     CountUnit, EcoExtension, EcoScheme, Fact, Field, MetadataView, NumberField, PlayerSide,
     RatingCategory, RatingKind, RatingSystem, ReportedCount, TextField,
 };
-pub use crate::metadata::{Score, TimeControls};
 /// A relation of the two known ratings. Mean comparisons are exact,
 /// including half points, without rounding or integer division.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -197,6 +197,7 @@ pub enum MetadataAtom {
     },
     EcoRange(EcoRange),
     Score(Score),
+    AwardMethod(AwardMethod),
     TimeControl(TimeControl),
     Missing(Field),
     Present(Field),
@@ -214,11 +215,12 @@ impl MetadataAtom {
             Self::Rating { side, kind, .. } => single(Field::Rating(*side, *kind)),
             Self::ReportedCount { unit, .. } => single(Field::ReportedCount(*unit)),
             Self::RatingPair { .. } => [
-                Some(Field::Number(NumberField::WhiteElo)),
-                Some(Field::Number(NumberField::BlackElo)),
+                Some(Field::Rating(PlayerSide::White, RatingKind::ELO)),
+                Some(Field::Rating(PlayerSide::Black, RatingKind::ELO)),
             ],
             Self::EcoRange(_) => single(Field::EcoCode),
             Self::Score(_) => single(Field::Score),
+            Self::AwardMethod(_) => single(Field::AwardMethod),
             Self::TimeControl(_) => single(Field::TimeControl),
             Self::Missing(f) | Self::Present(f) => single(*f),
         }
@@ -318,8 +320,8 @@ pub fn rating_pair(
             Fact::Unsupported => Err(QueryError::Unsupported("rating")),
         }
     }
-    let w = read(view.number(NumberField::WhiteElo))?;
-    let b = read(view.number(NumberField::BlackElo))?;
+    let w = read(view.rating(PlayerSide::White, RatingKind::ELO))?;
+    let b = read(view.rating(PlayerSide::Black, RatingKind::ELO))?;
     let (Some(w), Some(b)) = (w, b) else {
         return Ok(Truth::Unknown);
     };
@@ -707,9 +709,12 @@ impl Sort {
         match self {
             Self::Id => &[],
             Self::YearAscending | Self::YearDescending => &[Field::Number(N::Year)],
-            Self::WhiteEloDescending => &[Field::Number(N::WhiteElo)],
-            Self::BlackEloDescending => &[Field::Number(N::BlackElo)],
-            Self::StrongestDescending => &[Field::Number(N::WhiteElo), Field::Number(N::BlackElo)],
+            Self::WhiteEloDescending => &[Field::Rating(PlayerSide::White, RatingKind::ELO)],
+            Self::BlackEloDescending => &[Field::Rating(PlayerSide::Black, RatingKind::ELO)],
+            Self::StrongestDescending => &[
+                Field::Rating(PlayerSide::White, RatingKind::ELO),
+                Field::Rating(PlayerSide::Black, RatingKind::ELO),
+            ],
             Self::DateAscending | Self::DateDescending => &[Field::Date],
         }
     }
@@ -736,16 +741,18 @@ impl Sort {
                     Direction::Descending
                 },
             ),
-            Self::WhiteEloDescending => {
-                SortKey::by_elo(id, optional(view.number(NumberField::WhiteElo))?)
-            }
-            Self::BlackEloDescending => {
-                SortKey::by_elo(id, optional(view.number(NumberField::BlackElo))?)
-            }
+            Self::WhiteEloDescending => SortKey::by_elo(
+                id,
+                optional(view.rating(PlayerSide::White, RatingKind::ELO))?,
+            ),
+            Self::BlackEloDescending => SortKey::by_elo(
+                id,
+                optional(view.rating(PlayerSide::Black, RatingKind::ELO))?,
+            ),
             Self::StrongestDescending => SortKey::by_strength(
                 id,
-                optional(view.number(NumberField::WhiteElo))?,
-                optional(view.number(NumberField::BlackElo))?,
+                optional(view.rating(PlayerSide::White, RatingKind::ELO))?,
+                optional(view.rating(PlayerSide::Black, RatingKind::ELO))?,
             ),
             Self::DateAscending | Self::DateDescending => SortKey::by_date(
                 id,
@@ -1348,11 +1355,11 @@ impl ExplorerStats {
             Fact::Unsupported => return Err(QueryError::Unsupported("explorer score")),
         };
         add(counter, 1)?;
-        for (i, f) in [NumberField::WhiteElo, NumberField::BlackElo]
+        for (i, f) in [PlayerSide::White, PlayerSide::Black]
             .into_iter()
             .enumerate()
         {
-            match view.number(f) {
+            match view.rating(f, RatingKind::ELO) {
                 Fact::Value(v) if v > 0 => {
                     add(&mut self.rating_sum[i], u64::from(v))?;
                     add(&mut self.rating_count[i], 1)?;

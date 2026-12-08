@@ -22,6 +22,7 @@ pub enum Value<'a> {
     Number(Fact<u32>),
     Date(Fact<PartialDate>),
     Score(Fact<Score>),
+    AwardMethod(Fact<crate::metadata::AwardMethod>),
     Eco(Fact<EcoCode>),
     TimeControls(Fact<crate::metadata::TimeControls>),
     ReportedCount(Fact<crate::metadata::ReportedCount>),
@@ -53,6 +54,7 @@ impl<'a, V: MetadataView> Projection<'a, V> {
             Field::Rating(side, kind) => Value::Number(self.view.rating(side, kind)),
             Field::ReportedCount(unit) => Value::ReportedCount(self.view.reported_count(unit)),
             Field::Score => Value::Score(self.view.score()),
+            Field::AwardMethod => Value::AwardMethod(self.view.award_method()),
             Field::EcoCode => Value::Eco(self.view.eco_code()),
             Field::TimeControl => Value::TimeControls(self.view.time_controls()),
         })

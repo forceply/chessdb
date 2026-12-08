@@ -250,12 +250,7 @@ pub enum TextField {
 #[non_exhaustive]
 pub enum NumberField {
     Year,
-    WhiteElo,
-    BlackElo,
     MainlinePlies,
-    /// Source-reported mainline full-move count, possibly saturated by
-    /// the source format. Never substitute this for exact replay plies.
-    ReportedMainlineMoves,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -264,6 +259,7 @@ pub enum Field {
     Number(NumberField),
     Date,
     Score,
+    AwardMethod,
     TimeControl,
     EcoCode,
     EventDate,
@@ -284,15 +280,8 @@ pub trait MetadataView {
         Fact::Unsupported
     }
     /// Exact rating kind. Non-Elo systems never enter Elo aggregates.
-    fn rating(&self, side: PlayerSide, kind: RatingKind) -> Fact<u32> {
-        if kind == RatingKind::ELO {
-            self.number(match side {
-                PlayerSide::White => NumberField::WhiteElo,
-                PlayerSide::Black => NumberField::BlackElo,
-            })
-        } else {
-            Fact::Unsupported
-        }
+    fn rating(&self, _side: PlayerSide, _kind: RatingKind) -> Fact<u32> {
+        Fact::Unsupported
     }
     fn reported_count(&self, _unit: CountUnit) -> Fact<ReportedCount> {
         Fact::Unsupported
