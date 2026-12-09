@@ -1126,3 +1126,43 @@ actual archive package verification, strict rustdoc, doctests,
 all-target compile, reproducibility, MSRV consumer and dependencies.
 No timing waiver or publication qualification substitution.
 No runtime changes on integration branch since 7bc09498.
+
+
+### Selected dispatch recovery and completed package-contract qualification
+
+48408171994 (69e33fc5) completed package diagnostic SUCCESS:
+actual archive reproducibility, strict all-feature rustdoc, doctest,
+all-feature/all-target compilation, selected packaged integration
+suites, Rust 1.88 consumer and dependency checks. This qualifies
+the packaging workflow on that source, not the final archive of a
+later runtime revision.
+
+Disposable child experiments completed and passed all targeted tests,
+including the checked count oracle and established exact witness.
+Both are rejected: copy-child perft 1.007560 [1.002280,1.009961],
+grouped-child 1.049071 [1.045181,1.051674] relative to recovered
+7bc09498. Complete local receipts retained in perft-child/.
+No private traversal algorithm change selected.
+
+251be2479f586ce07c5610fd2e8c8f65f30ea809 selects the exact
+previously tested dispatch-source/src/board.rs, byte-identical to
+the local isolated dispatch variant. Preserve all reviewer geometry,
+SEE, singleton-slider, streaming and compact witness improvements.
+Restore public/private dispatch boundaries, including historical
+constant-disabled branches in that narrowly selected region to
+reproduce the measured source. Further cleanup remains subject to
+qualification. The original 7bc09498 recovered runtime and a4e5b5e7
+previous release candidate remain immutable controls. No merge to
+main. New permanent tests/perft_count_oracle.rs and explicit hosted
+platform/package execution. All prior adverse cells retained.
+[Exact correctness 48409711114](https://github.com/itshak/gigachess-rs/actions/runs/48409711114)
+and [full release 48409712411](https://github.com/itshak/gigachess-rs/actions/runs/48409712411)
+submitted for this exact revision. Candidate selection is not
+acceptance; compare all 276 cells against published 0.4.1.
+
+Removed six completed, regenerable diagnostic Cargo target directories
+from the three board-isolation/perft experiment evidence roots only,
+after verifying exact saved board and geometry receipt copies,
+source snapshots and copied executables. No other agent worktrees
+or source removed. Free space increased from 5.4 to 9.0 GB.
+Publication remains blocked until complete final performance receipts.
