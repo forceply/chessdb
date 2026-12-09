@@ -297,3 +297,24 @@ source pins and versioned dependency graph. Proposed release family: GigaChess
 breaking minor to be confirmed by owner; ScidVault stays private until public
 scope is explicitly approved and qualified. All builds/tests/benchmarks
 executed in GitHub CI, not on aiserver. Reviewer branch untouched.
+
+
+### Exact revised downstream qualification pins
+
+PlyByte 1f92e6f completed all 35 jobs: [correctness 13/13](https://github.com/forceply/plybyte/actions/runs/48235089830),
+[opening 4/4](https://github.com/forceply/plybyte/actions/runs/48235093555),
+[codec 18/18](https://github.com/forceply/plybyte/actions/runs/48235089739).
+The historical-file arms remain strict gates. This exact revision is selected
+for renewed coordinated correctness qualification. ScidVault 3109ab4 is
+selected from the CPU matrix and comparative evidence above. CBVault 5df54f0
+remains a **correctness-only test pin**; its performance flags are unresolved.
+The latest 9c858ba classic projection branch has additional flags; do not
+adopt based on source correctness alone. [Classic ablation 48236900746](https://github.com/itshak/cbvault/actions/runs/48236900746)
+compares exact baseline A and independent rebuild R, P f172827, B 9c858ba,
+C restore ordinary classic replay, D restore old classic frame access,
+F restore old name decoder. It uses identical random IDs, exact output
+fingerprints and archived diffs across smoke and rich fixtures.
+
+New test pins are not a release bill of materials. Registry/versioned
+common-archive qualification remains separate and actual native package
+qualification must use the final selected sources and common 0.3.0.
