@@ -1273,3 +1273,51 @@ claims yet. This is the last planned optimization study.
 Select best measured runtime, reconcile explicit release policy
 and exact final qualification; retain protected publication
 workflow. No publication/tag or relaxed gate yet.
+
+
+### Final attempt local and hosted evidence; exact archive rehearsal
+
+49b36a68 final-attempt 48418060893 at checkpoint three Linux
+jobs completed with strict relative-to-251be247 timing flags;
+Windows PEXT, Apple Silicon Magic, Intel Mac PEXT incomplete.
+Local actual corpus comparison completed both 1/4 Rayon worker
+budgets, all three source revisions byte-identical 37582 lines
+SHA256 37596c313237004e4ad26d2f5d521697f7f27c24611d8dfb6f30d1a50ae77299.
+Raw 16-block A/A receipts saved. Local control 251be247/published:
+one worker hash movetext 0.737105, parse movetext 1.033779,
+checked binary hashes 0.998929, stats 0.941750 (inconclusive);
+four workers 0.763758, 1.035794, 0.996581, 0.997571.
+New last-pass candidate/published one worker 0.744361, 1.038325,
+0.996918, 0.954862; four workers 0.744654, 1.045645,
+0.999351, 0.917281 (stats wide/inconclusive).
+SAN encoding slowdown material but limited; document separately
+from FEN parsing. Do not describe all database operations as faster.
+
+Hosted control/published, 1 worker, Linux x64 Magic hash
+0.689950, parse 1.005330, binary 0.994704, stats 0.980843;
+x64 PEXT hash 0.699298, parse 1.016810, binary 0.970328,
+stats 0.968765; ARM64 Magic hash 0.737915, parse 1.006959,
+binary 0.996493, stats 0.973552. Four-worker hash ratios
+0.687527,0.701990,0.738048 respectively.
+Last-pass FEN parse gains against 251be247 Linux Magic 3.17%,
+PEXT 0.61%, ARM64 1.00%, but Linux Magic xray [1.073046,1.090471]
+and additional geometry flags; SAN encoding worsened ~1.7–1.9%
+on Linux Magic/ARM64 in representative corpus. Provisional
+preference for 251be247, final three-platform results pending.
+No further speculative optimization.
+
+ba99886f7ccc739e5bee3f6f9fe8cdc51a0f8d88
+experiment/050-release-assessment
+[48419888680](https://github.com/itshak/gigachess-rs/actions/runs/48419888680)
+read-only publication rehearsal, exact checkout 251be247 and
+qualification artifacts 48409712411. Verify 12 platform/backend
+reports, all 276 cells, raw gate flags, exact source/backend,
+full witness bytes and hashes, preceding test steps, package
+archive integrity and exact reproduction; run cargo publish
+--dry-run without registry credentials. This diagnostic does not
+override strict release.yml or grant publication authority.
+The owner-protected crates-io-release environment retains its
+required itshak reviewer. No main modification or tag. Final
+selection and explicit disposition of performance exceptions
+remain before publication. Do not use a diagnostic success as
+a successful strict prepublication run.
