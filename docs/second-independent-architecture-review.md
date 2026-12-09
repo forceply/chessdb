@@ -224,3 +224,79 @@ benchmarks on GitHub-hosted CI; development branches remain isolated.
   reads under realistic, separately measured batch growth.
 All work on aiserver as debian; tests and benchmarks hosted only.
 No releases, no registry mutation, no changes to accepted main branches.
+
+
+## First successful complete consolidated matrix and 0.5 archive adoption
+
+GigaChess d7a3fbed [48316549114](https://github.com/itshak/gigachess-rs/actions/runs/48316549114)
+completed 3/3 SUCCESS; debug SAN stack failures no longer occur in
+these suites. Exact 278887b2 [48317131151](https://github.com/itshak/gigachess-rs/actions/runs/48317131151)
+6/7 successful, one pending. Package job produced reproducible
+gigachess-0.5.0.crate SHA256
+9f5a910e45083f51d860bcfac1242afd5bb9f388cd2033ad3c52c79883b35d2c.
+Artifact label still says verified-crate-0.4.2; inspected actual archive
+filename and .cargo_vcs_info.json, source is 278887b2. Default normal/build
+dependency graph only arrayvec; explicit parallel adds Rayon. Fix
+artifact label in final workflow without changing historical receipt.
+Do not infer complete performance acceptance solely from job count;
+inspect paired platform measurements and resolve any adverse ratios.
+
+ChessDB 3601ea42377d8edf1d65cd7e81889083d2e7c19c migrates exact registry
+0.5.0 dependencies/lock and pins staged archive to actual hash/source.
+All external Square field accesses migrated. ExactPosition typed turn,
+variant, legal EP, castling mask/rook accessors added, with independent
+104-byte key wire equality tests. [Staged archive 48318707270](https://github.com/forceply/chessdb/actions/runs/48318707270)
+7/8 passed, last pending. Ordinary [48318708423](https://github.com/forceply/chessdb/actions/runs/48318708423)
+failed all nine jobs: registry 0.5.0 unavailable and obsolete downstream
+0.2.1 pins. No claim ordinary registry integration is green. Migrate
+downstream manifests/source and use exact staged archive graph until
+publication; do not reintroduce release manifest Git patches.
+
+CBVault ba00c58 [48316672798](https://github.com/itshak/cbvault/actions/runs/48316672798)
+completed 18/18 SUCCESS. All eight paired gates flags=[] (160 workload
+cells). Two inconclusive cells and nine A/A drift cells retained in
+receipts. Classic random-moves improves 0.71–4.45% by point estimate,
+7/8 intervals below parity; smoke/4824 0.992943 CI [0.982412,1.002030]
+inconclusive. Broad/1 improves 11.51–22.72%, /4 4.16–18.38%;
+all sixteen broad intervals below parity. Full original-baseline
+qualification [48319758039](https://github.com/itshak/cbvault/actions/runs/48319758039)
+submitted for exact ba00c58 source. This is the first complete green
+consolidated candidate in this remediation chain, not final acceptance.
+
+Independent CBVault direct-start candidate 16476fb4a0ab6ca072431591613ea2870a4499cf
+builds from ba00c58. Native setup bitboards and typed GigaChess Board96Fields
+replace historical FEN generation; missing castling handling retained,
+cache capped at 1024 starts per caller. Test-only historical text
+constructor compares all 960 starts, custom start castling/EP/clock,
+and cache saturation. Corrected initial implementation's absent EP
+sentinel (GigaChess NO_EP=255 vs ChessDB exact key=64). Superseded runs
+48318955356, 48318948738, 48319371790 cancelled; no acceptance implied.
+[Consolidated 48319580910](https://github.com/itshak/cbvault/actions/runs/48319580910),
+[original 48319587705](https://github.com/itshak/cbvault/actions/runs/48319587705).
+Further removal of FEN generation when consumers only need binary starts
+still open.
+
+Historical review's +12.6/+25/+29.4% are CLI (legacy command paths), not
+typed membership benchmark values. Exact original report 47775737900,
+baseline e98d8c5. New review-cli-paired workflow reproduces four original
+CLI commands on smoke/rich, classic/modern, mapped/positioned, two seeds,
+30 randomized blocks, exact ordered IDs, A/A, per-cell median latency
+and peak RSS bootstrap intervals. No averaging away adverse cells.
+[48319568698](https://github.com/itshak/cbvault/actions/runs/48319568698)
+queued. Distinct typed query performance gates also remain mandatory.
+Do not infer these historical regressions are solved by legacy native
+qualification.
+
+PlyByte e107404 [correctness 48314238882](https://github.com/forceply/plybyte/actions/runs/48314238882)
+13/13, [original opening 48314318562](https://github.com/forceply/plybyte/actions/runs/48314318562)
+4/4 SUCCESS. ScidVault 7890c29 public API [48316948992](https://github.com/forceply/scidvault/actions/runs/48316948992)
+and independent driver conformance [48316948973](https://github.com/forceply/scidvault/actions/runs/48316948973)
+SUCCESS, historical SCID3 48316948834 SUCCESS, codec runtime 5/6
+passed. Final public writer, compact tags, downstream 0.5 migration,
+PlyByte typed key and storage/linking/concurrency work still open.
+Windows ownership sidecar is an intentional reliability barrier;
+do not remove share_mode(0) without reproducing historical failures and
+qualifying a safe replacement.
+
+All changes isolated, pushed. No publication, no release tag, no API
+freeze, no relaxation of existing gates. All tests/benchmarks hosted.
