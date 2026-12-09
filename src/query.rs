@@ -871,12 +871,15 @@ impl Query {
 /// Semantic support is separate from acceleration and ownership. Backends
 /// implement this check before accessing records, including empty databases.
 pub trait Capabilities {
-    /// Inventory actually searched by supported annotation predicates.
+    /// Default inventory searched by annotation predicates without an explicit requirement.
     fn annotation_inventory(&self) -> crate::annotation::Inventory {
         crate::annotation::Inventory::Unspecified
     }
     /// Check both predicate semantics and the required source inventory.
     /// Logical storage is not a proof about the original native source.
+    /// Drivers may override this to support multiple inventories or reject
+    /// individual predicates. An explicit requirement uses this hook as
+    /// the authoritative predicate-and-inventory capability.
     fn supports_annotation_inventory(
         &self,
         predicate: &crate::annotation::Predicate,
@@ -921,12 +924,6 @@ pub trait Capabilities {
 /// Validate every requested capability, even an unreachable Boolean leaf.
 pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<()> {
     query.validate()?;
-    if query
-        .required_annotation_inventory()
-        .is_some_and(|i| i != caps.annotation_inventory())
-    {
-        return Err(QueryError::Unsupported("required annotation inventory"));
-    }
     if !caps.state(query.state)
         || !caps.eligibility(query.eligibility)
         || !caps.sort(query.sort)
@@ -951,9 +948,15 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
             RecordAtom::Extension(p) if !caps.extension_predicate(p) => {
                 Err(QueryError::Unsupported("extension predicate"))
             }
-            RecordAtom::Annotation(p) if !caps.annotation(p) => {
-                Err(QueryError::Unsupported("annotation predicate/scope"))
-            }
+            RecordAtom::Annotation(p) => match query.required_annotation_inventory() {
+                Some(inventory) if !caps.supports_annotation_inventory(p, inventory) => {
+                    Err(QueryError::Unsupported("required annotation inventory"))
+                }
+                None if !caps.annotation(p) => {
+                    Err(QueryError::Unsupported("annotation predicate/scope"))
+                }
+                _ => Ok(()),
+            },
             RecordAtom::Exists(p) => {
                 if !caps.variation_scope(p.window.scope()) {
                     return Err(QueryError::Unsupported("variation execution"));
