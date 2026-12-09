@@ -542,3 +542,70 @@ paired jobs. Integrate its additive event surface only into a performance
 qualified selected base and repeat exact gates. No freeze, tag, publication
 or contributor contact. All development isolated; all compilation and
 testing hosted GitHub Actions.
+
+
+## Selected classic broad-search remediation and consolidated candidate
+
+0876e5eb27af5b1e198483d9a708231dcd86ee32
+[consolidated 48291288623](https://github.com/itshak/cbvault/actions/runs/48291288623)
+passed all 18 jobs, including every latency/allocation gate and cross-platform
+correctness/MSRV. Classic broad/1 B/A smoke 0.82875/0.83558, rich
+0.76672/0.85224, standard 0.88491/0.88489, scale 0.84685/0.79365.
+Classic broad/4 scale 0.87377/0.81923; all broad intervals below parity.
+Select the bounded borrowed-name cache for consolidation, not publication.
+The matched attribution [48291764043](https://github.com/itshak/cbvault/actions/runs/48291764043)
+has two completed smoke jobs: C/P broad/1 0.937969 and 0.922551,
+broad/4 0.961003 and 0.958351. Both seeds independently support the
+cache optimization. The smoke seed 4824 also flags C/A random-moves and
+position-root/e4 single-thread latency in this diagnostic, so retain exact
+full-suite original-baseline qualification. Do not average away this evidence.
+The 524bfb2 board-copy experiment failed four consolidated paired jobs;
+reject. Its diagnostic B/P random-moves ratios 1.009834 and 1.007102
+have intervals above parity, and single-thread replay does not consistently
+improve. No general decoder change selected.
+
+7348630 position demand specialization passed all six original-platform
+oracles and four original native workloads; original [48292015260](https://github.com/itshak/cbvault/actions/runs/48292015260)
+still has two running replay jobs, and smoke modern stream-keys/4
+allocation_calls 1647 -> 1649. Consolidated [48292020682](https://github.com/itshak/cbvault/actions/runs/48292020682)
+16/18, two broad/4 flags (the borrowed-name cache is not present).
+This is not an independently accepted release candidate.
+
+9e9aec01fb4a88fa0ebe303ca1c89421434cd356
+experiment/combined-performance-gates combines the 0876e5e cache with
+7348630 position specialization (cherry-pick 6bb2a3a), plus a bounded
+modern conversion admission pool/ordered ring using condition waits
+instead of channel waiters. This addresses observed small allocation
+variability; no claim that channel allocation was uniquely established
+as the cause. Keep bounded live arenas through delivery, cooperative
+external cancellation polling, checked native output and panic wakeup.
+Existing modern serial/parallel, positioned, malformed annotation,
+cancellation and slow sink/panic tests remain mandatory.
+[Consolidated 48296706666](https://github.com/itshak/cbvault/actions/runs/48296706666)
+12/18 passed at checkpoint; six completed paired workloads green, both
+scale seeds still running, no failure yet.
+[Original baseline 48296711651](https://github.com/itshak/cbvault/actions/runs/48296711651)
+4/14 passed, remaining pending; no claim of complete gate acceptance.
+Do not merge or publish while either exact-head suite is incomplete.
+
+Contributor profile test-only successor 36b0ab71d1f82bb8a703cef8f8787c8ec979ac39
+[correctness 48297443881](https://github.com/itshak/cbvault/actions/runs/48297443881)
+exercises downstream-defined typed EventCount operation using actual
+native moves, extension predicate refusal, callback cancellation, custom
+start and null numbering in both formats. The previous 39813b3 run
+failed fixture compilation due to a shadowed query variable and missing
+VisitError::Request match; fixed. No production query API change here.
+The contributor branch is separate from 9e9aec0; merge it only after
+correctness and performance evidence, then requalify the actual merged
+candidate. No contributor notification yet.
+
+Release preparation: retain qualified ed2fed7 foundation archive
+[48269250093](https://github.com/forceply/chessdb/actions/runs/48269250093)
+8/8. CBVault's current registry rehearsal still hardcodes 0.5.0 and
+ChessDB 0.2.0/GigaChess 0.4.1; update the final versioned candidate to
+0.6.0 and exact common 0.3.0/GigaChess 0.4.2 dependencies after selected
+source acceptance. PlyByte 0.3.0 development patches still pin older
+CBVault/common revisions; resolve exact final native package identities
+in dependency order. Do not declare actual registry-qualified driver
+archives based on the earlier source qualification. All tests on hosted
+CI. No release, tag, or threshold relaxation.
