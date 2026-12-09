@@ -131,3 +131,89 @@ All testing/compilation/benchmark execution remains hosted. No release authorize
 - CBVault mapped-prefix 487195c still has multiple positive random-moves flags in its partial consolidated evidence [48191757419](https://github.com/itshak/cbvault/actions/runs/48191757419). The ring change 3aba020 is separately queued in [48191907800](https://github.com/itshak/cbvault/actions/runs/48191907800); no qualified claim. New diagnostic-only a2325e61a7df78bbf23b5fd35692e6f0713dc6e7 [stage attribution](https://github.com/itshak/cbvault/actions/runs/48192444781) isolates header, frame, replay, entity, decode and end-to-end costs using exact workload fingerprints, randomized A/A2/R/P/B, independently rebuilt baseline R, normalized executable path and CPU affinity on 100k/scale fixtures. Stage results cannot substitute for complete acceptance. The previous direct bitboard optimization failed and remains excluded.
 
 No implementation branches or reviewer worktrees modified. No publication or API approval. No threshold changes.
+
+
+## Independent review remediation checkpoint — 2026-12-09
+
+Reviewer report: independent worktree branch review/independent-qualification-20261209
+at c76fe92 (additional uncommitted reviewer reports were inspected read-only).
+Do not edit or appropriate that worktree. Findings F01–F10 in its README are the
+basis of the following implementation track; this is not independent approval.
+
+- F01 annotation inventories: aa3fcda implements authoritative predicate-specific
+  inventory preflight, permits explicit non-default supported inventories, preserves
+  unqualified behavior and validates every Boolean leaf. d187430 adds mixed leaves.
+  Test wildcard correction in 77da900 handles non-exhaustive inventories. Initial
+  CI failed solely on missing wildcard in the new external fixture. Current
+  [contract](https://github.com/itshak/chessdb/actions/runs/48195488043) has
+  six successful jobs at checkpoint including the real three-driver integration.
+- F03 typed variations and F04 private lanes: common public source d187430fb6435d824a8e19e820b3ea50ab550042.
+  BorrowedVariations now returns VisitError<Driver,Visitor>. CBVault 2726513 carries
+  typed failures through the replay sink instead of synthetic corruption. PlyByte
+  a7878ab5595eb4d6809e6e67e68add6bed5aed88 carries both types through the borrowed
+  column traversal and owns the identical formerly shared lane primitive privately.
+  Independent fixture and actual native driver visitor prefix/error tests added.
+  [PlyByte correctness](https://github.com/forceply/plybyte/actions/runs/48194844338)
+  12/13 complete successfully, [opening](https://github.com/forceply/plybyte/actions/runs/48195437487)
+  and [expanded codec](https://github.com/forceply/plybyte/actions/runs/48195432781)
+  pending. The public API is **not frozen**.
+- F02 registry feature boundary: previous unpublished optional-Rayon commit
+  7b7af54 is staged as GigaChess 0.4.2 at da6d5cbbdb7ca3e44fb498ba7bad3c4b4377b2a1.
+  [Prepublication](https://github.com/itshak/gigachess-rs/actions/runs/48194993623)
+  package job passed with actual independently reproduced archive and external
+  consumer normal dependency trees: serial uses only arrayvec; default retains
+  Rayon and Crossbeam. Five of six platform jobs had passed at checkpoint.
+  Not yet published; ChessDB still uses registry-compatible 0.4.1 in native
+  qualification. Final public archive requires actual 0.4.2-or-later identity
+  and a fresh contract-only dependency tree, not a hidden source patch.
+- F06 historical gate: f234d6ce23e35a853e748326a98f0f2dd235d487 independently
+  gates both B and B-old, keeps A/A drift and inconclusive flags, adds second seed.
+  [18/18 jobs passed](https://github.com/forceply/plybyte/actions/runs/48194372169).
+  Original 100k bare historical retrieve 1.005705 CI [1.000567,1.009548]
+  is retained. Fresh runner seeds 668291 and 96401 yielded 0.994280
+  CI [0.988270,1.004511] and 0.991884 CI [0.986430,1.002365].
+  Neither proves equivalence or improvement, but original positive flag did not
+  reproduce. Both source file hashes unchanged. Corrected common-adoption
+  candidate a7878ab must independently pass same expanded gate.
+- F09 CBVault compact chunk scheduling dabeae6 derives bounded ordinal ranges
+  without allocating per source record; verifies exhaustive small schedules,
+  last partial batch and maximum u32 ID. Tests in both actual native variants
+  verify typed visitor failures. Initial strict Clippy failed for test-module
+  placement; 5df54f0cf95d23ce8939e96cdf573eef022a961d moves tests to module end only.
+  [Consolidated qualification](https://github.com/itshak/cbvault/actions/runs/48195788718)
+  pending. Common 77da900 downstream pin dabeae6 has identical production code
+  but does not certify successor's full tests.
+- F05 CBVault [stage attribution](https://github.com/itshak/cbvault/actions/runs/48192444781)
+  passed fingerprints: standard replay P/A 1.04668, B/A 1.05588; scale P/A
+  1.05314, B/A 1.05377. Frame B/P 1.03042 standard, 1.02126 scale. Names
+  B/P 0.96691 and 0.96762. Full retrieval B/A 1.04574 and 1.04064.
+  56f1c9a4b260a9e896217ccf42a64747b92a30ef
+  [isolated ablations](https://github.com/itshak/cbvault/actions/runs/48196115454)
+  builds A/A2/R/P plus B (restore token lookahead), C (restore modern Line),
+  D (both), F (restore pre-prefix framing). Exact input signatures, normalized
+  executable path, CPU pinning, patches and binaries retained. Diagnostic not
+  release approval. Keep independently successful PGN and resource corrections.
+- F10 ScidVault bbbb468 standalone [48193182447](https://github.com/forceply/scidvault/actions/runs/48193182447)
+  zero flags, opening count -8.78%, statistics -10.38%, first page -3.23%.
+  6980fe42a713bb75499b2ace829f5bf204670c00 adopts corrected common source,
+  requires four randomized hosted seeds, explicit actual Intel/AMD coverage
+  and zero flags in all receipts. [CPU qualification](https://github.com/forceply/scidvault/actions/runs/48195081807)
+  first two receipts: Intel Xeon 6975P-C exact count +0.402% CI [1.001556,1.006859];
+  AMD EPYC 7763 exact count +1.001% CI [1.005704,1.015244]; opening count and
+  statistics both improve strongly on both. Flags are not waived.
+  3109ab45a8feb8ed54b06aadc8bf81fb5d325f90 selects existing validated exact plan
+  once per query rather than allocating generic executor and dispatching on every
+  record; preserves full validation, deleted filtering, certified prefix and
+  reference parity. [Correctness](https://github.com/forceply/scidvault/actions/runs/48196436489),
+  [CPU matrix](https://github.com/forceply/scidvault/actions/runs/48196436475),
+  [comparative](https://github.com/forceply/scidvault/actions/runs/48196436368) pending.
+- F07/F08 packaging/versioning remain release blockers. README corrects rating
+  example and distinguishes unreleased API from published 0.2.0. New proposal
+  qualify-versioned-release-archives requires breaking 0.3.0 package family
+  and actual archive registry receipts before publication. Version changes
+  deferred until source/performance qualification and owner acceptance of
+  package scope. No premature tag, merge or registry upload.
+
+All source changes isolated, reviewer worktrees untouched, all build/test/bench
+execution GitHub hosted. No relaxation or publication. The coordination
+checkpoint records completed evidence separately from queued or failed gates.
