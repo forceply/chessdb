@@ -803,3 +803,48 @@ evidence; no cancelled run can count as accepted. This decision reduces
 queue pressure, does not alter a single gate. All other selected or
 attribution runs continue. Keyed original 12/14, no failures, still
 two replay jobs outstanding. No final candidate accepted or published.
+
+
+### Keyed candidate near-complete original gate; cold-path interim evidence
+
+da3cfc4 [original 48302459844](https://github.com/itshak/cbvault/actions/runs/48302459844)
+13/14 passed, no adverse flags, only scale/4824 replay outstanding.
+All six platform oracles and four native jobs completed. Classic
+random-moves B/A smoke 1.002229 CI [0.996891,1.005515] inconclusive,
+rich 0.995903 CI [0.994138,1.003680] inconclusive,
+standard 0.996808 CI [0.992158,0.998831], scale 0.989358
+CI [0.985830,0.995790]. Do not call the inconclusive cells proven
+improvements. Completed replay cells:
+- Smoke stream-keys/1 0.984947, /4 0.971861; position-root/1
+  0.988343, /4 0.983188; position-e4/1 0.992089, /4 0.984391.
+- Rich stream-keys/1 0.970950, /4 0.952089; position-root/1
+  0.989850, /4 0.976876; position-e4/1 0.989582, /4 0.975311.
+- Standard stream-keys/1 0.980568, /4 0.972517; position-root/1
+  0.986671, /4 0.976822; position-e4/1 0.987085, /4 0.977253.
+All listed replay B/A confidence intervals below parity.
+Original gate A/A controls remain recorded (scale native 1,
+smoke native 1, standard replay 2); no flag waiver.
+Dispatch exact keyed source consolidated
+[48310668392](https://github.com/itshak/cbvault/actions/runs/48310668392)
+to qualify both baseline families. This is a credible alternative to
+the later cold candidate, not a release acceptance or repeat-until-green.
+
+8774a60 cold diagnostic formatting [48308382107](https://github.com/itshak/cbvault/actions/runs/48308382107)
+10/18 passed with no failures. Completed paired smoke/19471 classic
+random-moves B/A 0.977249 CI [0.952356,0.994041], rich/4824
+0.971010 CI [0.964716,0.978019]. In the prior mapped-name candidate
+smoke/19471 had a confirmed regression; this exact cell is green
+on the cold candidate. Independent runs cannot establish direct
+cold/mapped causal ratio. Broad/1 remains improved (smoke 0.788238,
+rich 0.805461); broad/4 smoke 0.798540, rich 0.915006, all four
+intervals below parity. Original cold
+[48308388245](https://github.com/itshak/cbvault/actions/runs/48308388245)
+3/14 passed. Retain active exact-head gates.
+
+Mapped-name predecessor [48305039657](https://github.com/itshak/cbvault/actions/runs/48305039657)
+15 pass, 1 fail, 2 incomplete, original [48305046185](https://github.com/itshak/cbvault/actions/runs/48305046185)
+7 pass, 7 incomplete. Matched attribution 6/8. No production edits
+in this iteration, no additional speculative benchmark matrices.
+Select only after both complete suites and merge contributor profile
+then repeat exact source/registry dependency qualification.
+No release publication or threshold changes.
