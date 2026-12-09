@@ -605,7 +605,7 @@ impl Cursor {
         self.snapshot
     }
     /// Encode the exact structural query, sort, target, snapshot and rank boundary.
-    /// The v2 token is bounded and portable between matching experimental contracts.
+    /// The CDBCUR04 token is bounded and portable between matching experimental contracts.
     /// It contains query text and is not a MAC or encrypted transport credential.
     pub fn encode(&self) -> Result<Vec<u8>> {
         let mut e = Encoder::default();

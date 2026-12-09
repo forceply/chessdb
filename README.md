@@ -151,3 +151,6 @@ physical-format compatibility belongs to the corresponding backend.
 
 MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE). We preserve the
 original CBVault and PlyByte contribution history.
+
+
+See the [0.3 migration guide](docs/migration-v03.md) for the candidate contract split and version-specific changes.

@@ -1,19 +1,19 @@
 # Changelog
 
-## 0.3.0 — Architectural consolidation
+## 0.3.0 — Architectural consolidation (candidate)
 
 - Separate core, optional execution and independent conformance packages.
 - Predicate-specific annotation inventory capability validation.
 - Independent typed errors for borrowed variation visitors.
 - Move the private PlyByte lane layout out of the common public API.
-- Use independently qualified GigaChess 0.4.2 with optional parallel dependencies.
+- Final dependency qualification targets the proposed GigaChess 0.5.0 safety release; current development builds still use staged 0.4.2.
 
 ### Breaking
 - Canonical move action is GigaChess MoveEvent; remove duplicate move-effect structs.
 - Explicit double-check demand and event facts.
 - Fail-closed record, board, scope and projection capability checks; ReplayPlan takes two arguments.
 - Extensible annotation and event types use constructors/defaults.
-- New CDBCUR02 canonical cursor extension binding; version 1 tokens are rejected.
+- CDBCUR04 canonical cursor encoding and extension binding; older cursor revisions are rejected.
 - Static QuerySession with separate ID-page and record-evidence capabilities.
 - Remove legacy PositionQuery, MetadataQuery, Tracker, ReadSearch and
   dialog-oriented metadata helpers in favor of the canonical model.
@@ -31,6 +31,14 @@
 
 This release line establishes the shared contract; native driver adoption and
 publication have separate acceptance gates. No compatibility wrappers are promised.
+
+## 0.2.0 — Shared native database contract (published)
+
+- Coordinated native driver query, record, metadata and opening contracts.
+- Version-matched public documentation and release archive:
+  https://github.com/forceply/chessdb/releases/tag/v0.2.0.
+- This historical release remains available; the 0.3 candidate does not
+  promise source or cursor compatibility with it.
 
 ## 0.1.0 — Initial independent developer preview
 
