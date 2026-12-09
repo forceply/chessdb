@@ -300,3 +300,60 @@ qualifying a safe replacement.
 
 All changes isolated, pushed. No publication, no release tag, no API
 freeze, no relaxation of existing gates. All tests/benchmarks hosted.
+
+
+## GigaChess-first release preparation
+
+Owner requests GigaChess first, with publication authorized only after
+readiness report. Candidate 35aa42701070e6fd1204f4983448d0771aa3e2f0
+on experiment/final-release-050 incorporates exact current main history
+96444bb23ea0ff69ec385e18b7e85bfcf11c643c and prior safety branch.
+[Candidate](https://github.com/itshak/gigachess-rs/commit/35aa42701070e6fd1204f4983448d0771aa3e2f0).
+
+Prior release qualification [48317131151](https://github.com/itshak/gigachess-rs/actions/runs/48317131151)
+completed 6 successes, 1 cancelled (macos-15; no completed steps).
+Overall failure, not a complete six-platform pass. Artifact analysis:
+Linux x64 movegen 1.0733, Linux ARM64 trusted replay 1.0701, Intel Mac
+trusted replay 1.0940, Windows x64 ordinary SEE moves 1.2549, plus other
+adverse medians. These are point estimates across 2/6 ABBA rounds, not
+causal or statistically established regressions. Old workflow checked
+signatures but did not gate timings; additionally piped cargo tests
+needed pipefail. New workflow fixes both and adds 30 randomized A/A/B
+blocks, per-workload 95% bootstrap intervals, raw TSV and JSON receipts,
+all six platforms. No confirmed regression may pass; retain
+inconclusive cells and A/A drift. Allocation checks remain existing
+warmed-core tests. Prior artifact name erroneously said 0.4.2; corrected
+to verified-crate-0.5.0. Actual 1.88 consumer check added; MSRV not
+claimed until confirmed. Correctness tests explicitly compare caches
+after logical Eq change, exercise cache lane restoration and bounded
+MoveSink capacity. Documentation accurately distinguishes public perft
+checker maintenance from internal slim variants.
+
+[Final correctness 48323368636](https://github.com/itshak/gigachess-rs/actions/runs/48323368636)
+and [strict prepublication 48323361536](https://github.com/itshak/gigachess-rs/actions/runs/48323361536)
+queued at checkpoint. Superseded 153c3c47 jobs cancelled because
+diagnostic comment-line parser and documentation/tests were corrected,
+not because of adverse results. No gate waiver. 0.5 archive hash from
+278887b2 now historical; ChessDB must consume the final selected archive,
+not pin the previous bytes. Requalify downstream.
+
+Candidate README, CHANGELOG, MIGRATION, native geometry, cache contract,
+release process and release-0.5.0 documentation updated. Packaged docs
+include cache and release contracts. Release workflow is manual,
+publish boolean defaults false, verifies six strict gate artifacts,
+exact archive/source/hash and actual cargo publish --dry-run, before any
+registry authentication; real publication additionally requires main
+and matching tag, then protected crates-io-release environment approval.
+GitHub environment reviewer itshak verified; only main allowed. No
+0.5 tag exists. Existing main's tag-triggered workflow has NOT been
+changed; do not tag before promoting the accepted manual-only candidate.
+Actual Trusted Publishing token exchange can only be verified during an
+authorized publication. No credentials requested or exposed.
+
+Remaining before readiness: complete strict paired results, investigate
+confirmed flags, check final MSRV/feature and actual archive receipts,
+finish G05/G06 review (public input, cache/undo contract, FEN/Board96
+semantic parity, parser ownership, attribution/package scope); document
+evidence or defer nonblocking research explicitly. Verify-only release
+workflow rehearsal must pass. No claim ready; no release authorization
+requested yet. Work exclusively on hosted CI, no server compilation.
