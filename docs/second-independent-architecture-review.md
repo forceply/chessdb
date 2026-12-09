@@ -961,3 +961,64 @@ Reviewer reported 11/12 longer-game study jobs with 17728 matching
 position records, serial gains 6–16%; confirmed hosted job counts,
 independent local exact comparison in progress. Do not claim final
 speedups until actual local/hosted evidence. Publication hold remains.
+
+
+### Recovered implementation: exact local parity, database throughput and perft attribution
+
+7bc09498 isolated three-version local comparison completed; independent
+target directories and exact source archives for published d7aa838,
+control a4e5b5e7 and recovered implementation. All three produced
+17728 identical sorted corpus statistics rows SHA256
+0fa17521b7c25be3517e6921ae56a7d261da5206f3b7c2d930ef6ccc99a586b0,
+180608 identical custom-material SEE lines SHA256
+484846776525c653eb8690aa43c798a852015a9112782aeaae48a8e8eb4f8cd9,
+and established full native witness. Eight-block local A/A pilot,
+CPU4, Ivy Bridge x86_64, not final hosted acceptance. Candidate/published:
+trusted replay 0.932311 [0.929550,0.937039], checked 0.971591
+[0.967760,0.979412], parse 0.969362 [0.956637,0.973282],
+perft 1.062324 [1.028813,1.073055], render inconclusive.
+Sampled SEE 0.522600 [0.515751,0.526003], xray lines 0.250537
+[0.248942,0.251640], complex move SEE 0.846329
+[0.835190,0.873275], EP moves 0.916854 [0.904748,0.922490].
+Raw pilot receipts committed in 956a5ab4ac197db3ac13148d9d0885e8b05b27df.
+Do not claim all performance regressions resolved.
+
+48398661430 Linux x64 Magic: five adverse cells, chiefly perft
+[1.033638,1.035656], checked replay [1.010083,1.014282].
+Substantial gains against published: ordinary square SEE 0.880125,
+complex move SEE 0.882605, xray lines 0.241358, sampled SEE
+0.539997, pin-pairs 0.937513. Linux x64 hardware PEXT trusted
+replay [1.104149,1.134963], perft [1.120582,1.123737],
+parse [1.066342,1.068622], yet xray 0.234754 and sampled
+SEE 0.521947. Both ARM64 Linux configurations flag perft about
+12.9%, plus marginal movegen and make/undo; no geometry flags.
+ARM64 xray ratios about 0.2077/0.2079 and sampled SEE about
+0.4985/0.4968. Preserve geometry and SEE gains while isolating
+board regression. No waiver for adverse cells.
+
+New database pilot: 16 randomized blocks, A/A, exact common corpus,
+300 games repeated ten times, 17728 distinct positions, 192540 visits.
+Control a4e5b5e7 vs candidate 7bc09498. Exact SAN/moves2/per-ply
+hash output matches across 19854 lines SHA256
+d0d1640d8d495c0c97b890bff1b573575919ba670c3f8095421066b96de05dcc.
+Hash-movetext ratio 0.716282 [0.702572,0.723350], parse-movetext
+0.989979 [0.974083,0.999082], position-stats 0.981015
+[0.977316,0.985899]. A/A intervals all cross parity.
+This is a local integrated comparison, not isolated attribution to
+one change. Reproducible database_workload.rs and database_pairs.py
+retained. Compact statistics saves 16 MiB at million distinct positions
+as independently measured above.
+
+New two-arm local board study in disposable archived source trees
+pinned 7bc09498: remove singleton slider branch while keeping
+reviewer cleanup (hq), or restore original move-generation dispatch
+alone (dispatch). All database, geometry, SEE and input repairs
+unchanged. Compare against exact recovered candidate using isolated
+target directories, native geometry/cache/castling/contract tests,
+full witness, 8-block matched core/geometry pilot. Scripts committed
+956a5ab4. Evidence path
+/home/debian/worktrees/gigachess-050-remediation-board-isolation.
+Study started after database pilot, no overlapping local timing
+experiments. No production code changes in this turn. Final source
+remains 7bc09498, research-only commits not substitute for new final
+qualification. Hosted matrix remains active, publication blocked.
