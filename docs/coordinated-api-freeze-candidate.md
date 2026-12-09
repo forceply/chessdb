@@ -482,3 +482,63 @@ CBVault base, migration, roadmap and performance/capability obligations.
 CBVault next breaking minor 0.6.0 is a proposed version, not yet authorized
 or staged. No compatibility layer, no threshold relaxation and no
 publication before the respective gates. All test execution hosted CI.
+
+
+## CBVault performance-only follow-up (2026-12-09)
+
+The owner explicitly reiterates that no measured regression is accepted,
+even if a different cell improves. Maintain independent original and
+consolidated gates, exact output fingerprints, allocation/tail evidence and
+cross-platform correctness. Do not waive a flag based solely on A/A drift.
+
+9bcefd8 compact single table: [consolidated 48268612791](https://github.com/itshak/cbvault/actions/runs/48268612791)
+17/18, all correctness and MSRV passed; one classic broad/4 scale seed
+4824 regression B/A 1.011132 CI [1.007977,1.017453].
+Modern random-moves B/A across smoke, rich, standard, scale (two seeds):
+0.906634,0.979817; 0.934316,0.951501; 0.974835,0.978287;
+0.962014,0.965678. Seven intervals below parity, standard 4824 crosses
+parity [0.957695,1.001110]. Allocation calls identical in all eight cells.
+Classic broad rich improves 7.60–10.35%, but scale remains a blocker.
+[Original baseline 48268617980](https://github.com/itshak/cbvault/actions/runs/48268617980)
+11/14, two adverse classic position replay jobs, one cancelled scale
+replay job. Classic root/e4 in smoke and standard, 1 and 4 threads,
+all positive latency flags, no A/A drift. Do not select as release yet.
+
+New independent candidates from 9bcefd8:
+- 524bfb2 retains pre-move role and target identity instead of a Board96
+  copy for classic piece-list updates; legality, null, promotion,
+  en passant, castling and list failures unchanged.
+  [Consolidated](https://github.com/itshak/cbvault/actions/runs/48291184359)
+  [Original](https://github.com/itshak/cbvault/actions/runs/48291188643).
+  Interim consolidated 12 pass, 3 fail, 3 pending; all three failures
+  classic random-moves, CI lower bounds 1.011421 rich, 1.017640 standard,
+  1.033244 smoke. Do not adopt this general decoder optimization.
+- 0876e5e replaces single tournament memo with two bounded 128-slot
+  direct-mapped borrowed-name caches per classic scan chunk. Exact ID
+  verification on collision, no owned name copies, positioned fallback
+  unchanged. [Consolidated](https://github.com/itshak/cbvault/actions/runs/48291288623)
+  7 pass, 11 pending at checkpoint.
+- 7348630 selects early-stop demand statically once per position query
+  and sets mainline state on branch resume rather than every move.
+  Retains checked variation traversal, cancellation, hit rollback and
+  ordered delivery. Isolated from general retrieval decoder.
+  [Original](https://github.com/itshak/cbvault/actions/runs/48292015260)
+  [Consolidated](https://github.com/itshak/cbvault/actions/runs/48292020682)
+  queued; no speedup claim.
+- c7de633 [classic matched attribution](https://github.com/itshak/cbvault/actions/runs/48291764043)
+  compares original e2106f6, preintegration a3b1da7, previous 9bcefd8,
+  piece-facts 524bfb2 and name-cache 0876e5e in independently built workers
+  on same host. A/A control, 30 randomized blocks, smoke/standard/scale,
+  two seeds each, exact fixture hashes and ordered results. Broad,
+  random-moves and root/e4 replay at 1/4 threads as applicable. Explicit
+  B/P and C/P intervals distinguish true candidate effects from different
+  runner/build baselines. Diagnostic only, no replacement of release gates.
+
+Foundation ed2fed7 [archive matrix 48269250093](https://github.com/forceply/chessdb/actions/runs/48269250093)
+8/8 passed. Latest source integration 189e831 passed 9/9
+[48268777509](https://github.com/forceply/chessdb/actions/runs/48268777509).
+CBVault contributor candidate a86c457 passed correctness but failed three
+paired jobs. Integrate its additive event surface only into a performance
+qualified selected base and repeat exact gates. No freeze, tag, publication
+or contributor contact. All development isolated; all compilation and
+testing hosted GitHub Actions.
