@@ -155,7 +155,8 @@ def main():
         cargo.write_text('[package]\nname="staged-contract-consumer"\nversion="0.0.0"\nedition="2024"\n[dependencies]\nchessdb={version="=0.3.0",default-features=false}\n')
         with tarfile.open(payloads["chessdb","0.3.0"]) as t:
             readme=t.extractfile("chessdb-0.3.0/README.md").read().decode()
-        sample=readme.split("\`\`\`rust\n",1)[1].split("\`\`\`",1)[0]
+        fence = chr(96) * 3
+        sample=readme.split(fence+"rust\n",1)[1].split(fence,1)[0]
         (consumer/"src/main.rs").write_text("fn main() {\n"+sample+"\n}\n")
         env=home("consumer-home")
         run("cargo","run","--release",cwd=consumer,env=env)
