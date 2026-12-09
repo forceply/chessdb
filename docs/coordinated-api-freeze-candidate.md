@@ -663,3 +663,54 @@ candidate remains rejected. Results vary with runner/build layout;
 do not treat statistical inconclusiveness as proof of a speedup.
 No new speculative matrices until current evidence can be inspected.
 No local builds/tests, no release, no publication or performance waiver.
+
+
+## Classic keyed-stream selection and narrower retrieval candidate
+
+The first three completed matched attribution jobs [48302786788](https://github.com/itshak/cbvault/actions/runs/48302786788)
+establish da3cfc4 relative to 9e9aec0 (B/P):
+- Smoke 19471 stream-keys/1 0.962324 CI [0.957890,0.968247];
+  stream-keys/4 0.973097 CI [0.965428,0.981600].
+- Smoke 4824 stream-keys/1 0.964581 CI [0.960758,0.967162];
+  stream-keys/4 0.960686 CI [0.943211,0.979064].
+- Rich 4824 stream-keys/1 0.983661 CI [0.973892,0.986940];
+  stream-keys/4 0.990942 CI [0.980295,1.003667] (inconclusive).
+The rich random-moves latency remains adverse versus historical A for both
+P and B, with no established B/P effect. The keyed sink does not solve
+random retrieval. Original [48302459844](https://github.com/itshak/cbvault/actions/runs/48302459844)
+11/14 passed, including all six platform oracles, four native jobs and
+smoke replay; three replay jobs incomplete. Select for further experiments,
+not final acceptance.
+
+Reject global static classic descriptor 10fd9ba: consolidated
+[48302607777](https://github.com/itshak/cbvault/actions/runs/48302607777)
+has adverse classic random-moves on rich and smoke/19471, including smoke
+CI [1.040502,1.059550], plus standard/4824 failure. Original
+[48302613630](https://github.com/itshak/cbvault/actions/runs/48302613630)
+smoke/4824 stream-keys/1 [1.017434,1.032980], position-root/1
+[1.046843,1.061538], position-e4/1 [1.033090,1.064806]; rich and scale
+native jobs also failed. Matched C/P single-thread streaming adverse on
+all three completed diagnostic jobs. Exact correctness does not imply
+acceptable performance. Leave branch as historical evidence.
+
+9c11e0012e697dbf56bc452c3c475c9268df7bc4
+experiment/classic-mapped-name-projection starts from da3cfc4, not the
+rejected descriptor. Resolve classic unsigned entity IDs together in
+the existing public resolve_names interface; retain generic fallback.
+Mapped with_name_fields reads the validated record directly without the
+positioned-read helper's 128-byte stack scratch; positioned fallback,
+deleted/blank handling, width validation at open, ID range and encoding
+unchanged. This differs from the previous 9c858ba header-only experiment
+by specializing the underlying mapped record access, but is not presumed
+faster. Existing mapped/positioned parity tests are mandatory.
+[Consolidated 48305039657](https://github.com/itshak/cbvault/actions/runs/48305039657)
+and [original 48305046185](https://github.com/itshak/cbvault/actions/runs/48305046185)
+queued. Piece-slot prefix 2e06db2 [48303089264](https://github.com/itshak/cbvault/actions/runs/48303089264)
+5/14 passed at checkpoint. Do not combine it before measured evidence.
+Previous source-hint experiment f6a6874 failed three benchmark jobs
+[48249926648](https://github.com/itshak/cbvault/actions/runs/48249926648);
+do not revive it without new evidence.
+
+No new speculative matrices while these run. Preserve exact historical
+baselines and all per-cell gates. No publication until combined source
+and actual release dependencies have passed. All testing hosted CI.
