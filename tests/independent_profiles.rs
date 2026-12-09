@@ -175,32 +175,33 @@ fn generic_borrowed_access_has_actual_metadata_and_mainline_bounds() {
     assert_eq!(read_plies(&s).unwrap(), 1);
 }
 
+impl chessdb::BorrowedVariations for AggregateSession<'_> {
+    type Scratch = ();
+    fn visit_variations<V>(
+        &self,
+        id: GameId,
+        _: &mut (),
+        mut visit: impl FnMut(&[u32], VariationLine<'_>) -> Result<(), V>,
+    ) -> Result<(), chessdb::read::VisitError<Self::Error, V>> {
+        if id != GameId(1) {
+            return Err(chessdb::read::VisitError::Driver(NativeFailure));
+        }
+        for n in 0..3 {
+            self.0
+                .check()
+                .map_err(|_| chessdb::read::VisitError::Driver(NativeFailure))?;
+            visit(&[0, n], VariationLine::from_words(&[12, 34]))
+                .map_err(chessdb::read::VisitError::Visitor)?;
+        }
+        Ok(())
+    }
+}
+
 #[test]
 fn independent_variation_visitor_retains_destination_error() {
     use chessdb::{BorrowedVariations, read::VisitError};
     #[derive(Debug, PartialEq, Eq)]
     struct Destination(u32);
-    impl BorrowedVariations for AggregateSession<'_> {
-        type Scratch = ();
-        fn visit_variations<V>(
-            &self,
-            id: GameId,
-            _: &mut (),
-            mut visit: impl FnMut(&[u32], VariationLine<'_>) -> Result<(), V>,
-        ) -> Result<(), VisitError<Self::Error, V>> {
-            if id != GameId(1) {
-                return Err(VisitError::Driver(NativeFailure));
-            }
-            for n in 0..3 {
-                self.0
-                    .check()
-                    .map_err(|_| VisitError::Driver(NativeFailure))?;
-                visit(&[0, n], VariationLine::from_words(&[12, 34]))
-                    .map_err(VisitError::Visitor)?;
-            }
-            Ok(())
-        }
-    }
     let cancel = Cancel::default();
     let session = AggregateSession(&cancel);
     let mut seen = Vec::new();
