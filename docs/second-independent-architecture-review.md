@@ -1,0 +1,183 @@
+# Second independent architecture review — remediation and release hold (2026-12-09)
+
+The full 251-line review was read directly from the owner's Mac.
+The reviewed branches are not all the latest performance experiments.
+Treat every finding as a tracked verification obligation, not proof that
+every suggested replacement is correct or faster. Prior accepted receipts
+are historical evidence only for their exact sources and dependency graph.
+No package is authorized for publication at this checkpoint.
+
+## Proposed architectural decisions
+
+- Stage GigaChess 0.5.0 rather than conceal breaking soundness changes in
+  0.4.2. Preserve 96-byte Board96 v1, 16-bit moves2 and shared type identity.
+  Keep explicit cache-skipping replay lanes; validate their boundaries and
+  restore caches explicitly before coherent export. Do not add work to
+  every decoded ply to implement a cache policy. Keep the wire version in
+  its enclosing format, not a gratuitous incompatible reserved-byte change.
+  Decide strict/permissive FEN policy with direct Board96 parity fixtures.
+- Two waves: first GigaChess 0.5, ChessDB 0.3, CBVault 0.6; later ScidVault
+  0.1 and PlyByte 0.3 after their first-public-API/format qualification.
+  These are staged choices, not a publication authorization.
+- Static shared contracts and driver-native execution remain primary.
+  Heterogeneous applications should initially use an app-side enum or
+  coarse adapter, not per-record virtual dispatch in ChessDB. Inventory
+  actual consumers of each public trait before removing it. The contributor
+  event profile already has a real tested consumer (339330f, 9/9);
+  therefore the review's zero-consumer conclusion cannot justify deleting
+  it. Keep typed extension negotiation and typed error distinctions where
+  needed; consolidate only proven duplicate contracts.
+- Prefer upstream LMDB/Heed adoption if official qualified 1.0.3 support
+  satisfies our durability and portability constraints. Otherwise isolate
+  vendored C symbols AND Cargo links identity; renaming links alone is
+  insufficient. Require an actual same-process consumer with upstream heed
+  and both databases, symbol audit, platform and durability qualification.
+  No native vendor publication clearance until this passes.
+
+## Remediation matrix
+
+Status "staged" means implementation committed, not independently accepted.
+
+### GigaChess
+
+- G01 public hash-key indexing, MoveList initialization invariant, ArrayVec
+  MoveSink capacity and BMI2 target feature: staged 208ae201.
+- G02 logical equality ignores caches and inactive rook coordinates;
+  explicit refresh_caches() validates logical state and recomputes caches:
+  staged f0f7425f. Audit 17 mutation/undo paths and ensure callers do not
+  switch from stale to coherent lanes without restoration. No claim that
+  equality is FIDE repetition equivalence or restores skipped clocks.
+- G03 externally private Square representation, checked constructors,
+  fallible try_new and index access; remove phantom std/simd/bitflags,
+  make parallel opt-in: staged 80f97e43. Audit internally generated
+  squares and all safe unchecked make/unmake inputs; migrate downstream
+  consumers and benchmark against published baseline. Explicit opt-in
+  parallel for real parallel consumers.
+- G04 debug SAN stack overflow observed on macOS and Linux after initial
+  safety changes; isolate baseline vs candidate, fix without increasing
+  stack limits as sole solution. Prior CI 48312831178 and 48313581048 failed.
+  [Latest CI](https://github.com/itshak/gigachess-rs/actions/runs/48314426167).
+- G05 Board96/FEN invariants, safe trusted encode, invalid/kingless board
+  boundaries, public error/extensibility policy, public unsafe audit,
+  actual MSRV, no-default/parallel/PEXT qualification and fuzzing: open.
+- G06 database parser ownership/SAN castling and allocation issues,
+  dead A/B branches, module boundaries, docs and tarball footprint:
+  open. Do not delete measured paths or historical evidence blindly.
+
+### ChessDB
+
+- C01 explicit annotation inventory authoritative in ReplayPlan:
+  a746c1c removes redundant default-inventory refusal and adds positive
+  override plus negative cases. Profile 0.3.0 and legal_en_passant direct
+  accessor staged in same commit.
+  [Archive matrix](https://github.com/forceply/chessdb/actions/runs/48312916881).
+  Ordinary CI 48312917541 cannot resolve unpublished GigaChess 0.4.2;
+  not a code qualification. Switch final archive/dependency rehearsal
+  to selected GigaChess 0.5.0. Recheck profile version against manifest.
+- C02 changelog, CDBCUR04 comment and 0.3 migration staged 8b63b9f;
+  verify actual published 0.2.0 receipt and all current docs; include only
+  consumer-relevant documentation and test fixtures in archives.
+- C03 typed native board/start and Move/Square contracts: inventory exact
+  wire/borrowed boundaries; remove unnecessary FEN/serialization, not
+  deliberate moves2 wire slices. Fixed-size owned Board96 and typed
+  accessors where appropriate. Preserve canonical wire identities.
+- C04 inventory consumers, remove proven duplicate header/cancel/error
+  and unsupported UI fields, define public extension/exec stability
+  policy, avoid speculative dyn façade. Review event operation already
+  qualified and future contributor requirement. No API freeze yet.
+- C05 bounded ranking/cache/cursor resources, terminal demand, test-only
+  instrumentation, fuzzing and narrow package contents: open. Require
+  query/cursor parity and measured native improvements, not theoretical
+  asymptotic claims.
+
+### CBVault
+
+- B01 archive output safety staged bb8f9a6 on cold candidate; bounded
+  default decoded member (2 GiB), explicit override via Scratch,
+  fallible growth, preserved size-mismatch reporting and append rollback.
+  [CI](https://github.com/itshak/cbvault/actions/runs/48313236341).
+  Remaining compressed input/table allocation bounds, archive fuzzing,
+  budget tests, valid large archive throughput and accurate docs; no
+  absolute OOM-proof claim (OS allocation policies still apply).
+- B02 existing native matrices remain mandatory. Keyed da3cfc4 original
+  13/14, consolidated 16 pass/1 fail/1 incomplete at checkpoint.
+  Cold 8774a60 consolidated 17/18, standard/4824 failed; original 10
+  success/1 cancelled/3 incomplete. Neither selected. Preserve flags.
+- B03 independently qualify the review's older typed CLI metadata
+  +12.6%, position +25.0%, combined +29.4% receipts against their exact
+  accepted baseline (not just legacy native worker). Evaluate ID-bitset
+  pushdown vs current folded name table with missing/undecodable semantics,
+  reuse validated plan/per-worker scratch, bound cancellation poll interval,
+  remove avoidable board snapshots/variation allocations, borrow modern
+  header where lifetime permits. Prove each change with measured ablation
+  and no resource regression. Preserve ordered errors and cancellation.
+- B04 direct Board96 fields for starts/CTG, borrowed Board start in native
+  conversion, bounded StartCache, no FEN round-trip unless text requested.
+  Preserve castling-right inference, custom start and Chess960 parity.
+- B05 safe read modes/mmap lifetime and concurrent modification contract,
+  eliminate CLI process-environment mutation, move write-capable fixture
+  helpers out of public packages, inspect mandatory dependencies, hide
+  execution implementation types, non-exhaustive options where appropriate,
+  fix dotted path and JSON escaping, narrow archive includes and add
+  format/annotation robustness tests. No published read-only misclaim.
+- B06 final 0.6 manifest and coherent registry dependency graph; integrate
+  qualified contributor profile; final independent correctness/resource,
+  native and typed performance and exact package acceptance.
+
+### PlyByte
+
+- P01 direct legal EP identity in 40-byte compact key staged e107404;
+  [correctness](https://github.com/forceply/plybyte/actions/runs/48314238882)
+  and [opening](https://github.com/forceply/plybyte/actions/runs/48314318562).
+  Remaining serialized ExactPosition key layout access requires typed
+  state accessors or explicitly versioned key conversion.
+- P02 native links collision verified. Do not publish until upstream
+  solution or independently qualified symbol namespace as above.
+- P03 owned versioned little-endian physical schema, no external serde
+  layout dependency, explicit provenance namespace/version, Board96
+  starts, checked lengths/integrity framing. PBX2 only if intentionally
+  supported as explicit transport. Review existing legacy wire adapters
+  before replacement; no automatic pre-1.0 compatibility requirement.
+- P04 independently reproduce 1M write receipt on exact prior/current
+  versions. Fuse replay/validation/summaries/index facts and remove
+  redundant PBX2 encode/decode/digests without weakening durable atomicity,
+  idempotence or integrity. Qualify throughput/disk/RSS, rollback, read
+  performance, cross-format import and 25k/100k/1M workloads.
+- P05 4 MiB/game reservation and 64 MiB retention gate confirmed in source.
+  Determine accurate admission estimation and actual growth accounting;
+  don't simply bypass resource limits. Test concurrent read snapshots
+  through 128+ game writes, Windows shared access, map/reader exhaustion
+  typed errors, poisoning/drop behavior. No rewrite of LMDB engine.
+- P06 native borrowed import/PGN parsing, duplicate legacy core APIs,
+  optional exec surface, dead features/research, fuzzing, package
+  inventory and final registry identity: open.
+
+### ScidVault
+
+- S01 no public exports/publish=false confirmed intentional development
+  hold. Design a minimal real public Database/Session/Driver/limits and
+  explicit scoped writer; external consumers must use published API, not
+  source path inclusion. No SCID5 claim for 0.1.
+- S02 replace serialized pawn-bit offsets with typed ExactPosition accessor
+  staged a522a26. [Rust qualification](https://github.com/forceply/scidvault/actions/runs/48313735251),
+  [codec runtime](https://github.com/forceply/scidvault/actions/runs/48313741264).
+- S03 tag 255 framing present in scanner but owned projection rejects
+  unknown compact code; inspect official format oracle and implement
+  typed EventDate, canonical PlyCount/EventDate/FEN/SetUp handling,
+  conflict policy for flags vs tag start, reencode piece-list initialization.
+  Keep historical physical fixtures and original metadata/provenance.
+- S04 measure/remove repeated State copies and redundant facts, maintain
+  variation semantics, writer allocation and Windows positioned read
+  concurrency, atomic publish semantics (do not replace hard_link with
+  overwrite-prone rename without safety tests). Bound Names indexing,
+  verify attribution/license notices, MSRV, strict includes and exclude
+  SCID5 research from initial published surface. Registry dependency
+  integration and performance qualification before public API freeze.
+
+## Acceptance
+
+No package publication, new release tag, contributor handoff, or weakening
+of gates until applicable findings are independently resolved or explicitly
+shown not to be defects with exact evidence. Wave 1 not blocked by Wave 2
+product work after its own complete acceptance. All compilation, tests and
+benchmarks on GitHub-hosted CI; development branches remain isolated.
