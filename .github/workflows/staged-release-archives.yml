@@ -18,21 +18,18 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: itshak/gigachess-rs
-          ref: da6d5cbbdb7ca3e44fb498ba7bad3c4b4377b2a1
-          path: upstream-gigachess
-          persist-credentials: false
       - name: Reproduce exact previously verified upstream archive
         run: |
-          cd upstream-gigachess
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/upstream-gigachess"
+          git -C "$RUNNER_TEMP/upstream-gigachess" fetch --depth=1 https://github.com/itshak/gigachess-rs.git da6d5cbbdb7ca3e44fb498ba7bad3c4b4377b2a1
+          git -C "$RUNNER_TEMP/upstream-gigachess" checkout --detach FETCH_HEAD
+          cd "$RUNNER_TEMP/upstream-gigachess"
           cargo package --locked --no-verify
           cp target/package/gigachess-0.4.2.crate "$RUNNER_TEMP/gigachess-0.4.2.crate"
           echo "86ddacfce2f9699c2237ba44d2722c5b36b992440e31315339cfc37fc8b4d375  $RUNNER_TEMP/gigachess-0.4.2.crate" | sha256sum -c
       - name: Stage actual archives and install from fresh consumer
         run: |
-          rm -rf upstream-gigachess
           mkdir evidence
           { git rev-parse HEAD; rustc -vV; uname -a; } > evidence/environment.txt
           python3 ci/stage-release-archives.py --giga "$RUNNER_TEMP/gigachess-0.4.2.crate" --scratch "$RUNNER_TEMP/staged-release" --evidence evidence
