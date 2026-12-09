@@ -67,3 +67,38 @@ fn explicit_inventory_is_predicate_specific_even_in_unreachable_branches() {
         );
     }
 }
+
+#[test]
+fn mixed_predicates_validate_each_inventory_leaf() {
+    let allowed = Expr::atom(RecordAtom::Annotation(Predicate::new(
+        Scope::Any,
+        Criterion::Symbol(1),
+    )));
+    let denied = Expr::atom(RecordAtom::Annotation(Predicate::new(
+        Scope::Any,
+        Criterion::Any,
+    )));
+    assert_eq!(
+        validate_capabilities(
+            &Query::new(allowed.clone()).with_annotation_inventory(Inventory::NativeSource),
+            &Driver
+        ),
+        Ok(())
+    );
+    for expr in [allowed.clone().and(denied.clone()), allowed.or(denied)] {
+        assert_eq!(
+            validate_capabilities(
+                &Query::new(expr.clone()).with_annotation_inventory(Inventory::NativeSource),
+                &Driver
+            ),
+            Err(QueryError::Unsupported("required annotation inventory"))
+        );
+        assert_eq!(
+            validate_capabilities(
+                &Query::new(expr).with_annotation_inventory(Inventory::StoredLogical),
+                &Driver
+            ),
+            Ok(())
+        );
+    }
+}

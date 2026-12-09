@@ -173,15 +173,15 @@ impl<'a> VariationLine<'a> {
 /// branch path and line view, never an owned annotated game. Native
 /// delivery order may differ; path identity is canonical, ordering is not
 /// promised. A visitor error stops delivery; an error from the underlying
-/// stream can follow an already delivered prefix.
+/// stream can follow an already delivered prefix. Visitor failures retain\n/// their original type and are never classified as a native driver failure.
 pub trait BorrowedVariations: read::Session {
     type Scratch: Default;
-    fn visit_variations(
+    fn visit_variations<V>(
         &self,
         id: GameId,
         scratch: &mut Self::Scratch,
-        visit: impl FnMut(&[u32], VariationLine<'_>) -> Result<(), Self::Error>,
-    ) -> Result<(), Self::Error>;
+        visit: impl FnMut(&[u32], VariationLine<'_>) -> Result<(), V>,
+    ) -> Result<(), read::VisitError<Self::Error, V>>;
 }
 #[cfg(test)]
 mod variation_view_tests {
