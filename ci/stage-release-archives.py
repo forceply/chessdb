@@ -69,7 +69,10 @@ def index_path(n):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--giga",type=pathlib.Path,required=True)
+    group=p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--giga",type=pathlib.Path)
+    group.add_argument("--verified-input",type=pathlib.Path,
+                       help="Previously generated archive and receipt directory from this workflow.")
     p.add_argument("--scratch",type=pathlib.Path,required=True)
     p.add_argument("--evidence",type=pathlib.Path,required=True)
     a=p.parse_args()
@@ -94,8 +97,20 @@ def main():
         receipt[n]={"version":v,"sha256":entry["cksum"],"bytes":dst.stat().st_size,
                     "source":expected_source,"archive":dst.name}
         (evidence/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
-    assert digest(a.giga)==GIGA_HASH
-    stage(a.giga,GIGA_SHA)
+    sha=capture("git","rev-parse","HEAD").strip()
+    if a.verified_input:
+        incoming=json.loads((a.verified_input/"receipt.json").read_text())
+        assert incoming["qualification"]["source"]==sha
+        for n in ("gigachess","chessdb","chessdb-exec","chessdb-conformance"):
+            item=incoming[n]
+            archive=a.verified_input/"archives"/item["archive"]
+            assert digest(archive)==item["sha256"]
+            stage(archive,GIGA_SHA if n=="gigachess" else sha)
+            assert receipt[n]==item
+        assert receipt["gigachess"]["sha256"]==GIGA_HASH
+    else:
+        assert digest(a.giga)==GIGA_HASH
+        stage(a.giga,GIGA_SHA)
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, fmt, *args): pass
         def do_GET(self):
@@ -139,20 +154,19 @@ def main():
         (d/"config.toml").write_text('[source.crates-io]\nreplace-with = "staged"\n[source.staged]\nregistry = "sparse+http://127.0.0.1:'+str(server.server_port)+'/"\n')
         return dict(os.environ,CARGO_HOME=str(d),CARGO_TARGET_DIR=str(scratch/"target"),CARGO_INCREMENTAL="0")
     try:
-        env=home("packager")
-        sha=capture("git","rev-parse","HEAD").strip()
-        manifest=tomllib.loads((ROOT/"Cargo.toml").read_text())
-        assert "patch" not in manifest
-        # Package the exact workspace source in dependency order. Each
-        # following archive can resolve the prior actual package in registry.
-        for n in ["chessdb","chessdb-exec","chessdb-conformance"]:
-            run("cargo","package","--locked","--no-verify","-p",n,env=env)
-            stage(scratch/"target/package"/f"{n}-0.3.0.crate",sha)
+        if not a.verified_input:
+            env=home("packager")
+            manifest=tomllib.loads((ROOT/"Cargo.toml").read_text())
+            assert "patch" not in manifest
+            # Package the exact workspace source in dependency order.
+            for n in ["chessdb","chessdb-exec","chessdb-conformance"]:
+                run("cargo","package","--locked","--no-verify","-p",n,env=env)
+                stage(scratch/"target/package"/f"{n}-0.3.0.crate",sha)
         # From an empty Cargo home and no source paths, test the actual
         # packaged README example first in a contract-only consumer.
         consumer=scratch/"consumer";(consumer/"src").mkdir(parents=True)
         cargo=consumer/"Cargo.toml"
-        cargo.write_text('[package]\nname="staged-contract-consumer"\nversion="0.0.0"\nedition="2024"\n[dependencies]\nchessdb={version="=0.3.0",default-features=false}\n')
+        cargo.write_text('[package]\nname="staged-contract-consumer"\nversion="0.0.0"\nedition="2024"\nrust-version="1.88"\n[dependencies]\nchessdb={version="=0.3.0",default-features=false}\n')
         with tarfile.open(payloads["chessdb","0.3.0"]) as t:
             readme=t.extractfile("chessdb-0.3.0/README.md").read().decode()
         fence = chr(96) * 3
@@ -179,12 +193,28 @@ def main():
             assert len(pkg)==1 and pkg[0]["source"] and pkg[0]["source"].startswith("registry+"),pkg
         (evidence/"consumer.lock").write_bytes((consumer/"Cargo.lock").read_bytes())
         (evidence/"consumer-tree.txt").write_text(capture("cargo","tree","--locked","-e","normal,build",cwd=consumer,env=env))
-        # Exercise all source contracts in the staged dependency graph,
-        # including the optional exec/conformance crates.
-        run("cargo","test","--locked","--workspace","--all-features",env=env)
-        run("cargo","test","--locked","--workspace","--no-default-features",env=env)
-        receipt["qualification"]={"archive_consumer":True,"core_only_dependency_isolation":True,"workspace_tests":True,
-                                  "registry_only":True,"source":sha}
+        if a.verified_input:
+            # Test the exact archived sources rather than source workspace.
+            # All cross-package deps resolve through the staged registry.
+            tests=scratch/"archive-tests";tests.mkdir()
+            env=home("archive-test-home")
+            for n in ("chessdb","chessdb-exec","chessdb-conformance"):
+                archive=payloads[n,"0.3.0"]
+                with tarfile.open(archive) as t:
+                    t.extractall(tests,filter="data")
+                root=tests/f"{n}-0.3.0"
+                for features in ("--all-features","--no-default-features"):
+                    run("cargo","test","--locked",features,cwd=root,env=env)
+            run("cargo","test","--locked","--release","--test","checked_move_validation","--","--ignored",
+                cwd=tests/"chessdb-0.3.0",env=env)
+            verified="actual_archive_tests"
+        else:
+            run("cargo","test","--locked","--workspace","--all-features",env=env)
+            run("cargo","test","--locked","--workspace","--no-default-features",env=env)
+            verified="workspace_tests"
+        receipt["qualification"]={"archive_consumer":True,"core_only_dependency_isolation":True,verified:True,
+                                  "registry_only":True,"source":sha,
+                                  "rustc":capture("rustc","-vV").strip()}
         (evidence/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
     finally:
         server.shutdown();server.server_close()

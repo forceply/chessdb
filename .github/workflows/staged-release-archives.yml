@@ -39,3 +39,44 @@ jobs:
           name: staged-actual-archives
           path: ${{ runner.temp }}/stage-evidence/
           retention-days: 30
+
+  platform:
+    needs: archives
+    name: Actual staged archives (${{ matrix.id }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: linux-x64, os: ubuntu-24.04, rust: "1.97.1"}
+          - {id: linux-arm64, os: ubuntu-24.04-arm, rust: "1.97.1"}
+          - {id: mac-x64, os: macos-15-intel, rust: "1.97.1"}
+          - {id: mac-arm64, os: macos-15, rust: "1.97.1"}
+          - {id: win-x64, os: windows-2025, rust: "1.97.1"}
+          - {id: win-arm64, os: windows-11-arm, rust: "1.97.1"}
+          - {id: msrv, os: ubuntu-24.04, rust: "1.88.0"}
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal
+      - uses: actions/download-artifact@v4
+        with:
+          name: staged-actual-archives
+          path: ${{ runner.temp }}/verified-input
+      - name: Verify exact hashes and execute installed archives
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/archive-evidence"
+          python3 ci/stage-release-archives.py --verified-input "$RUNNER_TEMP/verified-input" --scratch "$RUNNER_TEMP/qa" --evidence "$RUNNER_TEMP/archive-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: archive-platform-${{ matrix.id }}
+          path: ${{ runner.temp }}/archive-evidence/
+          retention-days: 30
