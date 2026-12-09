@@ -1,15 +1,16 @@
 [package]
 name = "chessdb-conformance"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
 description = "Independent golden fixtures and conformance checks for ChessDB drivers."
 repository = "https://github.com/itshak/chessdb"
 readme = "README.md"
+include = ["/src/**", "/tests/**", "/examples/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md"]
 [dependencies]
-chessdb = { path = "../..", version = "0.2.1", default-features = false }
+chessdb = { path = "../..", version = "0.3.0", default-features = false }
 [dev-dependencies]
-gigachess = { version = "0.4.1", default-features = false }
+gigachess = { version = "0.4.2", default-features = false }
 
-chessdb-exec = { path = "../chessdb-exec", version = "0.2.1" }
+chessdb-exec = { path = "../chessdb-exec", version = "0.3.0" }

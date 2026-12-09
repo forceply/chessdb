@@ -1,0 +1,44 @@
+name: Staged breaking release archives
+on:
+  push:
+    branches: [experiment/staged-versioned-030]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archives:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.1
+      CARGO_INCREMENTAL: 0
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: itshak/gigachess-rs
+          ref: da6d5cbbdb7ca3e44fb498ba7bad3c4b4377b2a1
+          path: upstream-gigachess
+          persist-credentials: false
+      - name: Reproduce exact previously verified upstream archive
+        run: |
+          cd upstream-gigachess
+          cargo package --locked --no-verify
+          cp target/package/gigachess-0.4.2.crate "$RUNNER_TEMP/gigachess-0.4.2.crate"
+          echo "86ddacfce2f9699c2237ba44d2722c5b36b992440e31315339cfc37fc8b4d375  $RUNNER_TEMP/gigachess-0.4.2.crate" | sha256sum -c
+      - name: Stage actual archives and install from fresh consumer
+        run: |
+          rm -rf upstream-gigachess
+          mkdir evidence
+          { git rev-parse HEAD; rustc -vV; uname -a; } > evidence/environment.txt
+          python3 ci/stage-release-archives.py --giga "$RUNNER_TEMP/gigachess-0.4.2.crate" --scratch "$RUNNER_TEMP/staged-release" --evidence evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: staged-actual-archives
+          path: evidence/
+          retention-days: 30

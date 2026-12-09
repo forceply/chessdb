@@ -39,20 +39,26 @@ Core does not depend on either other crate. Native consumers use their own
 execution or opt into the reusable algorithms. This branch is not a release:
 existing 0.2.0 users must use its version-matched documentation.
 
-## Installation (published 0.2)
+## Installation (0.3 release candidate — not yet published)
 
-ChessDB 0.2.0 is published. Use the current canonical contracts with:
+After the separately authorized registry release, the new contract family
+will be installed with:
 
-```toml
+\`\`\`toml
 [dependencies]
-chessdb = "0.2.0"
-gigachess = "0.4.1"
-```
+chessdb = "0.3.0"
+# Optional native execution helpers:
+# chessdb-exec = "0.3.0"
 
-All participating native backends must resolve one common nominal type
-identity. Compatible library version ranges permit patch updates; the
-qualified lockfile records exact tested versions. Before 1.0 no backward
-compatibility layers are maintained for obsolete APIs.
+[dev-dependencies]
+# Optional independent conformance checks:
+# chessdb-conformance = "0.3.0"
+\`\`\`
+
+The 0.3 API is breaking relative to published 0.2.0. No compatibility
+aliases are provided. Until release, use the matching 0.2.0 tag and
+documentation for registry consumers. The staged 0.3 packages use
+GigaChess 0.4.2 with default features disabled in the common contract.
 
 ## Quick start (unreleased development contract)
 

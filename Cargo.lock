@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "chessdb"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "bincode",
  "gigachess",
@@ -30,7 +30,7 @@ dependencies = [
 
 [[package]]
 name = "chessdb-conformance"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "chessdb",
  "chessdb-exec",
@@ -39,7 +39,7 @@ dependencies = [
 
 [[package]]
 name = "chessdb-exec"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "chessdb",
  "gigachess",
@@ -47,8 +47,9 @@ dependencies = [
 
 [[package]]
 name = "gigachess"
-version = "0.4.1"
-source = "git+https://github.com/itshak/gigachess-rs?rev=7b7af54f711115891942050d6fb1c477053410dd#7b7af54f711115891942050d6fb1c477053410dd"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86ddacfce2f9699c2237ba44d2722c5b36b992440e31315339cfc37fc8b4d375"
 dependencies = [
  "arrayvec",
 ]

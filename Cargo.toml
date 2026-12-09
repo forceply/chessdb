@@ -1,6 +1,6 @@
 [package]
 name = "chessdb"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -15,7 +15,7 @@ categories = ["games", "algorithms", "data-structures"]
 include = ["/src/**", "/examples/**", "/tests/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md", "/CHANGELOG.md"]
 
 [dependencies]
-gigachess = { version = "0.4.1", default-features = false }
+gigachess = { version = "0.4.2", default-features = false }
 unicode-normalization = "0.1.26"
 serde = { version = "1", features = ["derive"], optional = true }
 
@@ -30,8 +30,3 @@ serde = ["dep:serde"]
 [workspace]
 resolver = "3"
 members = ["crates/chessdb-conformance", "crates/chessdb-exec"]
-
-# Experimental common graph; replace with qualified registry dependency before
-# packaging. This patch is intentionally workspace-local during remediation.
-[patch.crates-io]
-gigachess = { git = "https://github.com/itshak/gigachess-rs", rev = "7b7af54f711115891942050d6fb1c477053410dd" }

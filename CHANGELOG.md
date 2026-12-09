@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 — Unreleased, architectural consolidation
+## 0.3.0 — Unreleased, architectural consolidation
+
+- Separate core, optional execution and independent conformance packages.
+- Predicate-specific annotation inventory capability validation.
+- Independent typed errors for borrowed variation visitors.
+- Move the private PlyByte lane layout out of the common public API.
+- Use independently qualified GigaChess 0.4.2 with optional parallel dependencies.
 
 ### Breaking
 - Canonical move action is GigaChess MoveEvent; remove duplicate move-effect structs.
