@@ -627,3 +627,61 @@ All new worktrees clean, no local build/test/benchmark execution.
 GigaChess 0.5.0 remains blocked. No registry publication, release tag
 or weakening of performance gate. Exact final package and downstream
 qualification must follow accepted source.
+
+
+## Matched regression attribution and runtime BMI2 research
+
+At checkpoint, 7fd3fdc5 correctness 48353331333 2/3 passed, one
+outstanding. Exact dual-backend 48353245334 package passed, seven
+timing failures, five incomplete. Linux x64 PEXT trusted replay
+again adverse [1.103226,1.127320] (previous [1.104892,1.126928]);
+Linux x64 magic render-FEN [1.015431,1.021161]; ARM64 Linux magic
+trusted replay [1.006861,1.016987]. These reproducible flags require
+root-cause work, not blind retry.
+
+Reject current SEE-reuse and orthodox-FEN revisions for integration:
+e818e32c 48353257241 package passed, four timing failures, eight
+incomplete; ARM64 Linux magic sampled SEE [1.057088,1.061150],
+threshold SEE [1.071569,1.076275]; x64 Linux magic sampled SEE
+[1.048312,1.053267]. Native planes alone had gains in prior experiment,
+but square-level projection reuse is not acceptable in this form.
+d1dd2b58 48353266675 package passed, six timing failures, six
+incomplete; Linux x64 magic trusted replay [1.022731,1.028422],
+PEXT trusted replay [1.232368,1.246327], ARM64 magic validated
+capture events [1.101635,1.109369]. Do not assert causal connection
+from unmatched full baseline comparisons. Orthodox FEN field
+specialization has no production acceptance. 253261d5 rights study
+48353560804 ARM64 Linux failed matched same-source comparison:
+trusted replay [1.118271,1.127959], checked [1.062509,1.064729].
+Other two jobs outstanding. Reject as universal optimization.
+
+New isolated runtime BMI2 attribution b42df0dfea9cdc6a113fcc514f7eca332ea40e60
+experiment/050-pext-attribution, [48355653897](https://github.com/itshak/gigachess-rs/actions/runs/48355653897).
+Two independent disposable-tree arms versus corrected 7fd3fdc5
+on Linux/Windows/Intel macOS x64: (1) entire table lookup in
+BMI2-annotated function (checked index retained), (2) register-only
+PEXT instruction with explicit runtime BMI2 guard, no memory,
+stack or flags effects, and compile-time intrinsic retained for
+BMI2 target builds. Both are experimental; require safety review
+before selection, no unsafe unguarded intrinsic or memory access.
+Actual active hardware backend reported and required for hardware
+timing attribution, exhaustive slider and independent position oracles,
+full 23-cell paired timing. Corrected generated witness newline;
+superseded 48355494420 cancelled. No claim the target-feature boundary
+is the actual cause yet; trusted replay primarily uses HQ checkers,
+so indirect instruction-layout effects are plausible too.
+
+New matched historical stage research 70a59bfad779ae240b93bce6314f33ac6238661d
+experiment/050-stage-attribution [48355983397](https://github.com/itshak/gigachess-rs/actions/runs/48355983397).
+Identical current benchmark source, 30 randomized paired blocks,
+A/A and adjacent stage comparisons, exact signatures, binary hashes
+and sizes, compiler/CPU evidence. Stages A published d7aa838,
+D optional-parallel da6d5cb, S safe-API 208ae201, E logical Eq f0f7425,
+Q Square/feature 80f97e43, I input fixes 91a06074, B 7fd3fdc5.
+Linux x64 magic/PEXT and Linux ARM64 magic. Historic sources used
+only as controlled benchmark comparisons on existing valid inputs;
+no unsafe historical change reintroduced to release source.
+Stage comparisons are attribution, not replacement release gates.
+All new jobs hosted, no local compile/tests. Current release candidate
+unchanged, no publication or tag. Wait for matched evidence before
+further speculative micro-optimization combinations.
