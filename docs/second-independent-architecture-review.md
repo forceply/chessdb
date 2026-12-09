@@ -888,3 +888,76 @@ and special starts, existing independent correctness/allocation
 tests. 30 randomized A/A/B blocks and assembly/size evidence.
 No speedup claimed until results. Production candidate remains
 a4e5b5e7. All builds/tests/benchmarks hosted. No registry publication.
+
+
+## Original reviewer recovery and production integration
+
+Owner authorized the original reviewer to develop/profile/test locally on
+the Mac and aiserver through SSH, retaining hosted cross-platform final
+acceptance. Reviewer exhausted his session limit, leaving substantial
+uncommitted source in
+/home/debian/worktrees/gigachess-final-production-remediation-050.
+Recovered exact source and research files, preserved as
+[f1f53550291d2922334f234d7691eadc5da6b4f8](https://github.com/itshak/gigachess-rs/commit/f1f53550291d2922334f234d7691eadc5da6b4f8)
+on experiment/final-production-remediation-050. Original worktree now
+clean; subsequent implementation isolated in
+/home/debian/worktrees/gigachess-050-remediation-integration.
+
+Recovered changes: compact Option<NonZeroUsize> one-based optional
+game witness with sample_game() accessor; direct one-pass SAN hash
+replay through shared visitor; reject stray closing braces/malformed
+NAGs inside ignored variations; single aligned slider attack shortcut;
+SEE irrelevant-slider and impossible-square-candidate pruning;
+pins reuse native color occupancy; xray line candidates use empty
+rays and exact between occupancy; checked legality reuses source
+piece code and fast disposable board fallback; remove unreachable
+alternative movegen/board/display branches; build.rs static BMI2
+table/index consistency assert; crate doctest and links; extreme
+custom-material SEE tests. No performance acceptance by inspection.
+
+First local exact f1f53550 targeted test set passed 103 tests.
+[7bc0949822d3726e234fad9ef0b421fd8237826b](https://github.com/itshak/gigachess-rs/commit/7bc0949822d3726e234fad9ef0b421fd8237826b)
+adds independent coordinate oracle for arbitrary hypothetical
+occupancies (including identity/occupancy distinction), largest
+representable native slice-index witness, one-pass codec error and
+output parity, current corpus accessor, migration/changelog, hosted
+matrix branch trigger. Local follow-up passed 64 library, 9 input,
+10 geometry, 1 custom-material SEE, 1 doctest, 11 parallel database
+tests. Existing selected downstream worktrees had no sample_game
+field consumers; historical review probes intentionally retain
+their original source API and new corpus_current.rs uses accessor.
+
+Memory independently measured from actual crates with separate
+Cargo target directories, Rust 1.97.1 x86_64 Linux:
+- a4e5b5e7: size32, map capacity 28672 for 17728 entries,
+  live bytes 1343504; capacity 1835008 for 1000000 entries,
+  live bytes 85983248.
+- 7bc09498: size24, identical capacities; live bytes 1081360
+  and 69206032 respectively. Exactly 16 MiB saved at million
+  distinct positions, 19.51% lower map allocation; not whole
+  application RSS or throughput measurement.
+Important local experiment defect: shared Cargo target directory
+across same-version path crates reused stale artifacts. First
+memory probe and initial full comparison are invalid and discarded
+(initial comparison hit missing sample_game() because stale control
+library selected). Corrected independent output roots per arm.
+[1ce13df8a9e95d0d0ea8dc19e18b25bcef587743](https://github.com/itshak/gigachess-rs/commit/1ce13df8a9e95d0d0ea8dc19e18b25bcef587743)
+records raw isolated memory receipts and reproducible local study
+script, research-only [skip ci] commit. Runtime qualification source
+remains 7bc09498.
+
+[Correctness 48398658538](https://github.com/itshak/gigachess-rs/actions/runs/48398658538)
+Linux and Windows passed, macOS queued at checkpoint.
+[Release matrix 48398661430](https://github.com/itshak/gigachess-rs/actions/runs/48398661430)
+package passed, twelve platform/backend jobs outstanding.
+Local study exact published d7aa838, prior a4e5b5e7, candidate
+7bc09498 separate source/target directories and actual common
+benchmark source, 300-game corpus repeated to 3000 games,
+full native and custom-material witnesses, allocator measurements,
+8-block A/A pilot pinned CPU4. Aiserver Intel Xeon E5-1620 v2
+(no hardware BMI2); local pilot does not replace hosted qualification.
+Evidence path /home/debian/worktrees/gigachess-050-remediation-isolated-evidence.
+Reviewer reported 11/12 longer-game study jobs with 17728 matching
+position records, serial gains 6–16%; confirmed hosted job counts,
+independent local exact comparison in progress. Do not claim final
+speedups until actual local/hosted evidence. Publication hold remains.
