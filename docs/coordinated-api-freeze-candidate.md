@@ -217,3 +217,83 @@ basis of the following implementation track; this is not independent approval.
 All source changes isolated, reviewer worktrees untouched, all build/test/bench
 execution GitHub hosted. No relaxation or publication. The coordination
 checkpoint records completed evidence separately from queued or failed gates.
+
+
+## 2026-12-09 morning remediation evidence
+
+Exact completed runs:
+- ChessDB 77da900 [48195488043](https://github.com/itshak/chessdb/actions/runs/48195488043): 9/9 including real three-driver integration; publication skipped. Public source d187430 and test/receipt successors passed.
+- GigaChess 0.4.2 da6d5cbb [48194993623](https://github.com/itshak/gigachess-rs/actions/runs/48194993623): 7/7 six platforms and package. Reproduced exact archive SHA256 86ddacfce2f9699c2237ba44d2722c5b36b992440e31315339cfc37fc8b4d375.
+- ScidVault 3109ab45a8feb8ed54b06aadc8bf81fb5d325f90
+  [correctness](https://github.com/forceply/scidvault/actions/runs/48196436489),
+  [CPU matrix 5/5](https://github.com/forceply/scidvault/actions/runs/48196436475),
+  [full comparison 2/2](https://github.com/forceply/scidvault/actions/runs/48196436368).
+  All four CPU-specific receipts show no positive flags and no A/A drift flags.
+  Exact count B/A 0.981933 Intel 8573C, 0.985098 Intel 6975P-C,
+  0.981738 AMD 7763, 0.991272 AMD 9V74. The last interval crosses parity
+  [0.988321,1.000858]; do not claim universal speedup. Opening count
+  8.38–9.25% faster; statistics 7.66–9.74% faster across the four hosts,
+  all positive improvements supported by intervals. Retain exact source as
+  selected performance-qualified private SI4 integration; no public SCID
+  opener or publication approved.
+- PlyByte a7878ab correctness [13/13](https://github.com/forceply/plybyte/actions/runs/48194844338),
+  opening [4/4](https://github.com/forceply/plybyte/actions/runs/48195437487),
+  codec [17/18](https://github.com/forceply/plybyte/actions/runs/48195432781).
+  5k bare retrieve flagged fresh-file 1.022182 CI [1.015781,1.037549],
+  historical 1.024249 CI [1.018562,1.029964]; A/A 0.993746 CI
+  [0.987887,0.998225], also drifted. Retain flags. New 1f92e6f
+  fully checks common owned header tail, exact empty-tag map and frame
+  termination; unusual ratings/IDs/metadata/malformed bytes use existing
+  serde path. Exhaustive single-byte differential and truncation tests.
+  [Correctness 13/13](https://github.com/forceply/plybyte/actions/runs/48235089830),
+  [codec](https://github.com/forceply/plybyte/actions/runs/48235089739),
+  [opening](https://github.com/forceply/plybyte/actions/runs/48235093555).
+  Not yet selected; both performance matrices must pass.
+- CBVault 5df54f0 [16/18](https://github.com/itshak/cbvault/actions/runs/48195788718),
+  original baseline dabeae6 [48195262853](https://github.com/itshak/cbvault/actions/runs/48195262853)
+  still flagged broad classic and replay. Matched ablation [48196115454](https://github.com/itshak/cbvault/actions/runs/48196115454)
+  shows arm C (restore modern ordinary Line) replay ratios 1.00159 standard,
+  0.99337 scale, vs incumbent 1.05084 and 1.04123. Full retrieval C/A
+  0.99796, 0.99618; both intervals cross parity. Restore ordinary modern
+  sink only in f172827 while retaining classic specialization and the raw
+  lookahead. [48235003170](https://github.com/itshak/cbvault/actions/runs/48235003170)
+  15/18, remaining classic random-moves smoke, classic header count
+  standard, classic broad and modern random-moves scale. Scale modern
+  interval [1.000188,1.011690] remains adverse. Original baseline
+  [48235007011](https://github.com/itshak/cbvault/actions/runs/48235007011)
+  still incomplete and contains flags. Candidate 9c858ba selects classic
+  header generation once for entity lookup and scans the validated mapped
+  count extent without range allocation; preserves positioned fallback.
+  [Consolidated](https://github.com/itshak/cbvault/actions/runs/48236032774),
+  [original baseline](https://github.com/itshak/cbvault/actions/runs/48236036633)
+  pending. No gate waived.
+- F02/F07/F08 actual common archives: isolated experiment/staged-versioned-030
+  stages ChessDB/core, exec and conformance 0.3.0, removes the Git patch,
+  requires GigaChess 0.4.2. dc362f20a571e5dc21759b00bc4a9a7d840eff92
+  [48235917462](https://github.com/itshak/chessdb/actions/runs/48235917462) PASS.
+  GigaChess exact previously verified archive reproduced. Actual three
+  normalized .crate archives (not synthetic packages) installed via
+  ephemeral loopback sparse registry, fresh Cargo home, literal README
+  example and independent conformance driver. External core graph has
+  only gigachess/arrayvec and unicode-normalization/tinyvec; no Rayon,
+  Crossbeam or optional ChessDB packages. Consumer lock checksum proves
+  all four registry identities and actual archives. Source workspace
+  all/no-default tests passed. Archive hashes at dc362f2: core
+  87b00b2aa966672decb5d9233ca9937efe6f992d8b8750fd56fa95ebb538e987;
+  exec 5d8dd6e48300fb8bd2291c4e63103d2ba6e8642411225ebac964b89481cde984;
+  conformance ca1145b6d10d1cc86163c56ad5101d50365a1af0210a6f8df899a8a057081ab8.
+  Successor c0917d4 [48236329213](https://github.com/itshak/chessdb/actions/runs/48236329213)
+  extends to actual archive tests across six platforms and Rust 1.88,
+  verifying same-run archive hashes before execution. Pending.
+  The prior staging failures were workflow workspace nesting, existing
+  evidence directory and literal README fence extraction; all corrected.
+  Staged package logs warn that locked serde 1.0.229 family is yanked;
+  inspect/select non-yanked versions and requalify before release rather
+  than silently alter the dependency baseline. No registry publication.
+
+Native package staging remains separate, awaiting exact accepted CBVault/PlyByte
+source pins and versioned dependency graph. Proposed release family: GigaChess
+0.4.2, common 0.3.0, PlyByte 0.3.0 (existing planned version), CBVault next
+breaking minor to be confirmed by owner; ScidVault stays private until public
+scope is explicitly approved and qualified. All builds/tests/benchmarks
+executed in GitHub CI, not on aiserver. Reviewer branch untouched.
