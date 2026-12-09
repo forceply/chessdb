@@ -1376,3 +1376,39 @@ protected environment by assistant. Registry publication not yet
 confirmed; wait for actual owner environment approval and registry
 checksum/byte verification. ChessDB integration must use actual
 published archive only after registry confirmation.
+
+
+### Foundation archive qualification and registry-side authentication blocker
+
+ChessDB 0.3.0 final candidate 2879b2fd22a09b9f7492a5b5eabc03b961f4824f
+branch experiment/final-030-registry, exact GigaChess 251be247 archive
+SHA256 5c203dc908a19451d351c1429373c31ba51517025138b068de6073cc17c7d9ed.
+[48429584659](https://github.com/forceply/chessdb/actions/runs/48429584659)
+8/8 SUCCESS: packager/workspace and six OS/architecture installed archive
+tests plus Rust 1.88. Actual upstream archive was reproduced and verified,
+not fetched from a published registry entry (upstream static URL returned
+404). Publication is therefore still blocked. ChessDB main unchanged;
+CHESSDB_PUBLICATION_ENABLED remains false.
+
+GigaChess release run 48425829542: verification SUCCESS, user-approved
+protected publish job 148739521702 FAILED after exact package reproduction,
+during crates.io trusted-publishing token issuance: HTTP 400, no Trusted
+Publishing configuration found for repository itshak/gigachess-rs.
+Registry 0.5.0 absent. Configure the crate's Trusted Publishing GitHub
+entry owner itshak, repository gigachess-rs, workflow release.yml,
+environment crates-io-release, then rerun with protected approval.
+Existing workflow unchanged. No alternative credential retry submitted.
+No source or package defect indicated by this failure.
+
+Prepared independent downstream compile preflight in
+/home/debian/worktrees/chessdb-030-downstream-preflight, exact archived
+GigaChess 251be247 and ChessDB 2879b2f, CBVault direct-start 16476fb,
+PlyByte e107404, ScidVault 7890c29. Only disposable manifest versions and
+path patches changed, never source worktrees. Compile diagnostic only,
+not actual registry qualification; all-target/all-feature workspace checks
+submitted sequentially. Existing native driver sources still reference
+private-in-0.5 Square fields and constructors and old common versions.
+Use actual compiler diagnostics for safe API migration, no compatibility
+shims or production publication until final checks. Evidence per-driver
+check logs and exit files in preflight root. No further publication
+initiated pending prerequisite.
