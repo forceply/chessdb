@@ -181,3 +181,46 @@ of gates until applicable findings are independently resolved or explicitly
 shown not to be defects with exact evidence. Wave 1 not blocked by Wave 2
 product work after its own complete acceptance. All compilation, tests and
 benchmarks on GitHub-hosted CI; development branches remain isolated.
+
+
+## Implementation receipt — subsequent qualification
+
+- GigaChess d7a3fbed completes integration-test Square::new migration,
+  uses debug-only non-inlining of the two large replay/movegen bodies,
+  leaves release inline attributes unchanged, and adds public checked
+  square / move-list reuse regression tests. CI 48316549114 Linux and
+  Windows successful, macOS outstanding; prior stack failures retained.
+  278887b2 updates six-platform release comparison and exact archive
+  reproduction to 0.5.0, including serial default and explicit parallel
+  dependency graph. [CI 48317131151](https://github.com/itshak/gigachess-rs/actions/runs/48317131151)
+  queued. No conclusion about release performance yet. Ordinary source
+  correctness and archive qualification use different exact heads;
+  only workflow changes between these heads.
+- ChessDB a746c1c staged archive [48312916881](https://github.com/forceply/chessdb/actions/runs/48312916881)
+  completed 8/8 SUCCESS against 0.4.2 staged dependency. This is not a
+  final graph or publication receipt. Updated docs 8b63b9f and eventual
+  0.5 dependency/API migration must be separately qualified.
+- CBVault ba00c58 extends bb8f9a6 with explicit packed member budget,
+  decoded budget, prefix preservation and scratch reuse tests across
+  all four modes; fixes misleading decoder API docs. Default 2 GiB
+  limits are a candidate policy, configurable, and must be verified on
+  actual large archives. [48316672798](https://github.com/itshak/cbvault/actions/runs/48316672798)
+  4/18 passed, incomplete. Predecessor 48313236341 failed one paired
+  smoke job; no performance waiver. Remaining direct stream/file
+  allocation bounds, fuzzing and all typed query gates remain open.
+- ScidVault a522a26 Rust correctness 48313735251 and deterministic
+  robustness 48313661500 succeeded. 7890c29 exposes a candidate minimal
+  reader facade (Database, Session, Driver, Scratch, Coverage, Limits,
+  TextEncoding, ChessDB re-export), bounds-checks decoded name kind,
+  migrates independent owned-record/explorer conformance from path
+  inclusion to the real public crate. [Rust 48316948992](https://github.com/forceply/scidvault/actions/runs/48316948992)
+  and [independent 48316948973](https://github.com/forceply/scidvault/actions/runs/48316948973)
+  not complete. Writer, remaining examples, compact tags, public API
+  review and final dependency graph still open; publish=false retained.
+- PlyByte e107404 correctness 48314238882 9/13 passed at checkpoint,
+  paired opening 48314318562 and consolidated 48314312117 outstanding.
+  No storage or LMDB changes yet. Do not weaken retention policy simply
+  to permit large writes; retain budget accounting and test concurrent
+  reads under realistic, separately measured batch growth.
+All work on aiserver as debian; tests and benchmarks hosted only.
+No releases, no registry mutation, no changes to accepted main branches.
