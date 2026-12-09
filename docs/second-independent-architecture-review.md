@@ -1083,3 +1083,46 @@ rustdoc broken links, all-feature doctests and all-target compilation
 to package gate (GC050-014). Research and docs commits [skip ci];
 new exact source/package qualification remains required before release.
 No production runtime changes in this turn, no publication.
+
+
+### Hosted dispatch attribution and disposable perft children
+
+48398661430 completed package success, eleven timing failures,
+one cancellation. 48403094231 completed 1/4 SUCCESS.
+Restoring old dispatch on Linux x64 hardware PEXT passed every
+same-source diagnostic cell, perft 0.862405 [0.861296,0.863693],
+movegen 0.981837 [0.975643,0.985068], make-undo 0.950679
+[0.947925,0.953502]. Trusted replay inconclusive. ARM64 Magic
+perft 0.887249 [0.886373,0.887655], but checked replay
+[1.024717,1.026797], complex SEE and pins flagged. This identifies
+a substantial dispatch/codegen contribution, not full resolution
+against published 0.4.1. Removing singleton-slider shortcut
+worsened trusted replay about 8.8% ARM64 and 15.4% x64 PEXT.
+Retain singleton optimization.
+
+Local minimal dispatch experiment: remove forced inline on public
+wrapper, perft 0.94388 [0.93393,0.94558], movegen 0.97423,
+make-undo 0.97657. Parse and geometry adverse cells, including xray
+1.07332; no universal merge. Private leaf count outline perft
+1.02813 [1.02585,1.04457]; reject current form. Exact 35445-line
+witness matched and both passed targeted correctness. All eight-block
+local receipts saved under reviews/production-remediation-050/receipts/perft-minimal.
+
+ab3799149ce1120d3548713be6be3f00c1a80b1a adds two new private
+perft-only diagnostic alternatives: copy-child eliminates unused
+undo on a disposable board; grouped-child additionally resolves
+source role once per target group and reuses existing ordinary
+child constructor, with canonical promotion/castling/EP fallback.
+Public transitions/cache contracts unchanged. New checked full-state
+count oracle tests special starts, deterministic continuations and
+parent Board96 immutability, plus existing perft and Chess960
+vectors. Local separate-target study submitted, raw evidence path
+/home/debian/worktrees/gigachess-050-remediation-perft-child.
+No performance acceptance until complete.
+
+69e33fc56024063e67c7d2ae26708326561ff027 branch
+experiment/050-package-contract independently exercises strengthened
+actual archive package verification, strict rustdoc, doctests,
+all-target compile, reproducibility, MSRV consumer and dependencies.
+No timing waiver or publication qualification substitution.
+No runtime changes on integration branch since 7bc09498.
