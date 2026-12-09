@@ -408,3 +408,77 @@ hosted CI. No publication, release tag, or performance threshold change.
   [comparative 48250316184](https://github.com/forceply/scidvault/actions/runs/48250316184).
   All queued at checkpoint. Previous 365d403 AMD metadata-count flag
   remains unresolved until exact-head qualification.
+
+
+## Owner-directed release order and contributor freeze — 2026-12-09
+
+ChessDB transferred to https://github.com/forceply/chessdb with preserved
+GitHub repository ID 1486095196. The old URL redirects. Main 566f0fc updates
+the existing 0.2.0 documentation and metadata only; do not treat main as 0.3.
+The prior source/independent review evidence is retained unchanged.
+
+F11 final candidate ScidVault 53b3eb7 passed
+[correctness](https://github.com/forceply/scidvault/actions/runs/48250316158),
+[CPU matrix 5/5](https://github.com/forceply/scidvault/actions/runs/48250316280)
+and [comparison 2/2](https://github.com/forceply/scidvault/actions/runs/48250316184).
+The prior adverse metadata flag was not reproduced in these gates. Common
+fe14802 [9/9](https://github.com/forceply/chessdb/actions/runs/48249231179)
+passed. Updated source integration 189e831 uses the new native event consumer
+and exact corrected SI4 and PlyByte pins, including conformance identity
+[48268777509](https://github.com/forceply/chessdb/actions/runs/48268777509).
+The CBVault pin is correctness-only, not performance acceptance.
+
+Foundation branch experiment/forceply-030-release-candidate:
+b1422e6 [8/8 actual archives](https://github.com/forceply/chessdb/actions/runs/48267363670)
+passed with updated repository metadata, F11 conformance, non-yanked Serde
+1.0.228 family and resolved Syn 2.0.119. 574986d staging failed because
+the initially amended lock retained Syn 3.0.10; corrected via Cargo
+dependency resolution and restored actual GigaChess archive registry hash.
+ed2fed7 prepares dependency-ordered explicit foundation publication,
+requires exact successful archive receipts, tag/main ancestry, enabled
+publication variable and actual published GigaChess 0.4.2 checksum.
+[New archive qualification](https://github.com/forceply/chessdb/actions/runs/48269250093)
+pending. Publication workflow is not yet end-to-end qualified. The previous
+single-core publish path is removed in the staged release branch; no tag
+or actual upload made. Publication variable remains false. Before merge
+and release, reconcile ordinary versioned main CI/downstream manifests
+with the final staged 0.3 and GigaChess 0.4.2 identities; qualify actual
+native packages separately after foundation release.
+
+CBVault remains the flagship performance priority. 7b4d365 paired failed
+3 jobs; original baseline retains classic random retrieval, modern replay,
+PGN and stream resource flags. Serial replay bda897b retains flags. The
+experimental static packed table e53e8bc caused stack overflow on ordinary
+test worker stacks and is rejected. fbd3ca4 replaces the existing heap
+table with one compact descriptor table, not a second table or large
+static initializer. First paired gate retained a classic random retrieval
+flag and six correctness jobs failed a Clippy parity lint. 9bcefd8 fixes
+the lint; [paired](https://github.com/itshak/cbvault/actions/runs/48268612791)
+and [original](https://github.com/itshak/cbvault/actions/runs/48268617980)
+pending. Do not claim performance acceptance.
+
+Contributor readiness: a86c457 introduces isolated demand-driven native
+move-event visitor using existing ChessDB MoveEventRef, EventDemand,
+SequenceShape, SequenceWitnessRef and typed VisitError. Both native formats
+share nested-branch fixtures, actual move action identity, before/after
+boards, sequence witnesses, mainline-only demand and visitor failure.
+[Qualification](https://github.com/itshak/cbvault/actions/runs/48267614993)
+has completed several correctness jobs but retains performance flags.
+396745d updates the contributor roadmap and opens
+qualify-contributor-search-extension-surface. Generic arbitrary extension
+atoms are not executed by the current ordinary planner; demonstrate
+native typed operation and composed membership or explicitly scope the
+extension boundary before freeze/handoff. Add custom start and special
+move event fixtures, resource and independent review. No contributor
+contact until published stable base is accepted.
+
+Release order: qualify/freeze documented shared interfaces and contributor
+extension boundary; publish independently approved GigaChess prerequisite;
+publish ChessDB/core, exec and conformance 0.3.0 in dependency order;
+verify real registry checksums and fresh consumer; qualify and publish
+CBVault and PlyByte against exact final dependency graph, ScidVault only
+under separately approved public scope; contact contributor with tagged
+CBVault base, migration, roadmap and performance/capability obligations.
+CBVault next breaking minor 0.6.0 is a proposed version, not yet authorized
+or staged. No compatibility layer, no threshold relaxation and no
+publication before the respective gates. All test execution hosted CI.
