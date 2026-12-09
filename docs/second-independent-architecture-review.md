@@ -830,3 +830,61 @@ independent input/castling/cache/allocation/geometry tests, 30-block
 23-cell paired comparisons, size/disassembly of actual timed binaries.
 No candidate selected yet. No further historical safety rollback.
 All tests and builds hosted. No publication or threshold changes.
+
+
+### Full-witness release matrix, outlining rejection, and SEE work reduction
+
+a4e5b5e7 [48360161601](https://github.com/itshak/gigachess-rs/actions/runs/48360161601)
+completed 2 successes (package and macos-26 PEXT-enabled fallback),
+10 platform timing failures and one cancelled (macos-26 magic).
+The full native output witnesses precede timing; the measured failures
+are performance flags, not evidence of mismatching chess results.
+Linux x64 Magic trusted replay 0.998636 [0.997697,0.999352],
+PEXT trusted replay 1.005536 [0.990413,1.010688] inconclusive,
+in contrast to previous >10% adverse intervals. Do not declare
+regression resolved: source runtime unchanged from 7fd3fdc5,
+runner/codegen variability still requires attribution. PEXT Linux
+x64 promotion SEE moves [1.052838,1.062391], FEN parse
+[1.018348,1.041392]; Windows x64 Magic EP SEE moves
+[1.036178,1.042398], ARM64 Linux trusted replay
+[1.009454,1.017501], Intel macOS Magic trusted replay
+[1.058586,1.103860]. No timing waiver. Previous 48353245334
+finished package success, ten timing failures and two cancellations.
+
+55fb3ed3 [48360274384](https://github.com/itshak/gigachess-rs/actions/runs/48360274384)
+all eight layout experiments failed strict paired timing. Reject
+both universal outlining alternatives. Linux x64 PEXT admission
+trusted replay [1.032130,1.050793], checked [1.018913,1.026727].
+Trusted transition outline Linux x64 Magic [1.216389,1.227515],
+PEXT [1.174900,1.179885], ARM64 Magic [1.062305,1.067596].
+Retain source and assembly artifacts; no release merge.
+
+BMI2 48355653897 completed two successes, four failures. Intel
+macOS entire lookup passed all 23 cells, trusted replay 0.933576
+[0.905709,0.954034], EP SEE moves 0.937516
+[0.890132,0.958222]. Guarded instruction Intel Mac trusted replay
+0.957188 [0.923584,0.992156], EP SEE 0.891140
+[0.788238,0.918394], but perft [1.002753,1.069772].
+Windows x64 guarded instruction success as recorded previously.
+No cross-platform acceptance; do not merge new asm solely for gains.
+
+0597cc8c037287f25ba24ad036fc52685157266c branch
+experiment/050-see-bounds [48377489183](https://github.com/itshak/gigachess-rs/actions/runs/48377489183)
+six same-source diagnostic jobs, two independent work-reduction arms
+on x64 Magic/PEXT and ARM64 Magic:
+- non-promotion target rank exchange gain ceiling: every initial
+  recapture earns at most victim material value and optional replies
+  cannot reduce the opponent's score below zero. Skip enumeration
+  if existing alpha already reaches that ceiling; stop once bound
+  reached. Edge ranks retain all promotion branching. No heuristic
+  LVA-only pruning, no public behavior change intended.
+- resolve known-side source piece code once and reuse existing
+  pseudo-legal validator with that code; no removal of move
+  admission, victim identity or legal king-safety checks.
+Require exact established full witness plus independent extra
+custom-material output comparisons, threshold/exact parity for
+zero/nonmonotonic/extreme u16 values, i32 thresholds, ordinary
+and special starts, existing independent correctness/allocation
+tests. 30 randomized A/A/B blocks and assembly/size evidence.
+No speedup claimed until results. Production candidate remains
+a4e5b5e7. All builds/tests/benchmarks hosted. No registry publication.
