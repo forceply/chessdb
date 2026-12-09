@@ -357,3 +357,77 @@ semantic parity, parser ownership, attribution/package scope); document
 evidence or defer nonblocking research explicitly. Verify-only release
 workflow rehearsal must pass. No claim ready; no release authorization
 requested yet. Work exclusively on hosted CI, no server compilation.
+
+
+## Third independent review: GigaChess integration receipt
+
+Owner authorized incorporating the independent final review, not publication.
+Recovered the 18-item findings.json, API inventory, eight OpenSpec proposals
+and raw evidence/probes from the reviewer's isolated worktree, without
+modifying it. Reviewer branch 70a41111 and unfinished local deliverables
+remain independently recoverable.
+
+35aa4270 strict matrix 48323361536 failed: 115 completed timing cells,
+40 adverse intervals, Apple Silicon cancelled; Windows checkout and
+artifact infrastructure issues are separate from timing flags. Preserve
+reviewer's per-cell evidence in reviews/final-independent-050/evidence/current-magic.tsv.
+No gate relaxation or regression-free assertion.
+
+91a0607499a1186d131bb6f64b0de050c7375e30 implements GC050-001..007:
+- Checked Chess960 castling tests original occupancy, intermediate squares
+  with king vacated and rook unmoved, final relocated occupancy separately.
+  Both-color witnesses tested across all checked lanes and Shakmaty.
+- Plain/relaxed FEN rejects missing/wrong EP victim, occupied target and
+  active off-home-rank castling rights; retains valid noncapturable EP.
+  Checked diagonal pawn EP branch also verifies victim.
+- Borrowed movetext tokenizer respects attached delimiters, numeric move
+  number vs zero-castling, braces/semicolon comments, nested variations.
+  Unclosed comments/variations and malformed NAGs now fail rather than
+  silently truncate. SAN exporter validates first, renders body from
+  pre-move state, suffix from post-move state, avoids eager error
+  allocation; incomplete final word reports its index after any earlier
+  invalid word. Preserve canonical output and null conventions.
+- Integrates independent Board96 byte-mutation, checked input and nine
+  make/undo lane oracles; exact coherent bytes, cache fields and clocks.
+  Further exhaustive Chess960 pair and shared JS parity still required.
+- Windows long paths and sparse source checkout adjusted.
+[Correctness 48337127547](https://github.com/itshak/gigachess-rs/actions/runs/48337127547)
+1/3 successful, Linux passed; [qualification 48337128795](https://github.com/itshak/gigachess-rs/actions/runs/48337128795)
+package passed, six platform jobs outstanding.
+
+e9887c26b96fe0db4912a38f20523c8e90e827d0 incorporates GC050-012 common-start
+reuse (parse once before either fold, native Board copied per game).
+Tests cover partial illegal prefixes, empty games, invalid/empty inputs,
+exact counts and minimum witnesses. Reviewer reports approximately 81%
+short-game reduction on Linux ARM64. Longer-game study 48330955332 has
+11 successful jobs, one macOS serial cancellation. Artifact download
+returned HTTP 503 "Egress is over the account limit"; do not claim
+cross-platform timing acceptance until receipts recovered.
+Same revision addresses GC050-009 and part of GC050-014: exact upstream
+UltraChess MIT notice retrieved at ddc2e95cbf9c401ef9e25534b00481a82fda0448,
+included in manifest and verified in package; exclude workspace
+perft example; rust-version=1.88 (earlier unpacked consumer evidence),
+recheck actual new consumer. Preserve exact source provenance distinction.
+[Latest correctness 48337498214](https://github.com/itshak/gigachess-rs/actions/runs/48337498214)
+pending; [latest qualification 48337499316](https://github.com/itshak/gigachess-rs/actions/runs/48337499316)
+package passed, six pending. No local builds.
+
+GC050-013 independent SEE plane projection: inspected actual job logs
+48329167198. Four Linux/Windows jobs passed; exact source experiment
+relative to 35aa4270. Linux x64 promotion moves ratio 0.935242
+CI [0.932249,0.938381], EP moves 0.934168 CI [0.931629,0.937266].
+Linux ARM64 promotion square 0.940355 CI [0.936075,0.944694].
+Windows x64 promotion moves 0.937680 CI [0.933685,0.943307].
+Windows ARM64 threshold replay 0.970083 CI [0.966401,0.972829].
+Intel macOS flagged promotion square [1.001759,1.175994] and pin-pairs
+[1.029760,1.235744]; macOS26 flagged pin-pairs [1.012465,1.109749].
+Retain reviewer patch and exact logs as evidence; do not merge before
+full attribution, despite clear gains elsewhere.
+
+GC050-008 performance remains blocking. GC050-010/011/014/015/016/017/018
+remaining API width, tables, documentation/provenance, dormant paths,
+stronger benchmark witness and native typed-start/stream work tracked
+in imported findings and proposals. Do not infer every item resolved.
+Explicit PEXT paired gate and full JS shared vectors still outstanding.
+ChessDB final archive hash changes again; defer publication pins until
+GigaChess exact qualified archive. No package or tag published.
