@@ -55,8 +55,12 @@ def patch_scid_manifest(path):
     # a synthetic public adapter just to exercise a trait.
     text = path.read_text()
     source = tomllib.loads(text)["dependencies"]
-    for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec")):
-        assert source[name]["git"].endswith("/chessdb.git")
+    all_deps = {**source, **tomllib.loads(text).get("dev-dependencies", {})}
+    for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec"),
+                        ("chessdb-conformance", ROOT/"crates/chessdb-conformance")):
+        if name not in all_deps and name=="chessdb-conformance":
+            continue
+        assert all_deps[name]["git"].endswith("/chessdb.git")
         text, count = re.subn(r"(?m)^"+re.escape(name)+r" = \{[^\n]+\}$",
                              lambda _: name+" = { path = "+json.dumps(str(local))+" }", text)
         assert count == 1, name
@@ -75,6 +79,11 @@ def resolve(manifest):
     if execution:
         assert execution[0]["version"] == COMMON_VERSION
         assert pathlib.Path(execution[0]["manifest_path"]).resolve() == ROOT/"crates/chessdb-exec/Cargo.toml"
+    conformance = [p for p in meta["packages"] if p["name"]=="chessdb-conformance"]
+    assert len(conformance)<=1,conformance
+    if conformance:
+        assert conformance[0]["version"]==COMMON_VERSION,conformance
+        assert pathlib.Path(conformance[0]["manifest_path"]).resolve()==ROOT/"crates/chessdb-conformance/Cargo.toml"
     gc = [p for p in meta["packages"] if p["name"]=="gigachess"]
     assert len(gc)==1 and gc[0]["version"]==PINS["gigachess"],gc
     assert gc[0]["source"]=="registry+https://github.com/rust-lang/crates.io-index"
