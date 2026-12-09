@@ -1166,3 +1166,46 @@ after verifying exact saved board and geometry receipt copies,
 source snapshots and copied executables. No other agent worktrees
 or source removed. Free space increased from 5.4 to 9.0 GB.
 Publication remains blocked until complete final performance receipts.
+
+
+### Dispatch recovery result and targeted FEN admission optimization
+
+251be247 [48409712411](https://github.com/itshak/gigachess-rs/actions/runs/48409712411)
+at checkpoint: package and both Apple Silicon backend jobs SUCCESS;
+nine platform timing failures, one Intel Mac Magic outstanding.
+Correctness 48409711114 Linux/Windows passed, macOS cancelled and
+specific job rerun requested. Do not count cancellation as acceptance.
+No chess-output discrepancy reported in completed timing jobs.
+The recovered dispatch substantially reduces perft regressions:
+Linux x64 PEXT adverse interval [1.017332,1.021213] versus prior
+[1.120582,1.123737]; Linux ARM64 Magic [1.000469,1.001902] versus
+prior about 12.9%; ARM64 PEXT fallback [1.001091,1.002200].
+Linux x64 Magic perft no adverse flag. Remaining notable flags:
+Windows x64 PEXT parse-FEN [1.050022,1.083927], ARM64 checked
+replay [1.021533,1.025033] Magic / [1.023410,1.025491] PEXT,
+Intel Mac PEXT trusted replay [1.016672,1.062815], validated
+captures [1.002038,1.167429]. Additional smaller movegen,
+make/undo, rendering and exceptional SEE flags remain. Keep strict
+gate; no threshold waiver or publication.
+
+New isolated experiment/050-fen-single-pass exact
+57a66b0a722627ed5e73ffc5a9c550e785acfe89
+[48413579011](https://github.com/itshak/gigachess-rs/actions/runs/48413579011).
+Replace multi-pass castling field detection/validation with a
+single per-letter traversal using cached king coordinates and
+home-rank rook masks. Preserve X-FEN outermost selection,
+Shredder-FEN explicitly named rook, correct side, home-rank
+admission, missing/duplicate right rejection, EP and other input
+validation. Error wording/order can differ on invalid castling
+metadata, no accepted-invalid cases intended. Four same-source
+diagnostic jobs Windows/Linux x64 Magic/PEXT, exact 251be247
+control, full output witness and 30-block paired timing.
+New test exhausts 112 king/rook pairs across both colors,
+both notations, duplicate/opposite rights, inner/outer rook choice,
+off-rank and missing rook rejection. Initial test generator allowed
+opponent king on a rook file (valid relaxed setup but unencodable
+as playable Board96), corrected 413dca8c. Also fixed shallow
+control retrieval by explicit exact SHA fetch in 57a66b0a.
+Superseded jobs cancelled; corrected local tests 92/92 passed.
+No performance claim until actual receipts. Runtime remains
+251be247, experimental source not merged. No publication.
