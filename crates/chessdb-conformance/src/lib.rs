@@ -246,3 +246,22 @@ pub fn check_opening<S: chessdb::read::OpeningExplorer>(
     }
     Ok(())
 }
+
+/// Independent golden expectations for the canonical supplemental text of an
+/// owned playable record. Reuse the same expected facts after each native
+/// write/read cycle; neither raw tags nor a driver-derived oracle can satisfy
+/// this check.
+pub fn check_owned_supplemental_text(
+    record: &PlayableRecord,
+    source: chessdb::metadata::Fact<&str>,
+    annotator: chessdb::metadata::Fact<&str>,
+) -> Result<(), &'static str> {
+    use chessdb::metadata::{MetadataView, TextField};
+    if record.text(TextField::Source) != source {
+        return Err("owned Source fact");
+    }
+    if record.text(TextField::Annotator) != annotator {
+        return Err("owned Annotator fact");
+    }
+    Ok(())
+}
