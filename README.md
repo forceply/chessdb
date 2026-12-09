@@ -1,6 +1,6 @@
 # ChessDB
 
-[![CI](https://github.com/itshak/chessdb/actions/workflows/ci.yml/badge.svg)](https://github.com/itshak/chessdb/actions/workflows/ci.yml)
+[![CI](https://github.com/forceply/chessdb/actions/workflows/ci.yml/badge.svg)](https://github.com/forceply/chessdb/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/chessdb.svg)](https://crates.io/crates/chessdb)
 [![docs.rs](https://docs.rs/chessdb/badge.svg)](https://docs.rs/chessdb)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -29,9 +29,10 @@ engine bundled into the crate.
 
 ## Installation
 
-This branch develops the breaking 0.2.0 candidate. The currently published
-release is 0.1.0; use its versioned documentation if pinning that release.
-Once 0.2.0 is authorized and published, use:
+The current published release is 0.2.0. ChessDB is now maintained in the
+ForcePly organization. Use the version-matched documentation for older releases.
+The planned 0.3.0 contract is under qualification and is not yet published.
+For the current release, use:
 
 ```toml
 [dependencies]
