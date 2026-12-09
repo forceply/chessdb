@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.88"
 license = "MIT"
 description = "Independent golden fixtures and conformance checks for ChessDB drivers."
-repository = "https://github.com/itshak/chessdb"
+repository = "https://github.com/forceply/chessdb"
 readme = "README.md"
 include = ["/src/**", "/tests/**", "/examples/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md"]
 [dependencies]

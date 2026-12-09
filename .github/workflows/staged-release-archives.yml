@@ -1,7 +1,7 @@
 name: Staged breaking release archives
 on:
   push:
-    branches: [experiment/staged-versioned-030]
+    branches: [experiment/staged-versioned-030, experiment/forceply-030-release-candidate]
   workflow_dispatch:
 permissions:
   contents: read

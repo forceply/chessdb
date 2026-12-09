@@ -1,6 +1,6 @@
 # ChessDB
 
-[![CI](https://github.com/itshak/chessdb/actions/workflows/ci.yml/badge.svg)](https://github.com/itshak/chessdb/actions/workflows/ci.yml)
+[![CI](https://github.com/forceply/chessdb/actions/workflows/ci.yml/badge.svg)](https://github.com/forceply/chessdb/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/chessdb.svg)](https://crates.io/crates/chessdb)
 [![docs.rs](https://docs.rs/chessdb/badge.svg)](https://docs.rs/chessdb)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -21,13 +21,14 @@ while accepting the very same Rust query types.
 | **ChessDB** | Shared game identities, query semantics, matching, capabilities and execution contracts |
 | [CBVault](https://github.com/itshak/cbvault) | Native read-only ChessBase formats, decoding, search and opening books |
 | [PlyByte](https://github.com/forceply/plybyte) | Native transactional and reference database storage and search |
+| [ScidVault](https://github.com/forceply/scidvault) | Native SCID database driver (development; publication status is independent) |
 
 ChessDB depends on GigaChess, not on either database backend. Both native
 backends can use ChessDB and GigaChess directly. There is no mandatory
 wrapper layer, dynamic dispatch, intermediate game conversion or database
 engine bundled into the crate.
 
-## Development workspace (unreleased)
+## The 0.3 contract family (release candidate)
 
 The approved 0.3 architecture separates three independently selectable crates:
 
@@ -44,7 +45,7 @@ existing 0.2.0 users must use its version-matched documentation.
 After the separately authorized registry release, the new contract family
 will be installed with:
 
-\`\`\`toml
+```toml
 [dependencies]
 chessdb = "0.3.0"
 # Optional native execution helpers:
@@ -53,14 +54,14 @@ chessdb = "0.3.0"
 [dev-dependencies]
 # Optional independent conformance checks:
 # chessdb-conformance = "0.3.0"
-\`\`\`
+```
 
 The 0.3 API is breaking relative to published 0.2.0. No compatibility
 aliases are provided. Until release, use the matching 0.2.0 tag and
 documentation for registry consumers. The staged 0.3 packages use
 GigaChess 0.4.2 with default features disabled in the common contract.
 
-## Quick start (unreleased development contract)
+## Quick start (0.3 contract)
 
 This example targets the development workspace, not the published 0.2.0 API.
 For the published release, use the documentation at the matching release tag.
@@ -86,7 +87,7 @@ let query = Query::new(rating.and(comment))
 query.validate().unwrap();
 ```
 
-See [the executable example](examples/typed_query.rs) for the same query
+See [API stability and extension policy](docs/api-stability.md), [the executable example](examples/typed_query.rs) for the same query
 and [backend integration](docs/backend-integration.md) for capability
 validation, borrowed evidence, exact positions and native execution.
 

@@ -1,6 +1,6 @@
 {
   "chessdb": {
-    "repository": "itshak/chessdb",
+    "repository": "forceply/chessdb",
     "revision": "42d3ff7bec25590abb7f74a86c2137988b46e128",
     "registry": "0.2.0",
     "packages": ["chessdb"]

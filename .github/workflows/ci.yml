@@ -1,7 +1,7 @@
 name: ChessDB qualification
 on:
   push:
-    branches: ["**", "!implementation/review-remediation", "!implementation/metadata-review-candidate", "!experiment/staged-versioned-030"]
+    branches: ["**", "!implementation/review-remediation", "!implementation/metadata-review-candidate", "!experiment/staged-versioned-030", "!experiment/forceply-030-release-candidate"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:

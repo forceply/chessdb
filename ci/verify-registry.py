@@ -17,7 +17,7 @@ archive=root/"target/package"/f"chessdb-{version}.crate"
 expected=hashlib.sha256(archive.read_bytes()).hexdigest()
 def lookup():
     req=urllib.request.Request(f"https://crates.io/api/v1/crates/chessdb/{version}",
-                               headers={"User-Agent":"ChessDB release verification (https://github.com/itshak/chessdb)"})
+                               headers={"User-Agent":"ChessDB release verification (https://github.com/forceply/chessdb)"})
     try:
         with urllib.request.urlopen(req,timeout=20) as f:
             return json.load(f)["version"]

@@ -40,7 +40,7 @@ are not nominally identical.
 
 ## Standalone qualification receipt
 
-[Initial ChessDB CI 47686876878](https://github.com/itshak/chessdb/actions/runs/47686876878)
+[Initial ChessDB CI 47686876878](https://github.com/forceply/chessdb/actions/runs/47686876878)
 passed all nine qualification jobs on source 0d1af8a. The native integration
 job aligned both exact backend baselines to this single common crate and
 registry GigaChess 0.4.0; native CBVault queries, PlyByte native preview and
