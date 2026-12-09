@@ -1,0 +1,38 @@
+{
+  "gigachess": {
+    "version": "0.4.2",
+    "sha256": "86ddacfce2f9699c2237ba44d2722c5b36b992440e31315339cfc37fc8b4d375",
+    "bytes": 911629,
+    "source": "da6d5cbbdb7ca3e44fb498ba7bad3c4b4377b2a1",
+    "archive": "gigachess-0.4.2.crate"
+  },
+  "chessdb": {
+    "version": "0.3.0",
+    "sha256": "116f9f814127b7b794f06dedfae638bcb7659ae9f17995e77b7ded866dcfdc0d",
+    "bytes": 98486,
+    "source": "c0917d40e7c97c858dacc2f9c2cdc453d230f0f2",
+    "archive": "chessdb-0.3.0.crate"
+  },
+  "chessdb-exec": {
+    "version": "0.3.0",
+    "sha256": "4508560e715549a50ecd2b33f528e10192f4d41bbd2508dcbe99393b4a7decdf",
+    "bytes": 37308,
+    "source": "c0917d40e7c97c858dacc2f9c2cdc453d230f0f2",
+    "archive": "chessdb-exec-0.3.0.crate"
+  },
+  "chessdb-conformance": {
+    "version": "0.3.0",
+    "sha256": "41802bfe3f554bd72e627d03733751c3e1f30a7233edd044c5012830bceea738",
+    "bytes": 13704,
+    "source": "c0917d40e7c97c858dacc2f9c2cdc453d230f0f2",
+    "archive": "chessdb-conformance-0.3.0.crate"
+  },
+  "qualification": {
+    "archive_consumer": true,
+    "core_only_dependency_isolation": true,
+    "workspace_tests": true,
+    "registry_only": true,
+    "source": "c0917d40e7c97c858dacc2f9c2cdc453d230f0f2",
+    "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)\nbinary: rustc\ncommit-hash: 8bab26f4f68e0e26f0bb7960be334d5b520ea452\ncommit-date: 2026-07-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.1\nLLVM version: 22.1.6"
+  }
+}

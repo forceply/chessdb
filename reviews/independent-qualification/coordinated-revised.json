@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "pins": {
+    "cbvault": "f1728278a3a3cc852a92d411a6bec4826c330dbc",
+    "plybyte": "1f92e6f3f938a697de44004e0c18b745930cf81a",
+    "gigachess": "0.4.1",
+    "gigachess_revision": "d7aa8387acf9ed6e838248e6b3607b377ce652af",
+    "common_baseline": "e129543eaa1038871066cfd609203b9af9990a0f",
+    "scidvault": "3109ab45a8feb8ed54b06aadc8bf81fb5d325f90"
+  },
+  "common_and_gigachess_ids": {
+    "cbvault": [
+      "path+file:///home/runner/work/chessdb/chessdb/common#chessdb@0.2.1",
+      "registry+https://github.com/rust-lang/crates.io-index#gigachess@0.4.1"
+    ],
+    "plybyte": [
+      "path+file:///home/runner/work/chessdb/chessdb/common#chessdb@0.2.1",
+      "registry+https://github.com/rust-lang/crates.io-index#gigachess@0.4.1"
+    ],
+    "paired": [
+      "path+file:///home/runner/work/chessdb/chessdb/common#chessdb@0.2.1",
+      "registry+https://github.com/rust-lang/crates.io-index#gigachess@0.4.1"
+    ],
+    "scidvault": [
+      "path+file:///home/runner/work/chessdb/chessdb/common#chessdb@0.2.1",
+      "registry+https://github.com/rust-lang/crates.io-index#gigachess@0.4.1"
+    ]
+  },
+  "registry_gigachess": true,
+  "chessdb_revision": "77da900758aa07576fc7a814841e40226b022430"
+}

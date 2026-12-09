@@ -1,0 +1,76 @@
+run	head	workflow	attempt	outcome	jobs	failed jobs
+https://github.com/itshak/cbvault/actions/runs/47947791480	1c8d3a33af3c1ad4f61f46aeac418f0181aab483	.github/workflows/native-calendar-page-paired.yml	1	success	4	—
+https://github.com/itshak/cbvault/actions/runs/47949311698	1b36e5a1cd2bd026c2b9432a8eca5cb56888289f	.github/workflows/link-identity-controls.yml	1	success	6	—
+https://github.com/forceply/plybyte/actions/runs/48142468785	6cdb099dfbede63b3565ac1dc0cda9278a26666a	.github/workflows/native-id-width.yml	1	success	12	—
+https://github.com/itshak/cbvault/actions/runs/48164884386	1aa6e07d5d93c7bc6c7a17dc26180c1d8ba47a63	.github/workflows/final-contract-retrieval-attribution.yml	1	success	4	—
+https://github.com/forceply/plybyte/actions/runs/48166177061	76e965d7011c5b794bdb42700340b4e4b757d8b7	.github/workflows/specialized-structural-screen.yml	1	success	4	—
+https://github.com/itshak/cbvault/actions/runs/48167269221	7ab1c301e613a1fd3c638a2b4f7e73343fce151e	.github/workflows/final-retrieval-ablation.yml	1	success	4	—
+https://github.com/forceply/scidvault/actions/runs/48176564132	621f0505479f55292bd1f3cfa2e21ee500ea7fff	.github/workflows/coverage-fuzz.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48176564133	621f0505479f55292bd1f3cfa2e21ee500ea7fff	.github/workflows/writer-faults.yml	1	success	1	—
+https://github.com/itshak/chessdb/actions/runs/48179633119	8d0282231c566a5fb577a12f6aecf311bc86a40a	.github/workflows/ci.yml	1	success	10	—
+https://github.com/forceply/scidvault/actions/runs/48179946538	e516442749bb708aef2f8f26ef6cfcfcec10f4e4	.github/workflows/historical-scid3.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48179946685	e516442749bb708aef2f8f26ef6cfcfcec10f4e4	.github/workflows/native-codec-runtime.yml	1	success	6	—
+https://github.com/forceply/scidvault/actions/runs/48179946728	e516442749bb708aef2f8f26ef6cfcfcec10f4e4	.github/workflows/independent-conformance.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48179946751	e516442749bb708aef2f8f26ef6cfcfcec10f4e4	.github/workflows/rust-checks.yml	1	success	1	—
+https://github.com/itshak/cbvault/actions/runs/48180192751	5c3fd83b0484ea3c300c3bb095771241ca173ce6	.github/workflows/universal-review-consolidation.yml	1	failure	18	paired (standard, 19471),paired (scale, 19471),paired (rich, 19471),paired (smoke, 19471),paired (standard, 4824),paired (scale, 4824)
+https://github.com/forceply/scidvault/actions/runs/48180646870	f4a9d8d1cfb78bc0bc07982515d74f0877ffc2a7	.github/workflows/native-writer-regression.yml	1	success	1	—
+https://github.com/itshak/chessdb/actions/runs/48181025383	8e5cc2a5d7f0ffde06bf8227ab1cd3615ccf43e8	.github/workflows/ci.yml	1	success	10	—
+https://github.com/itshak/chessdb/actions/runs/48181025497	8e5cc2a5d7f0ffde06bf8227ab1cd3615ccf43e8	.github/workflows/review-remediation.yml	1	success	7	—
+https://github.com/forceply/scidvault/actions/runs/48185271188	b414d6c494b9f5b169c9fa460e2c80c469859998	.github/workflows/comparative-native.yml	1	success	2	—
+https://github.com/forceply/scidvault/actions/runs/48185303931	313035c3fbb77a5fc58133743b5c9906ae363e68	.github/workflows/final-contract-session.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48186291040	99cd692520185a1ce1a5331f018b6c6286bbe8bb	.github/workflows/final-contract-session.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48186291177	99cd692520185a1ce1a5331f018b6c6286bbe8bb	.github/workflows/comparative-native.yml	1	failure	2	comparative (full-with-brett, 1)
+https://github.com/forceply/plybyte/actions/runs/48186612526	3fed91abe3b9d5342ef7ca7bd99e0f4158df0260	.github/workflows/ci.yml	1	success	13	—
+https://github.com/forceply/plybyte/actions/runs/48186643048	3fed91abe3b9d5342ef7ca7bd99e0f4158df0260	.github/workflows/final-contract-codec.yml	1	success	9	—
+https://github.com/forceply/plybyte/actions/runs/48186647530	3fed91abe3b9d5342ef7ca7bd99e0f4158df0260	.github/workflows/final-contract-opening.yml	1	success	4	—
+https://github.com/forceply/scidvault/actions/runs/48186870888	0e96f7b68d035ab5597be5554039d3fa299df18a	.github/workflows/independent-conformance.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48186870996	0e96f7b68d035ab5597be5554039d3fa299df18a	.github/workflows/scid5-raw-oracle.yml	1	success	1	—
+https://github.com/itshak/cbvault/actions/runs/48187576256	33b20633056e9450d4a8175809c59287e1771393	.github/workflows/universal-review-consolidation.yml	1	failure	18	paired (smoke, 19471),paired (rich, 19471),paired (standard, 19471),paired (scale, 4824),paired (smoke, 4824),paired (scale, 19471)
+https://github.com/itshak/cbvault/actions/runs/48187580979	33b20633056e9450d4a8175809c59287e1771393	.github/workflows/final-contract-original-baseline.yml	1	failure	14	paired (rich, 4824, replay),paired (standard, 4824, replay),paired (standard, 19471, native),paired (smoke, 4824, replay)
+https://github.com/forceply/scidvault/actions/runs/48187649840	542c8098e339f4bf62875a24ba8d391cb9e3d27f	.github/workflows/scid5-java-admission.yml	1	success	1	—
+https://github.com/itshak/chessdb/actions/runs/48188036261	f38b9ae3409c6dc47e69fa59bd7191286d68d23a	.github/workflows/review-remediation.yml	1	success	7	—
+https://github.com/itshak/chessdb/actions/runs/48188036263	f38b9ae3409c6dc47e69fa59bd7191286d68d23a	.github/workflows/ci.yml	1	success	10	—
+https://github.com/forceply/scidvault/actions/runs/48189955292	9a942945f5d35156ea1fbb6886899b378cf2ebda	.github/workflows/rust-checks.yml	1	success	1	—
+https://github.com/itshak/chessdb/actions/runs/48191228518	8c52d4c26aca5689d7af44640b91f469dcacad46	.github/workflows/independent-contract-observation.yml	1	success	1	—
+https://github.com/itshak/chessdb/actions/runs/48191367255	c76fe92699ab2525705cd7c2204c447fc494f7ca	.github/workflows/independent-three-driver.yml	1	success	2	—
+https://github.com/itshak/cbvault/actions/runs/48191757419	487195c2b505de7806e436e24b09348845d28378	.github/workflows/universal-review-consolidation.yml	1	failure	18	paired (standard, 19471),paired (smoke, 4824),paired (scale, 4824),paired (scale, 19471)
+https://github.com/itshak/cbvault/actions/runs/48191761624	487195c2b505de7806e436e24b09348845d28378	.github/workflows/final-contract-original-baseline.yml	1	failure	14	paired (rich, 19471, native),paired (scale, 19471, native),paired (standard, 4824, replay),paired (rich, 4824, replay),paired (smoke, 4824, replay),paired (smoke, 19471, native),paired (standard, 19471, native)
+https://github.com/itshak/cbvault/actions/runs/48191766060	487195c2b505de7806e436e24b09348845d28378	.github/workflows/random-move-regression.yml	1	success	6	—
+https://github.com/itshak/cbvault/actions/runs/48191907800	3aba020786002d4a7db233dc353872e96f81395e	.github/workflows/universal-review-consolidation.yml	1	failure	18	paired (standard, 19471),paired (rich, 19471),paired (scale, 19471)
+https://github.com/itshak/cbvault/actions/runs/48191912490	3aba020786002d4a7db233dc353872e96f81395e	.github/workflows/final-contract-original-baseline.yml	1	failure	14	paired (standard, 19471, native),paired (rich, 4824, replay),paired (standard, 4824, replay),paired (smoke, 4824, replay)
+https://github.com/itshak/chessdb/actions/runs/48192004977	79e47199dd9f87e06c21444fb7e9df77cfa89e9e	.github/workflows/ci.yml	1	cancelled	10	—
+https://github.com/itshak/cbvault/actions/runs/48192444781	a2325e61a7df78bbf23b5fd35692e6f0713dc6e7	.github/workflows/modern-retrieval-stages.yml	1	success	2	—
+https://github.com/forceply/scidvault/actions/runs/48193182447	bbbb468a25a26297826b67c267bd3cca0c914546	.github/workflows/final-contract-session.yml	1	success	1	—
+https://github.com/itshak/chessdb/actions/runs/48193329912	fabc4b5a0aaa623f1ab287504b7c07c1da1e0729	.github/workflows/ci.yml	1	success	10	—
+https://github.com/forceply/plybyte/actions/runs/48194372169	f234d6ce23e35a853e748326a98f0f2dd235d487	.github/workflows/final-contract-codec.yml	1	success	18	—
+https://github.com/forceply/plybyte/actions/runs/48194844338	a7878ab5595eb4d6809e6e67e68add6bed5aed88	.github/workflows/ci.yml	1	success	13	—
+https://github.com/itshak/gigachess-rs/actions/runs/48194993623	da6d5cbbdb7ca3e44fb498ba7bad3c4b4377b2a1	.github/workflows/prepublication-primitives.yml	1	success	7	—
+https://github.com/forceply/scidvault/actions/runs/48195081714	6980fe42a713bb75499b2ace829f5bf204670c00	.github/workflows/rust-checks.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48195081756	6980fe42a713bb75499b2ace829f5bf204670c00	.github/workflows/independent-conformance.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48195081768	6980fe42a713bb75499b2ace829f5bf204670c00	.github/workflows/writer-faults.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48195081807	6980fe42a713bb75499b2ace829f5bf204670c00	.github/workflows/final-contract-session.yml	1	failure	5	paired (96401),paired (4824),paired (19471),paired (20261208),coverage
+https://github.com/forceply/scidvault/actions/runs/48195081812	6980fe42a713bb75499b2ace829f5bf204670c00	.github/workflows/comparative-native.yml	1	failure	2	comparative (full-with-brett, 1)
+https://github.com/forceply/scidvault/actions/runs/48195081848	6980fe42a713bb75499b2ace829f5bf204670c00	.github/workflows/coverage-fuzz.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48195082077	6980fe42a713bb75499b2ace829f5bf204670c00	.github/workflows/native-codec-runtime.yml	1	success	6	—
+https://github.com/itshak/cbvault/actions/runs/48195262853	dabeae6e1459986bd71819db1d0f36a6ac0ca476	.github/workflows/final-contract-original-baseline.yml	1	failure	14	paired (scale, 19471, native),paired (smoke, 4824, replay),paired (standard, 4824, replay)
+https://github.com/forceply/plybyte/actions/runs/48195432781	a7878ab5595eb4d6809e6e67e68add6bed5aed88	.github/workflows/final-contract-codec.yml	1	failure	18	pair (5000, bare, 668291)
+https://github.com/forceply/plybyte/actions/runs/48195437487	a7878ab5595eb4d6809e6e67e68add6bed5aed88	.github/workflows/final-contract-opening.yml	1	success	4	—
+https://github.com/itshak/chessdb/actions/runs/48195488043	77da900758aa07576fc7a814841e40226b022430	.github/workflows/ci.yml	1	success	10	—
+https://github.com/itshak/cbvault/actions/runs/48195788718	5df54f0cf95d23ce8939e96cdf573eef022a961d	.github/workflows/universal-review-consolidation.yml	1	failure	18	paired (standard, 4824),paired (scale, 4824)
+https://github.com/itshak/cbvault/actions/runs/48196115454	56f1c9a4b260a9e896217ccf42a64747b92a30ef	.github/workflows/modern-retrieval-ablations.yml	1	success	2	—
+https://github.com/forceply/scidvault/actions/runs/48196436368	3109ab45a8feb8ed54b06aadc8bf81fb5d325f90	.github/workflows/comparative-native.yml	1	success	2	—
+https://github.com/forceply/scidvault/actions/runs/48196436420	3109ab45a8feb8ed54b06aadc8bf81fb5d325f90	.github/workflows/independent-conformance.yml	1	success	1	—
+https://github.com/forceply/scidvault/actions/runs/48196436475	3109ab45a8feb8ed54b06aadc8bf81fb5d325f90	.github/workflows/final-contract-session.yml	1	success	5	—
+https://github.com/forceply/scidvault/actions/runs/48196436489	3109ab45a8feb8ed54b06aadc8bf81fb5d325f90	.github/workflows/rust-checks.yml	1	success	1	—
+https://github.com/itshak/cbvault/actions/runs/48235003170	f1728278a3a3cc852a92d411a6bec4826c330dbc	.github/workflows/universal-review-consolidation.yml	1	failure	18	paired (scale, 19471),paired (standard, 4824),paired (smoke, 4824)
+https://github.com/itshak/cbvault/actions/runs/48235007011	f1728278a3a3cc852a92d411a6bec4826c330dbc	.github/workflows/final-contract-original-baseline.yml	1	in_progress	14	paired (smoke, 19471, native),paired (smoke, 4824, replay),paired (scale, 19471, native),paired (rich, 4824, replay)
+https://github.com/forceply/plybyte/actions/runs/48235089739	1f92e6f3f938a697de44004e0c18b745930cf81a	.github/workflows/final-contract-codec.yml	1	success	18	—
+https://github.com/forceply/plybyte/actions/runs/48235089830	1f92e6f3f938a697de44004e0c18b745930cf81a	.github/workflows/ci.yml	1	success	13	—
+https://github.com/forceply/plybyte/actions/runs/48235093555	1f92e6f3f938a697de44004e0c18b745930cf81a	.github/workflows/final-contract-opening.yml	1	success	4	—
+https://github.com/itshak/chessdb/actions/runs/48235363633	a7552ac2a9a78ba33f01211f41e9dfce981bfd6a	.github/workflows/independent-three-driver.yml	1	failure	3	review (roundtrip)
+https://github.com/itshak/chessdb/actions/runs/48236026345	6cd573caf72690afb432471dd56ffcaafe5b957e	.github/workflows/ci.yml	1	success	10	—
+https://github.com/itshak/chessdb/actions/runs/48236026352	6cd573caf72690afb432471dd56ffcaafe5b957e	.github/workflows/independent-three-driver.yml	1	success	3	—
+https://github.com/itshak/cbvault/actions/runs/48236032774	9c858bac39f4338f3aab07e662a092d724ac2f09	.github/workflows/universal-review-consolidation.yml	1	failure	18	paired (smoke, 4824),paired (scale, 19471),paired (rich, 19471),paired (standard, 19471),paired (rich, 4824),paired (scale, 4824)
+https://github.com/itshak/cbvault/actions/runs/48236036633	9c858bac39f4338f3aab07e662a092d724ac2f09	.github/workflows/final-contract-original-baseline.yml	1	in_progress	14	paired (scale, 19471, native),paired (smoke, 4824, replay),paired (standard, 19471, native)
+https://github.com/itshak/chessdb/actions/runs/48236329213	c0917d40e7c97c858dacc2f9c2cdc453d230f0f2	.github/workflows/staged-release-archives.yml	1	success	8	—
+https://github.com/itshak/cbvault/actions/runs/48236900746	c17fdcd37d01e63fd7b830503801d63fda26e6d0	.github/workflows/classic-retrieval-attribution.yml	1	in_progress	2	—
