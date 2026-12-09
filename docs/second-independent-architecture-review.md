@@ -685,3 +685,58 @@ Stage comparisons are attribution, not replacement release gates.
 All new jobs hosted, no local compile/tests. Current release candidate
 unchanged, no publication or tag. Wait for matched evidence before
 further speculative micro-optimization combinations.
+
+
+## Runtime BMI2 attribution results and stronger untimed witnesses
+
+7fd3fdc5 correctness 48353331333 completed Linux and Windows,
+macOS cancelled; rerun requested for cancelled job, not accepted as
+green. Dual-backend 48353245334 package success, nine platform flags,
+three incomplete. Intel macOS magic now executes after Bash fix and
+flags trusted replay [1.054535,1.104841] and EP SEE moves
+[1.072201,1.098196]. No infrastructure waiver.
+
+Matched rights shortcut 48353560804 completed 0/3 successful.
+Linux x64 trusted replay 0.986479 CI [0.984117,0.987438], but
+checked replay [1.012806,1.015189] and ordinary SEE adverse;
+Windows ARM64 trusted replay [1.040176,1.043030]. ARM64 Linux
+trusted replay [1.118271,1.127959]. Reject universal adoption.
+
+Runtime BMI2 48355653897 four completed cells:
+- guarded-instruction Windows x64 complete 23-cell gate passed;
+  EP SEE moves 0.905739 CI [0.900277,0.921357]; trusted replay
+  1.003500 CI [0.996664,1.008069] inconclusive.
+- guarded-instruction Linux x64 EP SEE moves 0.876580
+  CI [0.874788,0.878756], trusted replay 0.999222
+  CI [0.998095,1.000565] inconclusive; perft regression
+  [1.031120,1.037109]. Not accepted.
+- lookup Linux x64 trusted replay inconclusive; xray [1.044374,1.047338],
+  checked replay [1.005835,1.035000]. Windows x64 lookup trusted
+  replay [1.010089,1.044107]. Not accepted.
+- Intel macOS arms queued. Runtime BMI2 detection true for all four
+  measured jobs. Retain exact experiments. No evidence either
+  solves the original trusted-replay regression. Guarded instruction
+  remains experimental, not a release safety recommendation.
+
+New b3bf497c20db69669cf24553dad8e501680dfc45
+experiment/050-full-witness [48358147080](https://github.com/itshak/gigachess-rs/actions/runs/48358147080).
+Two hosted Linux jobs, magic and PEXT. Common source on current
+candidate and published historical source. Full untimed FEN,
+Board96, hash, both-color attacker masks/counts, pins/xray relations,
+all-square exact and threshold SEE in both modes, ordered legal moves,
+move-event facts, checked/trusted transitions and exact cached-state
+undo bytes for deterministic sampled games and special positions.
+Explicit FEN variant retained. Existing dedicated defect oracles
+remain authoritative where intentional behavior changes, not forced
+parity with known-invalid historical input. Qualification pending.
+Independent branch only; no effect on production timed harness.
+If successful, integrate witness into final release gate (GC050-016).
+
+Historical-stage attribution 48355983397 all three jobs in progress.
+No additional speculative production optimization selected in
+absence of matched stage results. Remaining jobs for already-rejected
+SEE reuse 48353257241 (8 timing failures, package passed) and orthodox
+FEN 48353266675 (7 failures, package passed) cancellation requested
+to prioritize attribution. Completed failures remain evidence.
+Current production preparation branch unchanged at 7fd3fdc5.
+All builds/tests/benchmarks hosted; no publication or gate waiver.
