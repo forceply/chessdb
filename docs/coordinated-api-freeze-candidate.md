@@ -388,3 +388,23 @@ CBVault priority remediation:
 Do not launch additional large speculative matrices while these are queued.
 All worktrees isolated from reviewer; all compilation/test/benchmark work on
 hosted CI. No publication, release tag, or performance threshold change.
+
+
+### First follow-up failures and corrected candidates
+
+- Packed modern 03b78a1 standard seed 4824 failed allocation gates:
+  random-moves 116 -> 117, random-PGN 2221 -> 2222, logical-owned
+  40661 -> 40662 allocation calls and 17514513 -> 17531077 bytes.
+  Do not overlook cold table initialization. e53e8bcb382c0ead40ee9f8f9df68bf280d4a514
+  stores the bounded descriptor array in static OnceLock rather than an
+  extra heap allocation. This does not erase resident-memory or startup
+  costs; both remain relevant. [Paired 48250294852](https://github.com/itshak/cbvault/actions/runs/48250294852),
+  [original 48250299362](https://github.com/itshak/cbvault/actions/runs/48250299362).
+- ScidVault 97f9512 strict Clippy flagged redundant pattern matching in
+  the new test, not a production failure. 53b3eb7bb6d9dcf0412572d79a17f9dd72d8069e
+  fixes the lint and adds physical mixed-case and empty-tag tests by
+  length-preserving synthetic fixture edits. [Correctness 48250316158](https://github.com/forceply/scidvault/actions/runs/48250316158),
+  [CPU gate 48250316280](https://github.com/forceply/scidvault/actions/runs/48250316280),
+  [comparative 48250316184](https://github.com/forceply/scidvault/actions/runs/48250316184).
+  All queued at checkpoint. Previous 365d403 AMD metadata-count flag
+  remains unresolved until exact-head qualification.
