@@ -431,3 +431,54 @@ in imported findings and proposals. Do not infer every item resolved.
 Explicit PEXT paired gate and full JS shared vectors still outstanding.
 ChessDB final archive hash changes again; defer publication pins until
 GigaChess exact qualified archive. No package or tag published.
+
+
+## Native index review and focused performance attribution
+
+e9887c26 correctness 48337498214 completed 3/3 SUCCESS; exact package
+job in 48337499316 succeeded. Four platform timing failures observed:
+Linux x64 render-FEN CI [1.017275,1.022384]; Linux ARM64 trusted
+replay [1.031382,1.032663], checked replay [1.012702,1.017999],
+validated captures [1.088305,1.111324]; Windows ARM64 movegen
+[1.027823,1.035718], trusted replay [1.027874,1.032099] and multiple
+geometry cells; Windows x64 multiple SEE cells (EP moves
+[1.039511,1.043348]). Retain all flags in original CI logs.
+macOS jobs outstanding. No causality assigned, no gate waiver.
+
+GC050-010 staged in d0ac150d, corrected test reference cast in
+c27136871c9e1d681fe08a566675fd5b2a70d96c. Native ReplayOutcome,
+hash-stream ply indices and MoveStats witness indices use usize;
+no silent u32 narrowing. Add typed native start entry points
+replay_moves2_stream_from and position_stats_from; exact count and
+variant parity tests plus synthetic witness >u32::MAX on 64-bit.
+Migrate historical corpus undo/illegal rejection assertions to exact
+Board96 equality (GC050-018). Existing CBVault consumers of
+replay_moves2_hashes extract only hash; final downstream integration
+still required. Native witness representation may enlarge MoveStats
+on 64-bit; must measure real-batch memory and throughput separately
+before accepting this API/representation. No claim this is a speedup.
+First d0ac CI 48339755777 / 48339757701 failed due remaining test
+reference cast; fixed and superseded jobs cancelled. Corrected
+candidate qualification 48340223677 submitted; exact source
+correctness also dispatched. See final-release-050 branch.
+
+Independent performance branch experiment/050-perf-attribution
+4474ca325c14a899cd82c23b8c26c9ded7e35167 pins corrected c271 source.
+Four isolated source changes in disposable hosted trees, not merged:
+  planes: reviewer's direct native role/occupancy projection for SEE;
+  events: reuse already resolved destination piece, side-specific
+          source lookup and fixed castling geometry;
+  list: safe capacity-checked slice writes, publish initialized length
+        after each complete batch, test native MoveList materialization
+        in legal_moves instead of direct ArrayVec sink;
+  hash: safe Polyglot row/square indexing, no newly unchecked access.
+Each of six platforms (including macos-26 for Apple Silicon study)
+runs 30 randomized A/A/B blocks, exact existing signatures, raw
+receipts, native geometry, cache, allocation and real-game oracles.
+Each arm compared independently against corrected source, not against
+another optimization. This is attribution only; selected changes
+must also pass published 0.4.1 strict release matrix and PEXT gates.
+Superseded attribution 48339963807 cancelled due corrected reference
+test; new exact branch run submitted. No optimization accepted merely
+from structural reasoning. Retain full historical evidence; no
+publication authorization requested.
