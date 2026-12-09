@@ -1209,3 +1209,67 @@ control retrieval by explicit exact SHA fetch in 57a66b0a.
 Superseded jobs cancelled; corrected local tests 92/92 passed.
 No performance claim until actual receipts. Runtime remains
 251be247, experimental source not merged. No publication.
+
+
+### Final bounded optimization pass and publication decision evidence
+
+Owner requested one last optimization attempt followed by publication
+preparation, rather than indefinite microbenchmark optimization.
+The proposed practical budgets (not yet encoded as release policy)
+are 2% for trusted/checked replay, movegen and make/undo; 3% for
+other computational/perft workloads; 5% for FEN parse/render.
+Correctness, soundness, allocation and format guarantees remain
+strict. Real database workloads must not meaningfully regress.
+Any exception above the proposed budgets must be explicit; keep
+all original flags and exact package/witness/qualification gates.
+
+251be247 full 48409712411 completed: package plus both Apple
+Silicon jobs success; ten timing failures, no cancelled jobs.
+All 276 individual measured cells recovered from hosted job logs.
+26 lower confidence bounds exceed parity, 7 flagged point estimates
+exceed proposed practical budgets, 4 lower confidence bounds exceed
+their budgets: Intel Mac Magic attacker enumeration +11.36%
+[+3.35,+23.46]; Windows x64 PEXT parse-FEN +6.64%
+[+5.00,+8.39]; Linux ARM64 PEXT checked replay +2.46%
+[+2.34,+2.55]; Linux ARM64 Magic checked replay +2.32%
+[+2.15,+2.50]. Intel Mac checked/trusted replay and validated
+captures also have adverse point estimates and wide intervals.
+No averaging away or claiming insignificant regressions.
+Correctness 48409711114 Linux/Windows success, macOS cancelled
+again on retry; both exact Apple Silicon release configurations
+passed their full release test suites. Cancellation is not a pass.
+
+The broader single-pass FEN rewrite 57a66b0a/48413579011
+failed all four same-source diagnostic timing jobs. Parse gains:
+Windows x64 PEXT 2.23%, Magic 1.09%, Linux x64 PEXT 1.14%;
+Linux Magic worsened 0.39%. Other flags including Linux PEXT
+render-FEN [1.072825,1.114348], Windows PEXT pin pairs
+[1.037814,1.060808]. Reject universal rewrite.
+
+Final isolated experiment/050-last-pass exact
+49b36a68365217aa0eaf4bbe8fdaf59f8411e959
+[48418060893](https://github.com/itshak/gigachess-rs/actions/runs/48418060893).
+Minimal FEN change skips orthodox-castling detection if rights
+absent, skips redundant home-rank validation only when existing
+fast path already proves both kings and exact corner rook.
+No change to uncommon/Chess960 admission, malformed input,
+EP or other guarantees. Exhaustive castling pair test retained.
+92/92 targeted local tests passed.
+
+Six matched hosted diagnostic configurations: Linux x64
+Magic/PEXT, Linux ARM64 Magic, Windows x64 PEXT, Apple Silicon
+Magic, Intel Mac PEXT. Preserve same-source 30-block strict
+microbenchmark comparison with 251be247, full native witness.
+Additionally real 300-game UCI corpus repeated to 3000 games,
+checked binary replay hashes, SAN hash replay, SAN moves2 parsing,
+position stats; exact full ordered outputs and normalized
+minimum witnesses; three source arms published d7aa838,
+control 251be247, final 49b36a68, matching Rayon 1/4 worker budgets
+(both 0.5 arms with parallel feature), 16 randomized blocks
+with A/A, raw samples and confidence intervals. Historical API
+accessor adaptation only. Local same three-arm database pilot
+also submitted in independent source/target dirs; no speedup
+claims yet. This is the last planned optimization study.
+Select best measured runtime, reconcile explicit release policy
+and exact final qualification; retain protected publication
+workflow. No publication/tag or relaxed gate yet.
