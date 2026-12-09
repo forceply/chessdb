@@ -60,8 +60,8 @@ fn promotion_and_ep_transitions() {
                 .iter()
                 .copied()
                 .find(|m| {
-                    m.from().0 == from
-                        && m.to().0 == to
+                    (m.from().index() as u8) == from
+                        && (m.to().index() as u8) == to
                         && ((m.word() >> 12) & 7) == role.index() as u16
                 })
                 .unwrap();
@@ -79,7 +79,7 @@ fn promotion_and_ep_transitions() {
             .legal_moves()
             .iter()
             .copied()
-            .find(|m| m.from().0 == from && m.to().0 == to)
+            .find(|m| (m.from().index() as u8) == from && (m.to().index() as u8) == to)
             .unwrap();
         b.play_checkered(mv).unwrap();
         check(&b);
@@ -104,4 +104,54 @@ fn deterministic_legal_replay() {
         }
     }
     assert!(positions > 6000);
+}
+
+#[test]
+fn typed_identity_state_matches_board_and_preserves_key_wire() {
+    use chessdb::query::ExactPosition;
+    use gigachess::{Board, Color, Role, Variant, fen::parse_fen_with_variant};
+    for b in [
+        Board::startpos(),
+        parse_fen_with_variant("k7/8/8/5pP1/8/8/8/7K w - f6 0 1", Variant::Chess960).unwrap(),
+        parse_fen_with_variant("4k3/8/8/8/8/8/8/RK1R4 w DA - 0 1", Variant::Chess960).unwrap(),
+        parse_fen_with_variant("4k3/8/8/8/8/8/8/4K3 b - - 0 1", Variant::Standard).unwrap(),
+    ] {
+        let p = ExactPosition::from_board(&b);
+        assert_eq!(p.turn(), b.turn());
+        assert_eq!(p.variant(), b.variant());
+        assert_eq!(p.castling_rights(), b.castling_rights());
+        assert_eq!(p.en_passant(), b.legal_en_passant());
+        assert_eq!(p.castling_rook(4), None);
+        assert_eq!(p.castling_rook(255), None);
+        let mut expected = [0u8; 104];
+        for (c, color) in [Color::White, Color::Black].into_iter().enumerate() {
+            for (r, role) in [
+                Role::Pawn,
+                Role::Knight,
+                Role::Bishop,
+                Role::Rook,
+                Role::Queen,
+                Role::King,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let at = 8 * (6 * c + r);
+                assert_eq!(p.piece_bb(color, role), b.piece_bb(color, role));
+                expected[at..at + 8].copy_from_slice(&b.piece_bb(color, role).to_le_bytes());
+            }
+        }
+        expected[96..100].copy_from_slice(&[
+            u8::from(b.turn() == Color::Black),
+            u8::from(b.is_chess960()),
+            b.castling_rights(),
+            b.legal_en_passant().map_or(64, |s| s.index() as u8),
+        ]);
+        for i in 0..4u8 {
+            let rook = (b.castling_rights() & (1 << i) != 0).then(|| b.castling_rook_square(i));
+            assert_eq!(p.castling_rook(i), rook);
+            expected[100 + i as usize] = rook.map_or(64, |s| s.index() as u8);
+        }
+        assert_eq!(p.key(), expected);
+    }
 }

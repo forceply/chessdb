@@ -430,7 +430,7 @@ fn optional_opening_profile_with_independent_golden() {
     let e4 = board
         .legal_moves()
         .iter()
-        .find(|m| m.from().0 == 12 && m.to().0 == 28)
+        .find(|m| (m.from().index() as u8) == 12 && (m.to().index() as u8) == 28)
         .unwrap()
         .word();
     let record = db.records.get_mut(&GameId(19)).unwrap();
@@ -938,7 +938,7 @@ fn independently_replayed_long_game_explorer_finds_position_after_ply_512() {
         let mv = *board
             .legal_moves()
             .iter()
-            .find(|m| m.from().0 == from && m.to().0 == to)
+            .find(|m| (m.from().index() as u8) == from && (m.to().index() as u8) == to)
             .unwrap();
         board.play_checkered(mv).unwrap();
         r.game.line.moves.push(Node {

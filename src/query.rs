@@ -6,7 +6,7 @@ pub use crate::metadata::{DateRange, EcoCode, EcoRange, PartialDate, Range, Time
 use crate::text::{Needle, TextMatch};
 use crate::{Fragment, GameId, MoveNumbering, OccurrenceRef};
 pub use crate::{annotation, events};
-use gigachess::{Board, Color, Role};
+use gigachess::{Board, Color, Role, Square, Variant};
 use std::collections::BTreeMap;
 
 #[path = "query_cursor.rs"]
@@ -442,7 +442,7 @@ impl ExactPosition {
         let mut rooks = [64; 4];
         for (i, rook) in rooks.iter_mut().enumerate() {
             if rights & (1 << i) != 0 {
-                *rook = b.castling_rook_square(i as u8).0;
+                *rook = b.castling_rook_square(i as u8).index() as u8;
             }
         }
         Self {
@@ -469,8 +469,51 @@ impl ExactPosition {
         self.pieces[offset + role.index()]
     }
 
+    /// Side to move, without interpreting serialized key offsets.
+    #[inline]
+    pub const fn turn(&self) -> Color {
+        if self.black {
+            Color::Black
+        } else {
+            Color::White
+        }
+    }
+
+    /// Explicit ruleset identity (independent of remaining castling rights).
+    #[inline]
+    pub const fn variant(&self) -> Variant {
+        if self.chess960 {
+            Variant::Chess960
+        } else {
+            Variant::Standard
+        }
+    }
+
+    /// Legal en-passant target in this exact repetition identity.
+    #[inline]
+    pub const fn en_passant(&self) -> Option<Square> {
+        Square::try_new(self.ep)
+    }
+
+    /// Active castling rook, if present. Inactive and out-of-range indices
+    /// return None. The index follows GigaChess's castling-right bit order.
+    #[inline]
+    pub const fn castling_rook(&self, right: u8) -> Option<Square> {
+        if right < 4 && self.rights & (1 << right) != 0 {
+            Square::try_new(self.rooks[right as usize])
+        } else {
+            None
+        }
+    }
+
+    /// GigaChess castling-right mask.
+    #[inline]
+    pub const fn castling_rights(&self) -> u8 {
+        self.rights
+    }
+
     fn legal_ep(b: &Board) -> u8 {
-        b.legal_en_passant().map_or(64, |s| s.0)
+        b.legal_en_passant().map_or(64, |s| s.index() as u8)
     }
 
     /// Reversible exact identity, no hash collision and no heap allocation.
@@ -516,7 +559,8 @@ impl ExactPosition {
             }
         }
         for (i, &rook) in self.rooks.iter().enumerate() {
-            if self.rights & (1 << i) != 0 && rook != b.castling_rook_square(i as u8).0 {
+            if self.rights & (1 << i) != 0 && rook != b.castling_rook_square(i as u8).index() as u8
+            {
                 return false;
             }
         }

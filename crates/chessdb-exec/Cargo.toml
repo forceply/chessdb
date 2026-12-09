@@ -10,4 +10,4 @@ readme = "README.md"
 include = ["/src/**", "/tests/**", "/examples/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md"]
 [dependencies]
 chessdb = { path = "../..", version = "0.3.0", default-features = false }
-gigachess = { version = "0.4.2", default-features = false }
+gigachess = { version = "0.5.0", default-features = false }

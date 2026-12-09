@@ -175,10 +175,10 @@ impl MaterialEpochs {
         if m.is_null() {
             return;
         }
-        let pawn = b.piece_bb(b.turn(), Role::Pawn) & (1u64 << m.from().0) != 0;
+        let pawn = b.piece_bb(b.turn(), Role::Pawn) & (1u64 << (m.from().index() as u8)) != 0;
         if m.promotion().is_some()
-            || b.occ_color(b.turn().other()) & (1u64 << m.to().0) != 0
-            || (pawn && m.from().0 % 8 != m.to().0 % 8)
+            || b.occ_color(b.turn().other()) & (1u64 << (m.to().index() as u8)) != 0
+            || (pawn && (m.from().index() as u8) % 8 != (m.to().index() as u8) % 8)
         {
             self.counts += 1;
             self.pawns += 1;
@@ -1600,7 +1600,7 @@ mod tests {
                 let mv = b
                     .legal_moves()
                     .iter()
-                    .find(|m| m.from().0 == from && m.to().0 == to)
+                    .find(|m| (m.from().index() as u8) == from && (m.to().index() as u8) == to)
                     .copied()
                     .unwrap();
                 epochs.advance(&b, mv.word());
