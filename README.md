@@ -54,7 +54,10 @@ identity. Compatible library version ranges permit patch updates; the
 qualified lockfile records exact tested versions. Before 1.0 no backward
 compatibility layers are maintained for obsolete APIs.
 
-## Quick start
+## Quick start (unreleased development contract)
+
+This example targets the development workspace, not the published 0.2.0 API.
+For the published release, use the documentation at the matching release tag.
 
 Build a typed record query combining rating and annotation constraints.
 This example constructs and validates the query; execution is supplied
@@ -62,10 +65,12 @@ by a compatible native database reader.
 
 ```rust
 use chessdb::annotation::{Criterion, Inventory, Predicate, Scope};
-use chessdb::query::{Expr, MetadataAtom, NumberField, Query, RecordAtom};
+use chessdb::metadata::{PlayerSide, RatingKind};
+use chessdb::query::{Expr, MetadataAtom, Query, RecordAtom};
 
-let rating = Expr::atom(RecordAtom::Metadata(MetadataAtom::Number {
-    field: NumberField::WhiteElo,
+let rating = Expr::atom(RecordAtom::Metadata(MetadataAtom::Rating {
+    side: PlayerSide::White,
+    kind: RatingKind::ELO,
     min: Some(2400),
     max: None,
 }));

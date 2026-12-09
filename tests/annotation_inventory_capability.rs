@@ -33,7 +33,7 @@ impl Capabilities for Driver {
         match i {
             Inventory::NativeSource => p != &restricted,
             Inventory::StoredLogical => true,
-            Inventory::Unspecified => false,
+            _ => false,
         }
     }
 }
