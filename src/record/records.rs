@@ -94,6 +94,16 @@ pub struct PlayableRecord {
 
 /// The owned logical record exposes the same metadata vocabulary as native
 /// lazy borrowed views. No query engine must construct this owned record.
+///
+/// A successful native owned projection must expose recognized, supported
+/// text in its canonical field, not solely as an opaque extra tag. Missing
+/// denotes established absence (including empty text); undecodable evidence
+/// uses the explicit sparse text marker, or the driver rejects the projection.
+/// An unavailable physical header-only projection does not establish that a
+/// field is absent from the full record. Drivers resolve case, duplicate and
+/// native tag conflicts at their boundary; generic access never infers typed
+/// values from arbitrary extra tags. A writer must not silently erase a
+/// known canonical value or undecodable evidence.
 impl MetadataView for PlayableRecord {
     #[inline]
     fn text(&self, field: TextField) -> Fact<&str> {
