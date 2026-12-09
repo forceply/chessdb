@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [inventory, coordinated]
+        check: [inventory, coordinated, roundtrip]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: common
-          ref: ceba817d82c8b5b15bfef8b033f418e3141cc4a5
+          ref: 77da900758aa07576fc7a814841e40226b022430
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal
       - if: matrix.check == 'inventory'
@@ -42,11 +42,31 @@ jobs:
           q = importlib.util.module_from_spec(s)
           s.loader.exec_module(q)
           q.ROOT = pathlib.Path("common").resolve()
-          q.PINS.update(cbvault="33b20633056e9450d4a8175809c59287e1771393", plybyte="3fed91abe3b9d5342ef7ca7bd99e0f4158df0260", scidvault="99cd692520185a1ce1a5331f018b6c6286bbe8bb")
+          q.PINS.update(cbvault="f1728278a3a3cc852a92d411a6bec4826c330dbc", plybyte="1f92e6f3f938a697de44004e0c18b745930cf81a", scidvault="3109ab45a8feb8ed54b06aadc8bf81fb5d325f90")
           sys.argv = ["qualify", os.environ["RUNNER_TEMP"] + "/review"]
           q.main()
           PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - if: matrix.check == 'roundtrip'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: forceply/scidvault
+          ref: 3109ab45a8feb8ed54b06aadc8bf81fb5d325f90
+          path: scid-probe
+          persist-credentials: false
+      - if: matrix.check == 'roundtrip'
+        run: |
+          python3 - <<'PYINSERT'
+          from pathlib import Path
+          p = Path('scid-probe/src/driver.rs')
+          s = p.read_text()
+          where = '    #[test]\n    fn scoped_driver_uses_canonical_contracts()'
+          assert s.count(where) == 1
+          p.write_text(s.replace(where, Path('ci/independent-review/scid-text.rs').read_text() + where))
+          PYINSERT
+          cargo test --locked --release --manifest-path scid-probe/Cargo.toml independent_canonical_source_roundtrip -- --nocapture | tee "$RUNNER_TEMP/roundtrip.log"
+          grep -q '1 passed' "$RUNNER_TEMP/roundtrip.log"
+      - if: matrix.check != 'roundtrip'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ${{ matrix.check }}-receipt
           path: |
