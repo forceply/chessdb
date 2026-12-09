@@ -1341,3 +1341,38 @@ Recommend retaining 251be247 runtime and closing optimization
 scope; explicit owner disposition of remaining timing exceptions
 and corresponding exact-source release policy still required.
 No publication or tag created.
+
+
+### Owner authorization and protected publication initiation
+
+Owner explicitly instructed "proceed" after recommendation to freeze
+251be247 and accept documented performance trade-offs. All six final
+attempt jobs 48418060893 completed with adverse same-source timing
+flags; reject last-pass runtime. Final Mac corpus results: Intel Mac
+PEXT control/published SAN encoding 1.095337 [1.056834,1.195897]
+one worker and 1.120246 [1.076984,1.186646] four workers;
+SAN hash replay 0.836268 and 0.822079. Apple Silicon hash gains
+about 24–27%, other cells wide/inconclusive. Disclose additional Intel
+SAN encoding regression in final protected approval and release notes;
+no universal database nonregression claim.
+
+d9edac004c8dd86b566535944141bdabb81dc531 main fast-forward
+from 96444bb2, exact runtime remains 251be247. Only release
+workflow and release-approvals/0.5.0.json/.md changed relative
+to qualified runtime. One-version exception manifest pins source,
+qualification 48409712411, successful assessment 48419888680,
+all 26 exact timing flag ratios/intervals, archive SHA256
+5c203dc908a19451d351c1429373c31ba51517025138b068de6073cc17c7d9ed.
+Normal future strict gate retained. Release verification detaches to
+exact source, revalidates all preceding correctness steps, 12 exact
+witness receipts, flag list equality, package checksum/reproduction
+and publication dry-run. Existing actor, main, tag, OIDC and
+owner-protected crates-io-release environment remain mandatory.
+Annotated v0.5.0 pushed, peeled target exact 251be247, annotation
+object 7ffd545819a32857f64eb9e1dfd41954f31bcced.
+[Protected release run 48425829542](https://github.com/itshak/gigachess-rs/actions/runs/48425829542)
+submitted publish=true from main. No bypass or approval of
+protected environment by assistant. Registry publication not yet
+confirmed; wait for actual owner environment approval and registry
+checksum/byte verification. ChessDB integration must use actual
+published archive only after registry confirmation.
