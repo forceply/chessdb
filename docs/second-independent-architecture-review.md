@@ -740,3 +740,43 @@ FEN 48353266675 (7 failures, package passed) cancellation requested
 to prioritize attribution. Completed failures remain evidence.
 Current production preparation branch unchanged at 7fd3fdc5.
 All builds/tests/benchmarks hosted; no publication or gate waiver.
+
+
+### First matched historical result and exact witness receipt
+
+48355983397 Linux x64 magic job 148489221280 SUCCESS
+(attribution completion, not release acceptance).
+All 23 workload signatures match across seven exact historical stages.
+Trusted replay B/A 0.841765 CI [0.836592,0.850714] on this runner,
+with S/D 0.839601 [0.834570,0.847956], Q/E 1.131303
+[1.121104,1.139005], I/Q 0.867951 [0.858336,0.872087].
+Do not extrapolate to other runners/backend. Checked replay B/A
+1.000748 [0.993926,1.004821] inconclusive. Parse-FEN B/A
+0.963328 [0.962543,0.963916]. Render-FEN B/A 1.019664
+[1.015449,1.021301], Q/E 1.020141 [1.017067,1.022178],
+I/Q 1.011046 [1.007030,1.012736]; source renderer unchanged across
+these stages. Code generation/layout plausible but not proven.
+Sampled SEE I/Q 1.026969 [1.024022,1.037214], B/A 1.010374
+[1.008561,1.016115]. EP SEE moves B/A 0.993935
+[0.984404,0.999244]. PEXT and ARM64 stage jobs incomplete.
+No previous flags waived.
+
+Full witness 48358147080 2/2 SUCCESS. Both magic and PEXT produce
+35,445 identical lines on historical/current builds; all four files
+SHA256 6b8ae62bf4cc94d53e3bea7d1d0e667546fac8109a1a1793983fb5554057957d.
+Independent full output witness ready for final gate integration.
+This does not test every possible position or establish performance.
+
+New isolated FEN ASCII candidate 5ec9ea362b282950aef8f9d8dd627846e327f65d
+experiment/050-fen-ascii [48358677683](https://github.com/itshak/gigachess-rs/actions/runs/48358677683).
+Keep original twelve bitboard traversal order; store final ASCII
+piece byte rather than mailbox role code and later table lookup.
+Do not change castling/EP/clock formatting. Coherent board invariant
+required; debug assertion on zero occupied mailbox entry. Must review
+malformed editor-board behavior before acceptance (old path panicked,
+new release path can emit NUL on inconsistent role/occupancy).
+Four same-source jobs Linux x64/ARM64 magic/PEXT, exact full witness,
+existing correctness/allocation tests and strict 23-cell timing.
+No measured speedup claimed. Current preparation unchanged.
+Correctness macOS retry successfully requested with gh run rerun
+--job 148479616360; run 48353331333 queued.
