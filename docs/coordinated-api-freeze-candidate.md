@@ -609,3 +609,57 @@ CBVault/common revisions; resolve exact final native package identities
 in dependency order. Do not declare actual registry-qualified driver
 archives based on the earlier source qualification. All tests on hosted
 CI. No release, tag, or threshold relaxation.
+
+
+## Focused final classic performance remediation — 2026-12-09
+
+Contributor profile 339330f [48299316783](https://github.com/itshak/cbvault/actions/runs/48299316783)
+passed all nine correctness jobs, including normative OpenSpec validation.
+This qualifies that isolated extension profile; final merged candidate
+must still repeat exact correctness and performance acceptance.
+
+9e9aec0 combined performance candidate [consolidated 48296706666](https://github.com/itshak/cbvault/actions/runs/48296706666)
+17/18: scale/4824 classic random-moves latency CI [1.002119,1.037969].
+[Original 48296711651](https://github.com/itshak/cbvault/actions/runs/48296711651)
+8 successful, 4 failed, 2 incomplete at checkpoint. Standard/19471
+classic random-moves CI [1.003642,1.012659]; smoke/19471 random-moves
+[1.005503,1.028482]; smoke/4824 stream-keys/1 [1.000558,1.005529];
+rich/4824 stream-keys/1 [1.009889,1.012757]. No gate waived.
+The previous modern allocation flag was not present in these failed
+jobs; do not claim all modern gates complete until pending jobs finish.
+
+New isolated candidates, each based on 9e9aec0:
+- da3cfc471c79457bc951426af05ec679f447dc73 specializes keyed classic
+  mainline streaming without predicates. Root key and checked alternative
+  traversal retained, cached keys only on mainline, branch resume
+  switches sink state once. [Original 48302459844](https://github.com/itshak/cbvault/actions/runs/48302459844)
+  9/14 passed at checkpoint, no flags yet.
+- 10fd9ba6d5ead06e2bc59f718c9fcbaa6be8c962 precomputes one-byte
+  classic compact move descriptors in 1024 bytes of immutable static data.
+  No additional heap allocation. Existing board legality, piece lists,
+  special codes and error semantics remain checked. Test-only old
+  decoder checks all 256 code values on five distinct boards, including
+  error details and missing castling-right state.
+  [Consolidated 48302607777](https://github.com/itshak/cbvault/actions/runs/48302607777)
+  and [original 48302613630](https://github.com/itshak/cbvault/actions/runs/48302613630)
+  in progress; no speedup claim.
+- 2e06db2b42fc368cdbfe65975b4c179933fb4a4a specializes ordinary
+  one/two-entry numbered non-pawn piece list lookup, preserving ordered
+  promoted-extra lookup and first-match semantics. Exhaustive lengths,
+  shifted slot values and square identities in differential unit test.
+  [Original 48303089264](https://github.com/itshak/cbvault/actions/runs/48303089264)
+  queued.
+- 6575035ea094f21b65fd371edc624c5e52bc8b43
+  [48302786788](https://github.com/itshak/cbvault/actions/runs/48302786788)
+  independently builds original e2106f6, current 9e9aec0, keyed sink
+  da3cfc4 and static table 10fd9ba. Identical native worker, fixture
+  hashes, A/A, 30 matched randomized blocks, two seeds per four
+  corpora, random-moves and stream-keys/1/4. Diagnostic B/P and C/P
+  intervals do not replace strict release gates.
+
+Prior matched attribution 48291764043 four completed smoke/standard
+jobs supports borrowed name cache for broad scans; general board-copy
+candidate remains rejected. Results vary with runner/build layout;
+do not treat statistical inconclusiveness as proof of a speedup.
+No new speculative matrices until current evidence can be inspected.
+No local builds/tests, no release, no publication or performance waiver.
