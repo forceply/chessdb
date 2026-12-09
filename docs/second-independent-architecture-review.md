@@ -1321,3 +1321,23 @@ required itshak reviewer. No main modification or tag. Final
 selection and explicit disposition of performance exceptions
 remain before publication. Do not use a diagnostic success as
 a successful strict prepublication run.
+
+
+Exact-source rehearsal 48419888680 COMPLETED SUCCESS:
+12/12 exact platform/backend correctness/witness receipts, 276
+cells, 26 strict flags, four confirmed above proposed budgets.
+All original failed timing outcomes preserved; archive reproduced
+byte-for-byte, cargo publish --dry-run completed without upload.
+Qualified 251be247 archive SHA256
+5c203dc908a19451d351c1429373c31ba51517025138b068de6073cc17c7d9ed.
+Windows x64 PEXT final-attempt completed: control/published
+hash-movetext 0.686780 (1 worker) / 0.691185 (4), SAN encoding
+0.967715 / 0.973270, checked binary hashes 0.957103 / 0.966670,
+position stats 0.957678 / 0.983997 (both inconclusive).
+Last-pass parse-FEN 0.986061 vs control, but pin-pairs
+[1.070428,1.079750]. Four completed last-pass jobs now fail
+same-source strict timing; two Mac jobs still in progress.
+Recommend retaining 251be247 runtime and closing optimization
+scope; explicit owner disposition of remaining timing exceptions
+and corresponding exact-source release policy still required.
+No publication or tag created.
