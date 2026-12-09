@@ -753,3 +753,53 @@ with no failures, mapped-name consolidated 6/18 and original 4/14 with
 no failures, final matched attribution 4/8 passed, new stage diagnostic
 2 queued. All incomplete; no regression-free release claim.
 No additional production edits or release tags. No local tests.
+
+
+### Final stage findings and cold-path experiment
+
+[48306367752](https://github.com/itshak/cbvault/actions/runs/48306367752)
+completed 2/2. Exact native move fingerprints and resolved text/FEN
+fingerprints match across all five independently compiled arms.
+Mapped-name candidate B=9c11e00 versus original A=e2106f6:
+full smoke 0.95294 CI [0.95068,0.95680]; rich 0.96494 CI
+[0.95471,0.98342]. B/P versus keyed da3cfc4: smoke 0.97139
+CI [0.96680,0.97211], rich 0.97736 CI [0.96305,0.99215].
+Restoring the old no-key sink C worsens replay relative to P:
+smoke 1.01622 CI [1.01308,1.01974], rich 1.02784 CI
+[1.01940,1.03728]. Retain specialized no-key sink.
+Restoring the old NameBuf append D is slower in full retrieval than B
+by point estimate on both corpora; there is no direct D/B interval,
+so do not claim statistically established D/B superiority.
+Rich header A/A drift [1.00852,1.03827] precludes strong claims
+about tiny header-only differences; full retrieval A/A crosses parity.
+Stage probe is independently compiled and not the complete native
+workload worker. It cannot waive the consolidated smoke/19471
+random-moves flag [1.005161,1.018993] in
+[48305039657](https://github.com/itshak/cbvault/actions/runs/48305039657).
+At checkpoint 11 passed, one failed, six incomplete; original
+[48305046185](https://github.com/itshak/cbvault/actions/runs/48305046185)
+6/14 passed, eight incomplete.
+
+8774a60cbbc6718b5cc266e509a590368aa2018c
+experiment/classic-cold-error-paths builds from 9c11e00. Explicit cold,
+non-inlined, non-generic diagnostic formatting helpers for illegal
+moves, own-piece destination and missing compact piece number, instead
+of embedding those format paths in each replay monomorphization.
+Identical rejection predicates, error fields, text and checked transition
+ordering; no changes to wire decoding or legality. Intended to reduce
+instruction footprint and sensitivity to surrounding generated code;
+this is a hypothesis until benchmarked.
+[Consolidated 48308382107](https://github.com/itshak/cbvault/actions/runs/48308382107)
+and [original 48308388245](https://github.com/itshak/cbvault/actions/runs/48308388245)
+queued.
+
+Piece-slot prefix 2e06db2 smoke/4824 stream-keys/1 adverse CI
+[1.005076,1.010262]. Reject as universal replay optimization.
+Requested cancellation of remaining jobs for this rejected candidate
+48303089264 (7 pass, 1 fail, 6 incomplete), rejected compact descriptor
+48302613630 (6 pass, 5 fail, 3 incomplete), and rejected board-copy
+48291188643 (7 pass, 6 fail, 1 incomplete). Retain completed failure
+evidence; no cancelled run can count as accepted. This decision reduces
+queue pressure, does not alter a single gate. All other selected or
+attribution runs continue. Keyed original 12/14, no failures, still
+two replay jobs outstanding. No final candidate accepted or published.
