@@ -1,0 +1,72 @@
+name: Publish approved ChessDB foundation
+on:
+  workflow_dispatch:
+    inputs:
+      qualification_run:
+        description: Exact successful staged archive qualification run ID for this tag
+        required: true
+        type: string
+      publish:
+        description: Explicitly authorize publication after all freeze gates
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate exact successful qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.qualification_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha,conclusion,workflowName,jobs > "$RUNNER_TEMP/qualification.json"
+          python3 -c 'import json,os,pathlib; j=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"qualification.json").read_text()); assert j["headSha"]==os.environ["GITHUB_SHA"] and j["conclusion"]=="success" and j["workflowName"]=="Staged breaking release archives"; assert len(j["jobs"])==8 and all(x["conclusion"]=="success" for x in j["jobs"])'
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/qualified"
+          python3 ci/publish-foundation.py "$RUNNER_TEMP/qualified"
+  publish:
+    needs: verify
+    if: inputs.publish && github.ref_type == 'tag' && github.repository == 'forceply/chessdb' && vars.CHESSDB_PUBLICATION_ENABLED == 'true'
+    environment: crates-io
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      actions: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.1
+      CARGO_INCREMENTAL: 0
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Retrieve exact approved receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.qualification_run }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/qualified"
+      - name: Publish only the ordered foundation family
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: python3 ci/publish-foundation.py "$RUNNER_TEMP/qualified" --publish
+      - name: Create GitHub release only after registry verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "ChessDB $GITHUB_REF_NAME" --notes-file CHANGELOG.md
+          fi

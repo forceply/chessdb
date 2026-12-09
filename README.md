@@ -28,7 +28,7 @@ backends can use ChessDB and GigaChess directly. There is no mandatory
 wrapper layer, dynamic dispatch, intermediate game conversion or database
 engine bundled into the crate.
 
-## The 0.3 contract family (release candidate)
+## The 0.3 contract family
 
 The approved 0.3 architecture separates three independently selectable crates:
 
@@ -37,13 +37,11 @@ The approved 0.3 architecture separates three independently selectable crates:
 - `chessdb-conformance`: independent golden-fixture checks for driver tests.
 
 Core does not depend on either other crate. Native consumers use their own
-execution or opt into the reusable algorithms. This branch is not a release:
-existing 0.2.0 users must use its version-matched documentation.
+execution or opt into the reusable algorithms. Existing 0.2.0 users must use its version-matched documentation.
 
-## Installation (0.3 release candidate — not yet published)
+## Installation (0.3)
 
-After the separately authorized registry release, the new contract family
-will be installed with:
+Install the 0.3 contract family from crates.io once its release is available:
 
 ```toml
 [dependencies]
@@ -57,13 +55,12 @@ chessdb = "0.3.0"
 ```
 
 The 0.3 API is breaking relative to published 0.2.0. No compatibility
-aliases are provided. Until release, use the matching 0.2.0 tag and
-documentation for registry consumers. The staged 0.3 packages use
+aliases are provided. The 0.3 packages use
 GigaChess 0.4.2 with default features disabled in the common contract.
 
 ## Quick start (0.3 contract)
 
-This example targets the development workspace, not the published 0.2.0 API.
+This example targets the 0.3 contract, not the 0.2.0 API.
 For the published release, use the documentation at the matching release tag.
 
 Build a typed record query combining rating and annotation constraints.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 — Unreleased, architectural consolidation
+## 0.3.0 — Architectural consolidation
 
 - Separate core, optional execution and independent conformance packages.
 - Predicate-specific annotation inventory capability validation.
@@ -29,8 +29,8 @@
 ### Performance
 - Stream Unicode folding and recomposition without an intermediate String.
 
-This is an incomplete breaking candidate pending native adoption and the
-independent architectural re-review. No compatibility wrappers are promised.
+This release line establishes the shared contract; native driver adoption and
+publication have separate acceptance gates. No compatibility wrappers are promised.
 
 ## 0.1.0 — Initial independent developer preview
 
