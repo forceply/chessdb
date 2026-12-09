@@ -318,3 +318,73 @@ fingerprints and archived diffs across smoke and rich fixtures.
 New test pins are not a release bill of materials. Registry/versioned
 common-archive qualification remains separate and actual native package
 qualification must use the final selected sources and common 0.3.0.
+
+
+## Independent final architecture decision and F11 follow-up (2026-12-09)
+
+Independent report 5dbbce709056b90360e3ac7752ed48f5e3f27f44 approves shared
+contract architecture with optional native execution helpers; holds freeze
+and publication. This implementation track adopts that distinction.
+[Review](https://github.com/itshak/chessdb/blob/5dbbce709056b90360e3ac7752ed48f5e3f27f44/reviews/independent-qualification/README.md).
+The prior coordinated source [48237047934](https://github.com/itshak/chessdb/actions/runs/48237047934)
+passed nine jobs (publication skipped). Actual foundation archive workflow
+[48236329213](https://github.com/itshak/chessdb/actions/runs/48236329213)
+completed all eight jobs including the six OS/architecture targets and MSRV.
+These qualify their exact prior revisions, not new driver versions.
+
+F11 owned supplemental text: ScidVault 6f5dbd5/365d403 maps native Source
+and Annotator tags case-insensitively into the canonical attributes, consumes
+recognized raw tags, rejects duplicates and conflicts, treats empty text as
+Missing, and retains undecodable bytes in scoped provenance plus explicit
+Undecodable facts. Other raw tags remain intact. The writer canonicalizes
+legacy raw-only inputs and rejects loss of undecodable values. 365d403
+[correctness](https://github.com/forceply/scidvault/actions/runs/48248744363)
+and [metadata projection](https://github.com/forceply/scidvault/actions/runs/48248744433)
+passed. Its four-seed session run [48248744345](https://github.com/forceply/scidvault/actions/runs/48248744345)
+has an adverse AMD 9V74 metadata count ratio 1.004244 CI [1.001972,1.008274],
+no A/A drift. Opening gains persist; do not waive the metadata count flag.
+Common fe1480250f1129d63a877eb0d2e96bff6a4f409d documents the guarantee and
+adds a shared conformance utility, without changing core layout or execution.
+ScidVault 97f9512f2c7ede3932f4fbf75b800f159c5e881b uses that exact common
+source, and exercises two native cycles plus shared expected facts,
+reference text equality, presence, absence, negation, undecodable error,
+and native header-only unsupported capability checks.
+[Exact correctness](https://github.com/forceply/scidvault/actions/runs/48249357282),
+[CPU gate](https://github.com/forceply/scidvault/actions/runs/48249357628),
+[full comparison](https://github.com/forceply/scidvault/actions/runs/48249357311)
+queued. Core [qualification](https://github.com/itshak/chessdb/actions/runs/48249231179)
+queued. The existing test pins remain the previous correctness/performance
+candidates until renewed coordinated qualification; F11 is not independently
+closed yet. Restage the versioned foundation after merging the approved
+conformance/documentation change.
+
+CBVault priority remediation:
+- Classic isolated attribution [48236900746](https://github.com/itshak/cbvault/actions/runs/48236900746)
+  completed both tiers. Rich full retrieval P/A 0.98228, B/A 0.99912,
+  C/A 0.99896, D/A 0.96398 CI [0.96133,0.96542], F/A 0.98116.
+  Smoke D/A 0.97612 CI [0.97446,0.97701]. D restores unified classic frame
+  access and keeps the classic specialized sink. B's native name projection
+  is not selected; consolidated 9c858ba failed six of eight paired jobs.
+- 7b4d365735b8e6f63f61cd539ee49ff28653cb3d selected classic frame change and
+  mapped count extent, preserving positioned fallback. Exact
+  [paired](https://github.com/itshak/cbvault/actions/runs/48248828991)
+  and [original](https://github.com/itshak/cbvault/actions/runs/48248834172)
+  jobs queued/in progress; no acceptance claim.
+- 03b78a1ac88a01f72d5b4b8e69327a19a8db81e1 separately experiments with a
+  four-byte ordinary native move descriptor, precomputed moves2/source/
+  destination/turn, exact reference fallback for special/invalid words.
+  All words x five board differential checks include error text;
+  checked board transitions remain unchanged. Added lookup table has a
+  memory and cold initialization cost, so require complete measurements,
+  not just warmed replay. [Paired](https://github.com/itshak/cbvault/actions/runs/48249038533)
+  and [original](https://github.com/itshak/cbvault/actions/runs/48249042527)
+  pending. No claim of measured speedup.
+- bda897b27d9932f5ff4c032990a1ccd0065959b4 independently removes per-wave
+  containers for serial position replay and reuses parallel range storage.
+  Preserves chunk/cancel boundaries, hit ordering and speculative counts.
+  [Original baseline qualification](https://github.com/itshak/cbvault/actions/runs/48249561161)
+  pending; must pass correctness/complete gates before adoption.
+
+Do not launch additional large speculative matrices while these are queued.
+All worktrees isolated from reviewer; all compilation/test/benchmark work on
+hosted CI. No publication, release tag, or performance threshold change.
