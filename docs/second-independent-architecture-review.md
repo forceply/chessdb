@@ -780,3 +780,53 @@ existing correctness/allocation tests and strict 23-cell timing.
 No measured speedup claimed. Current preparation unchanged.
 Correctness macOS retry successfully requested with gh run rerun
 --job 148479616360; run 48353331333 queued.
+
+
+### Completed matched stages and strengthened release gate
+
+48355983397 historical attribution completed 3/3 SUCCESS (all
+measurements/signatures collected, not performance acceptance).
+Linux x64 PEXT trusted replay B/A 1.193441 CI [1.182207,1.207521],
+Q/E 1.024109 [1.010712,1.034256], I/Q 1.148293
+[1.131978,1.168260]. Initial safety S/D inconclusive
+[0.994748,1.009717]; A/A drift [1.002023,1.018669] too small
+to account for full adverse ratio. Checked replay B/A 0.995435
+[0.991850,0.999294]; make-undo 0.939489 [0.936576,0.944670].
+Trusted transition body itself unchanged in I/Q release semantics;
+cannot attribute 14.8% to additional actual checked work on trusted
+path. Investigate compiler/layout, not remove correctness.
+Linux ARM64 magic trusted B/A 1.012892 [1.008718,1.016276],
+Q/E 1.036071 [1.031775,1.042299], I/Q 0.964264
+[0.958820,0.968731]; movegen 1.008518 [1.005492,1.010431],
+render-FEN 0.967767 [0.966153,0.969031]. Different effects across
+architectures/backends. All previous failed timing receipts retained.
+
+Direct ASCII FEN 48358677683 0/4 passed complete paired gate.
+Render latency ratios x64 magic 0.885873 [0.876585,0.901820],
+x64 PEXT 0.979238 [0.976750,0.981228], ARM64 PEXT
+0.978371 [0.975503,0.979311], ARM64 magic 1.209106
+[1.204308,1.211008]. Other adverse workload intervals also
+present. Reject universal adoption; retain gains as research, not
+merge the experimental malformed-board behavior change.
+
+7fd3fdc5 correctness 48353331333 now 3/3 SUCCESS after cancelled
+macOS retry. a4e5b5e7e33a4f63ed13910e25bde5fdeb7592b8 integrates
+qualified full-output witness into candidate source package and
+all twelve platform/backend release jobs. Require byte equality,
+35,445 lines, SHA256 receipt, verify actual output files again in
+manual publication verifier. Timed gates unchanged. Historical valid
+inputs only; independent defect tests cover intentional semantic
+corrections separately. [48360161601](https://github.com/itshak/gigachess-rs/actions/runs/48360161601)
+13 jobs queued; no production runtime changes in this commit.
+
+55fb3ed3d74a55d27a46b97864996b6f445e05fd branch
+experiment/050-input-layout [48360274384](https://github.com/itshak/gigachess-rs/actions/runs/48360274384)
+eight diagnostic jobs Linux x64/ARM64 magic/PEXT, two isolated
+arms: rare checked EP victim validation and castling admission
+outlined, retaining all conditions; separately outline trusted
+make_move_unchecked to test instruction footprint rather than
+changing transition semantics. Exact same-source full-output parity,
+independent input/castling/cache/allocation/geometry tests, 30-block
+23-cell paired comparisons, size/disassembly of actual timed binaries.
+No candidate selected yet. No further historical safety rollback.
+All tests and builds hosted. No publication or threshold changes.
