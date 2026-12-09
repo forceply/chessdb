@@ -482,3 +482,68 @@ Superseded attribution 48339963807 cancelled due corrected reference
 test; new exact branch run submitted. No optimization accepted merely
 from structural reasoning. Retain full historical evidence; no
 publication authorization requested.
+
+
+## Attack-table contract, dual-backend gate and FEN attribution
+
+c2713687 corrected native index API [48340237336](https://github.com/itshak/gigachess-rs/actions/runs/48340237336)
+3/3 SUCCESS. Previous e9887c26 full 48337499316 completed package
+success and six timing failures. c271 exact default gate 48340223677
+package passed, five timing failures and one outstanding. Linux x64
+parse-FEN [1.026291,1.061159], render-FEN [1.030165,1.095056],
+EP SEE squares [1.013050,1.029955], EP SEE moves [1.012374,1.029381].
+Do not infer regression closure.
+
+Attribution [48340255343](https://github.com/itshak/gigachess-rs/actions/runs/48340255343)
+12 failed, 12 incomplete at checkpoint. Existing tested arms:
+- MoveList materialization rejected as universal path: Linux x64
+  movegen [1.238044,1.241929], make-undo [1.318206,1.323991];
+  Windows ARM64 movegen [1.162748,1.170814]. Keep direct ArrayVec sink.
+- Safe hash row indexing rejected in present form: Windows x64
+  trusted replay [1.004429,1.011942], ARM Linux
+  [1.011263,1.020382]. Keep checked public hash access.
+- Event reuse on Linux x64 validated capture events 0.970932
+  CI [0.969336,0.973625], but EP SEE moves [1.009307,1.020948],
+  and other platform failures. No merge.
+- Direct SEE planes Linux x64 promotion moves 0.937291
+  CI [0.930526,0.941667], EP moves 0.942145
+  CI [0.938208,0.949089], sampled replay [1.009207,1.020670].
+  Real measured special-case gains but overall gate fails.
+  Keep independent experiments and collect remaining cross-platform
+  evidence; no architecture-specific dispatch without its own proof.
+
+GC050-011 staged 5c9fe772d302c9ec666a0026697fa1e7aeb0119c:
+remove disconnected public runtime tables()/Tables/SliderTable
+and unreachable legacy fallback/magic builder (218 deleted lines).
+Production slider kernels still use existing generated descriptors;
+no algorithmic change. New allocation-free typed blocker masks
+and active-backend inspection; retain independent slow-ray oracle and
+exhaustive blocker subsets. Migration guide/changelog updated. Actual
+consumer compatibility must be reviewed; no backwards shim required
+for pre-1.0. Correctness 48342010801 queued, package in original
+48342011872 passed; supersede its remaining single-backend jobs
+with dual-backend qualification.
+
+d30487bed7d8b0ba8bfb2f5ee6b350b540bb4607 enforces both magic and
+PEXT feature comparisons on six platforms, including ARM fallback
+and macos-26 Apple Silicon runner. Exact package + twelve 30-block
+performance receipts, all 23 cells per receipt, matching source and
+backend required by manual release verifier. No threshold changes.
+[Dual-backend matrix 48342343482](https://github.com/itshak/gigachess-rs/actions/runs/48342343482)
+13 jobs queued. Verify actual workflow/source qualification and
+artifact retrieval before publication. Publication still owner-gated.
+
+c0b10374c8ca1b1c0126368880b66629ec9624b4 branch
+experiment/050-fen-attribution adds two isolated diagnostic arms:
+six role-plane rendering with ASCII mailbox and shared occupancy;
+skip redundant castling admission work for no rights and already
+validated orthodox fast path. Stricter EP/castling validation remains
+unchanged. Same-source core paired A/A/B study, three affected
+platforms, two arms. Exact untimed witness: FEN bytes, complete
+ordered moves, keys and Board96 for historical deterministic games
+and special starts; existing chess960, Board96, input and regression
+tests. No production runtime change, no replacement of complete
+release gate. [48342708236](https://github.com/itshak/gigachess-rs/actions/runs/48342708236)
+six jobs queued. Stronger witness may be incorporated in release
+workflow after validation (GC050-016).
+All compilation, tests and benchmark jobs hosted. No publication.
