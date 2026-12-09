@@ -13,14 +13,15 @@ and annotation semantics, reusable matchers and bounded execution primitives.
 Native backends can retain their own storage, indexes, replay and scheduling
 while accepting the very same Rust query types.
 
-## The chess framework
+## The ForcePly chess infrastructure
 
 | Project | Responsibility |
 | --- | --- |
 | [GigaChess](https://github.com/itshak/gigachess-rs) | Board96, moves2, rules, legal moves, Chess960, geometry and static exchange evaluation |
 | **ChessDB** | Shared game identities, query semantics, matching, capabilities and execution contracts |
 | [CBVault](https://github.com/itshak/cbvault) | Native read-only ChessBase formats, decoding, search and opening books |
-| [PlyByte](https://github.com/itshak/plybyte) | Native transactional and reference database storage and search |
+| [PlyByte](https://github.com/forceply/plybyte) | Native transactional and reference database storage and search (unreleased) |
+| [ScidVault](https://github.com/forceply/scidvault) | Native SCID driver (unreleased) |
 
 ChessDB depends on GigaChess, not on either database backend. Both native
 backends can use ChessDB and GigaChess directly. There is no mandatory
