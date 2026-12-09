@@ -1022,3 +1022,64 @@ Study started after database pilot, no overlapping local timing
 experiments. No production code changes in this turn. Final source
 remains 7bc09498, research-only commits not substitute for new final
 qualification. Hosted matrix remains active, publication blocked.
+
+
+### Recovered perft regression attribution and release documentation closure
+
+48398658538 exact 7bc09498 hosted correctness completed 3/3 SUCCESS.
+48398661430 package passed, ten platform/backend timing failures,
+one cancelled (macos-26 Magic), Intel macOS Magic still incomplete
+at this checkpoint. Windows ARM64 perft intervals [1.120781,1.122037]
+Magic and [1.120570,1.121705] PEXT fallback; Windows x64 hardware
+PEXT perft [1.091089,1.096643]; Apple Silicon PEXT fallback perft
+[1.037901,1.076142]. Geometry gains reproduce broadly:
+Windows ARM64 Magic xray 0.209227, sampled SEE 0.514532;
+Windows x64 PEXT xray 0.212065, sampled SEE 0.540583;
+Apple Silicon PEXT fallback xray 0.233043, sampled SEE 0.503754.
+Full output witnesses and correctness checks precede the timing
+failures; no publication acceptance.
+
+Local 8-block matched board-kernel isolation against exact recovered
+7bc09498, pinned CPU4, separate source/target directories. Initial
+dispatch arm extraction duplicated generate_visitor/count_legal_moves
+and failed compilation; fixed extraction anchor at MoveSink comment
+76378c91; no invalid timing used. Both corrected arms passed targeted
+tests and 35445-line exact witness. A/A board and geometry intervals
+cross parity. Removing singleton-slider shortcut (hq) worsened trusted
+replay 1.130482 [1.125012,1.135545], checked 1.040917
+[1.030739,1.059882], perft 1.004296 [1.002664,1.007821],
+attacker enumeration 1.11337 [1.10874,1.12195]. Keep shortcut.
+Restoring original public/private movegen dispatch (dispatch) reduced
+perft latency to 0.949093 [0.945991,0.955342], render to
+0.984853 [0.980895,0.988067], but worsened movegen to
+1.023979 [1.016471,1.034761], make/undo to 1.015691
+[1.011980,1.021089], with small parse and exact SEE flags. Do not
+merge whole restoration. Actual local timed board binary text sections:
+candidate 1872919 bytes, hq 1870055, dispatch 1595815
+(14.79% smaller than candidate). Code size evidence supports targeted
+inlining investigation, not proof of cause of every flagged cell.
+
+[a5ddaa5bcc779ca9fd8e6fe6a036b61e0edbe066](https://github.com/itshak/gigachess-rs/commit/a5ddaa5bcc779ca9fd8e6fe6a036b61e0edbe066)
+experiment/050-board-attribution [48403094231](https://github.com/itshak/gigachess-rs/actions/runs/48403094231)
+four hosted same-source jobs, ARM64 Magic and hardware PEXT x64,
+both hq/dispatch, 30-block A/A/B, exact witnesses and tests.
+All running, no decision from hosted results yet.
+
+0fd1e8d9d6f214e12a55a06486d6129a2af4e9ad adds two narrower
+diagnostic arms: dispatch-min removes forced inline(always) on the
+generic public wrapper without reintroducing dead dispatch branches;
+leaf-count outlines only the private depth-two perft leaf count,
+retaining public count/movegen entrypoints. No production semantics
+change or rollback. Local sequential build/test and timing submitted,
+exact 7bc09498 control, isolated target roots, evidence directory
+/home/debian/worktrees/gigachess-050-remediation-perft-minimal.
+Do not accept merely on local perft improvement; all cells and
+cross-platform follow-up required.
+
+29af596a089d39d2c5df02a8582f4c500239c0be updates release docs to
+reflect owner's permission for local development/profiling, retaining
+hosted final acceptance, and adds actual unpacked archive strict
+rustdoc broken links, all-feature doctests and all-target compilation
+to package gate (GC050-014). Research and docs commits [skip ci];
+new exact source/package qualification remains required before release.
+No production runtime changes in this turn, no publication.
