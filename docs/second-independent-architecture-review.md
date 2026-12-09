@@ -547,3 +547,83 @@ release gate. [48342708236](https://github.com/itshak/gigachess-rs/actions/runs/
 six jobs queued. Stronger witness may be incorporated in release
 workflow after validation (GC050-016).
 All compilation, tests and benchmark jobs hosted. No publication.
+
+
+## Dual-backend failures investigated and corrected portable CI
+
+5c9fe772 attack-table cleanup correctness [48342010801](https://github.com/itshak/gigachess-rs/actions/runs/48342010801)
+completed 3/3 SUCCESS. d30487be dual-backend
+[48342343482](https://github.com/itshak/gigachess-rs/actions/runs/48342343482)
+package succeeded; twelve platform jobs failed. Ten measured timing
+flags, two CI script failures: macos-15-intel/magic (148439963751) and
+macos-26/magic (148439963806) stopped before timing with Bash 3.2
+features[@]: unbound variable. Both passed earlier regression suites.
+Do not conflate infrastructure failures with regressions or treat them
+as accepted. Example actual adverse CIs:
+- Linux x64 magic render FEN [1.016186,1.021598], sampled SEE replay
+  [1.010080,1.019544].
+- Linux ARM64 magic trusted replay [1.009782,1.014752], EP SEE moves
+  [1.005413,1.012164]; Linux x64 PEXT trusted replay
+  [1.104892,1.126928].
+- Windows x64 magic EP SEE moves [1.033543,1.044337].
+- Intel macOS PEXT trusted replay [1.057404,1.069077].
+No gate relaxation; actual logs retained. Previous c2713687 default
+48340223677 finished package success and six failed platform jobs.
+
+7fd3fdc50b6efbe694a3715b50a0bd905536a750 fixes portable shell argument
+handling: initialize Cargo args with --locked, append optional PEXT
+feature, eliminate duplicate --locked. Same feature graph, no changed
+timing thresholds. [Correctness 48353331333](https://github.com/itshak/gigachess-rs/actions/runs/48353331333)
+and [dual backend 48353245334](https://github.com/itshak/gigachess-rs/actions/runs/48353245334)
+submitted, queued. Current release preparation branch remains isolated.
+
+Completed diagnostic 48340255343: 3 success, 18 failed, 3 cancelled.
+Direct SEE native planes passed Intel macOS, Windows ARM64 and x64;
+Linux x64 sampled SEE flagged, ARM64 Linux pin and x-ray tiny adverse
+intervals, Apple Silicon cancelled. Windows x64 promotion moves
+0.946669 CI [0.938637,0.951211], EP moves 0.937289
+CI [0.931534,0.949830]; Windows ARM64 sampled replay 0.981954
+CI [0.978005,0.986411]. Intel Mac promotion moves 0.947652
+CI [0.916013,0.964945]. Retain all other adverse cells, no merge.
+Six-plane FEN attribution 48342708236: 2 success, 4 failed. Render
+rejected, Linux x64 [1.129925,1.140478], ARM64 [1.431503,1.442328].
+Parse shortcut ARM64 Linux 0.987130 and Windows ARM64 0.986418 with
+CIs below parity; Linux x64 parse [1.057966,1.063207]. Reject universal
+adoption. Full exact witness checks passed in completed timing jobs.
+
+New isolated source candidates (not merged):
+- e818e32c39171689195d89c6bd0e5986b3c866e4
+  experiment/050-see-reuse builds direct native planes and reuses one
+  projection across candidate captures for square exact/threshold SEE.
+  Keep pseudo-legal validation, capture identity and post-capture
+  safety. Test every target, every source/promotion combination,
+  both exchange modes and multiple thresholds against individual
+  move evaluation, across deterministic legal games and special
+  starts. No claimed gain yet.
+  [48353257241](https://github.com/itshak/gigachess-rs/actions/runs/48353257241).
+- d1dd2b589ee0dec60015c4e2b38cdc346bee6a46
+  experiment/050-orthodox-fen specializes orthodox castling field
+  emission using active rights. Chess960 unchanged. Differential
+  tests all 16 masks, both colors, ordinary and extra rooks, maximum
+  clocks, explicit Chess960 and checked Board96 roundtrip.
+  [48353266675](https://github.com/itshak/gigachess-rs/actions/runs/48353266675).
+  Both exact-source full dual-backend runs queued; previous runs
+  48352842082 and 48353012950 cancellation requested because same
+  Bash 3.2 workflow defect corrected before selecting evidence.
+- 253261d585042091b7fbd76f12757e7dcb717b97
+  experiment/050-rights-fast-path changes only the ordinary move
+  castling-rights relevance guards. For orthodox non-king moves,
+  endpoints away from both home ranks cannot change rights under
+  existing table semantics. Chess960 and king/home-rank moves retain
+  existing calculation. Compare against exact corrected 7fd3fdc5
+  source on Linux x64/ARM64 and Windows ARM64, full ordered
+  moves/FEN/Board96/key witness plus existing independent and
+  allocation tests, 30-block A/A/B core and geometry receipts.
+  [48353560804](https://github.com/itshak/gigachess-rs/actions/runs/48353560804)
+  queued. No acceptance by reasoning; only measured gains can
+  justify final integration.
+
+All new worktrees clean, no local build/test/benchmark execution.
+GigaChess 0.5.0 remains blocked. No registry publication, release tag
+or weakening of performance gate. Exact final package and downstream
+qualification must follow accepted source.
