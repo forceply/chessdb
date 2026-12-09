@@ -87,3 +87,37 @@ All compile/test/benchmark execution is on hosted CI. Active development branche
 - ChessDB unchanged public API and existing coordinated pins: [contract](https://github.com/itshak/chessdb/actions/runs/48181025383), [remediation](https://github.com/itshak/chessdb/actions/runs/48181025497) passed at 8e5cc2a. Do not interpret old-pin correctness as latest-head integration. Final pins and independent review remain blocked by exact-head correctness/performance completion.
 
 All implementation is isolated; compilation, tests and benchmarks remain exclusively GitHub-hosted. No gate thresholds relaxed, no publication or release approval.
+
+## 2026-12-09 latest exact-head downstream correctness candidate
+
+This isolated coordination branch advances **test pins only**, not any publication
+authorization. The public ChessDB API remains ceba817. CBVault stays at the prior
+correctness-qualified aa00eda until the focused remediation is complete.
+
+- PlyByte 3fed91abe3b9d5342ef7ca7bd99e0f4158df0260 has cleared all 26 jobs:
+  [correctness 13/13](https://github.com/forceply/plybyte/actions/runs/48186612526),
+  [opening 4/4](https://github.com/forceply/plybyte/actions/runs/48186647530),
+  [codec 9/9](https://github.com/forceply/plybyte/actions/runs/48186643048).
+  This is the exact combined supplemental/borrowed-header/empty-facts/text-fact
+  revision. Do not rework or advance it without a specific substantive defect.
+- ScidVault 99cd692520185a1ce1a5331f018b6c6286bbe8bb has passed
+  [strict automated paired session qualification](https://github.com/forceply/scidvault/actions/runs/48186291040).
+  Its preceding runtime/writer evidence remains documented above. Full independent
+  comparative workflow 48186291177 remains incomplete at this check; do not
+  equate this downstream test pin with full release acceptance.
+- CBVault 33b2063 [consolidated run](https://github.com/itshak/cbvault/actions/runs/48187576256):
+  correctness/MSRV/fuzz all green, six of eight paired jobs fail **only** modern
+  random-moves. B/A medians +0.80% to +4.56%, positive intervals. Direct bitboard
+  experiment not selected. 6ac7e21 retained the bounded classic arena correction
+  and has a narrower native regression profile. New isolated
+  experiment/checked-frame-qualification 487195c validates the mapped modern
+  prefix once with the same checksum, length checks and diagnostic fallback;
+  truncation and single-byte mutation differential coverage. 3aba020 adds a
+  fixed-slot modern reorder ring and reused positioned annotation scratch,
+  with both-mode slow-consumer and panic-recovery tests. Both are experimental.
+  No random-moves flags, classic position replay flags or modern allocation flags
+  are waived. Hosted targeted decoder attribution 48191766060 and full exact-head
+  qualification remain pending.
+
+Independent reviewer is now investigating architecture and methodology separately.
+All testing/compilation/benchmark execution remains hosted. No release authorized.
