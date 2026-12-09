@@ -714,3 +714,42 @@ do not revive it without new evidence.
 No new speculative matrices while these run. Preserve exact historical
 baselines and all per-cell gates. No publication until combined source
 and actual release dependencies have passed. All testing hosted CI.
+
+
+### Final retrieval stage attribution and latest receipts
+
+Fourth completed diagnostic cell rich/19471 in [48302786788](https://github.com/itshak/cbvault/actions/runs/48302786788)
+confirms keyed sink da3cfc4 against 9e9aec0: stream-keys/1 B/P
+0.986424 CI [0.985351,0.987333]; /4 0.989387 CI [0.982789,0.997680].
+Static descriptor C/P single-thread streaming 1.013009 CI
+[1.011786,1.014164], random-moves 1.005295 CI [1.000216,1.011638];
+retain rejection. All four completed smoke/rich diagnostics support
+keyed single-thread improvement.
+
+The classic core decoder, piece-list source, start decoder and classic
+move-frame parser are source-identical between e2106f6 and 9c11e00;
+both use the same registry GigaChess 0.4.1 checksum and fat LTO,
+one codegen unit, panic=abort. This does not establish identical
+generated machine code. The earlier classic attribution showed replay
+variation even when a patch targeted frame access; therefore do not
+attribute all measured timing changes to the nominal edited function.
+
+New 4e5f3f79aa74b71679b86863adce6b6b4d9c250d
+[48306367752](https://github.com/itshak/cbvault/actions/runs/48306367752)
+is a focused two-tier stage diagnostic, not another production optimization
+or replacement release gate. A historical e2106f6, P da3cfc4, B 9c11e00,
+C B with ordinary historical no-key sink restored, D B with historical
+NameBuf append restored. All five independent release builds use the
+same probe, fixture hashes, 30 randomized blocks, pinned CPU and A/A
+control. Compare header, frame, preloaded replay, decode and full
+retrieval stages; verify the existing move fingerprint and a separate
+resolved text/FEN fingerprint for every observation; retain source
+patches, dependency locks, binaries' hashes and symbol sizes.
+Use results to select an actual causal change rather than repeatedly
+reworking the validated inner decoder.
+
+Latest observed CI: keyed 12/14 with no failures, piece-slot prefix 7/14
+with no failures, mapped-name consolidated 6/18 and original 4/14 with
+no failures, final matched attribution 4/8 passed, new stage diagnostic
+2 queued. All incomplete; no regression-free release claim.
+No additional production edits or release tags. No local tests.
