@@ -470,14 +470,9 @@ impl ExactPosition {
     }
 
     fn legal_ep(b: &Board) -> u8 {
-        b.en_passant()
-            .filter(|&sq| {
-                b.legal_moves().iter().any(|m| {
-                    m.to() == sq && b.piece_at(m.from()).is_some_and(|p| p.role == Role::Pawn)
-                })
-            })
-            .map_or(64, |s| s.0)
+        b.legal_en_passant().map_or(64, |s| s.0)
     }
+
     /// Reversible exact identity, no hash collision and no heap allocation.
     /// Layout matches the existing logical 104-byte native exact key;
     /// this is not a new storage-format promise.

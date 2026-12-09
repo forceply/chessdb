@@ -691,9 +691,9 @@ impl ReplayPlan {
                 Expr::True => Expr::True,
                 Expr::False => Expr::False,
                 Expr::Atom(RecordAtom::Annotation(a)) => {
-                    if !caps.annotation(a) {
-                        return Err(QueryError::Unsupported("annotation predicate/scope"));
-                    }
+                    // The whole query was validated above. An explicit inventory
+                    // uses the predicate-and-inventory capability, not the
+                    // default-inventory annotation capability.
                     Expr::Atom(ReplayOp::Annotation(crate::annotation::Compiled::new(a)?))
                 }
                 Expr::Atom(RecordAtom::Metadata(m)) => {
@@ -1361,6 +1361,55 @@ mod tests {
                 .with_annotation_inventory(Inventory::Unspecified)
                 .validate()
                 .is_err()
+        );
+    }
+    #[test]
+    fn explicit_inventory_override_is_authoritative_in_replay_compilation() {
+        use chessdb::annotation::{Criterion, Inventory, Predicate, Scope};
+        struct NativeInventory;
+        impl Capabilities for NativeInventory {
+            fn field(&self, _: Field) -> bool {
+                true
+            }
+            fn eligibility(&self, _: Eligibility) -> bool {
+                true
+            }
+            fn sort(&self, _: Sort) -> bool {
+                true
+            }
+            fn record_atom(&self, _: &RecordAtom) -> bool {
+                true
+            }
+            fn projection(&self, _: Projection) -> bool {
+                true
+            }
+            fn board_atom(&self, _: &BoardAtom) -> bool {
+                true
+            }
+            fn supports_annotation_inventory(&self, _: &Predicate, i: Inventory) -> bool {
+                i == Inventory::NativeSource
+            }
+        }
+        let query = Query::new(Expr::atom(RecordAtom::Annotation(Predicate::new(
+            Scope::Any,
+            Criterion::Any,
+        ))));
+        assert!(ReplayPlan::new(&query, &NativeInventory).is_err());
+        assert!(
+            ReplayPlan::new(
+                &query
+                    .clone()
+                    .with_annotation_inventory(Inventory::NativeSource),
+                &NativeInventory
+            )
+            .is_ok()
+        );
+        assert!(
+            ReplayPlan::new(
+                &query.with_annotation_inventory(Inventory::StoredLogical),
+                &NativeInventory
+            )
+            .is_err()
         );
     }
     #[test]
