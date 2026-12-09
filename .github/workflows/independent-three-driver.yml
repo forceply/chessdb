@@ -63,7 +63,9 @@ jobs:
           assert s.count(where) == 1
           p.write_text(s.replace(where, Path('ci/independent-review/scid-text.rs').read_text() + where))
           PYINSERT
-          cargo test --locked --release --manifest-path scid-probe/Cargo.toml independent_canonical_source_roundtrip -- --nocapture | tee "$RUNNER_TEMP/roundtrip.log"
+          set -o pipefail
+          mv scid-probe "$RUNNER_TEMP/scid-probe"
+          cargo test --locked --release --manifest-path "$RUNNER_TEMP/scid-probe/Cargo.toml" independent_canonical_source_roundtrip -- --nocapture | tee "$RUNNER_TEMP/roundtrip.log"
           grep -q '1 passed' "$RUNNER_TEMP/roundtrip.log"
       - if: matrix.check != 'roundtrip'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
