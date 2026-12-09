@@ -30,12 +30,12 @@ jobs:
           echo "86ddacfce2f9699c2237ba44d2722c5b36b992440e31315339cfc37fc8b4d375  $RUNNER_TEMP/gigachess-0.4.2.crate" | sha256sum -c
       - name: Stage actual archives and install from fresh consumer
         run: |
-          mkdir evidence
-          { git rev-parse HEAD; rustc -vV; uname -a; } > evidence/environment.txt
-          python3 ci/stage-release-archives.py --giga "$RUNNER_TEMP/gigachess-0.4.2.crate" --scratch "$RUNNER_TEMP/staged-release" --evidence evidence
+          mkdir "$RUNNER_TEMP/stage-evidence"
+          { git rev-parse HEAD; rustc -vV; uname -a; } > "$RUNNER_TEMP/stage-evidence/environment.txt"
+          python3 ci/stage-release-archives.py --giga "$RUNNER_TEMP/gigachess-0.4.2.crate" --scratch "$RUNNER_TEMP/staged-release" --evidence "$RUNNER_TEMP/stage-evidence"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: staged-actual-archives
-          path: evidence/
+          path: ${{ runner.temp }}/stage-evidence/
           retention-days: 30
