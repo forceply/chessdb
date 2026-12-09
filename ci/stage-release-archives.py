@@ -20,8 +20,8 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-GIGA_SHA = "278887b2b291753df4d133cc146fcdcaefaea968"
-GIGA_HASH = "9f5a910e45083f51d860bcfac1242afd5bb9f388cd2033ad3c52c79883b35d2c"
+GIGA_SHA = "251be2479f586ce07c5610fd2e8c8f65f30ea809"
+GIGA_HASH = "5c203dc908a19451d351c1429373c31ba51517025138b068de6073cc17c7d9ed"
 
 def run(*args, cwd=ROOT, env=None):
     subprocess.run([str(a) for a in args], cwd=cwd, env=env, check=True)

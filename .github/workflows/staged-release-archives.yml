@@ -1,7 +1,7 @@
 name: Staged breaking release archives
 on:
   push:
-    branches: [experiment/staged-versioned-030, experiment/forceply-030-release-candidate]
+    branches: [experiment/staged-versioned-030, experiment/forceply-030-release-candidate, experiment/final-030-registry]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,12 +22,20 @@ jobs:
         run: |
           set -euo pipefail
           git init -q "$RUNNER_TEMP/upstream-gigachess"
-          git -C "$RUNNER_TEMP/upstream-gigachess" fetch --depth=1 https://github.com/itshak/gigachess-rs.git 278887b2b291753df4d133cc146fcdcaefaea968
+          git -C "$RUNNER_TEMP/upstream-gigachess" fetch --depth=1 https://github.com/itshak/gigachess-rs.git 251be2479f586ce07c5610fd2e8c8f65f30ea809
           git -C "$RUNNER_TEMP/upstream-gigachess" checkout --detach FETCH_HEAD
           cd "$RUNNER_TEMP/upstream-gigachess"
           cargo package --locked --no-verify
           cp target/package/gigachess-0.5.0.crate "$RUNNER_TEMP/gigachess-0.5.0.crate"
-          echo "9f5a910e45083f51d860bcfac1242afd5bb9f388cd2033ad3c52c79883b35d2c  $RUNNER_TEMP/gigachess-0.5.0.crate" | sha256sum -c
+          echo "5c203dc908a19451d351c1429373c31ba51517025138b068de6073cc17c7d9ed  $RUNNER_TEMP/gigachess-0.5.0.crate" | sha256sum -c
+          # Until upstream deployment approval, reproduce the exact verified
+          # archive. If published, require registry bytes to be identical.
+          if curl --fail --silent --show-error --location https://static.crates.io/crates/gigachess/gigachess-0.5.0.crate -o "$RUNNER_TEMP/registry-gigachess.crate"; then
+            cmp "$RUNNER_TEMP/gigachess-0.5.0.crate" "$RUNNER_TEMP/registry-gigachess.crate"
+            echo "Published upstream archive matches the approved bytes"
+          else
+            echo "Upstream registry availability not established; staged qualification only"
+          fi
       - name: Stage actual archives and install from fresh consumer
         run: |
           mkdir "$RUNNER_TEMP/stage-evidence"
@@ -52,7 +60,7 @@ jobs:
           - {id: linux-x64, os: ubuntu-24.04, rust: "1.97.1"}
           - {id: linux-arm64, os: ubuntu-24.04-arm, rust: "1.97.1"}
           - {id: mac-x64, os: macos-15-intel, rust: "1.97.1"}
-          - {id: mac-arm64, os: macos-15, rust: "1.97.1"}
+          - {id: mac-arm64, os: macos-26, rust: "1.97.1"}
           - {id: win-x64, os: windows-2025, rust: "1.97.1"}
           - {id: win-arm64, os: windows-11-arm, rust: "1.97.1"}
           - {id: msrv, os: ubuntu-24.04, rust: "1.88.0"}

@@ -41,6 +41,9 @@ def main():
     sha=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     version=tomllib.loads((ROOT/"Cargo.toml").read_text())["package"]["version"]
     assert receipt["qualification"]["source"]==sha
+    assert receipt["gigachess"]["version"]=="0.5.0"
+    assert receipt["gigachess"]["source"]=="251be2479f586ce07c5610fd2e8c8f65f30ea809"
+    assert receipt["gigachess"]["sha256"]=="5c203dc908a19451d351c1429373c31ba51517025138b068de6073cc17c7d9ed"
     for name in ("gigachess",*ORDER):
         assert hashfile(staged/"archives"/receipt[name]["archive"])==receipt[name]["sha256"]
         if name in ORDER:assert receipt[name]["version"]==version
