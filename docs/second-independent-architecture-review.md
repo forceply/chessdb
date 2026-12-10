@@ -1412,3 +1412,45 @@ Use actual compiler diagnostics for safe API migration, no compatibility
 shims or production publication until final checks. Evidence per-driver
 check logs and exit files in preflight root. No further publication
 initiated pending prerequisite.
+
+
+### Registry publication confirmed; per-crate authentication policy prepared
+
+Owner configured Trusted Publishing for already registered crates and
+requires ordinary Cargo token authentication for new crates. Owner removed
+required deployment reviewers on GigaChess and CBVault. Existing GitHub
+environments and branch restrictions retained. ChessDB environment has no
+required reviewers. PlyByte and ScidVault have no existing environments.
+
+GigaChess 0.5.0 PUBLISHED: release run 48425829542 attempt 3 SUCCESS,
+GitHub release v0.5.0 published 2026-12-10T05:51:16Z, actual non-yanked
+registry index checksum and independently downloaded archive SHA-256
+5c203dc908a19451d351c1429373c31ba51517025138b068de6073cc17c7d9ed.
+Exact qualified source remains 251be247. No additional runtime changes.
+
+ChessDB 611facf corrected ten documentation files, 17 local links checked;
+48437661700 8/8 SUCCESS. New a913f906c3a618217d4cbc083f96389dc08804e0
+experiment/final-030-registry: existing core uses Trusted Publishing,
+new exec/conformance use existing registry credential separately in
+dependency order. Every per-crate invocation revalidates exact archived
+receipts and predecessor registry identities; verify actual downloaded
+checksum, independent registry-only family consumer before GitHub release.
+No generic authentication fallback, no credential exposure. Requalification
+48482914929 in progress at checkpoint (6/8 complete success).
+No ChessDB publication or tag yet; explicit release dispatch, existing
+publication enablement gate and native integration prerequisites retained.
+
+Prepared isolated workflow branches, not final driver adoption or
+publication: itshak/cbvault experiment/publication-auth-policy
+01564437d839cea3b63fb5b105da85f1bf05d132 defaults existing registered
+family to trusted; forceply/plybyte same branch name
+d5709555aa6cf7d05559f2c80abb91c3073631f9 defaults the seven new Rust
+crates to existing bootstrap registry authentication; forceply/scidvault
+same branch name 0a2a156cd3d039e531c4e559b50b737a36dd469f adds prepared
+registry-only release workflow with native exact-run requirements and
+cross-platform package/MSRV qualification, token-only first publication.
+Current ScidVault publish=false and Git dependencies retained, negative
+eligibility test correctly refuses. All four modified YAML files parse;
+Python release scripts compile. ScidVault workflow not positively
+qualified or enabled. Keep independent driver acceptance requirements.
+None of the driver preparation branches merged into main.
