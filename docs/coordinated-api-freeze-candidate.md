@@ -1,4 +1,6 @@
-# Coordinated API freeze candidate — not yet accepted
+# Coordinated API freeze candidate — historical engineering record
+
+This is a chronological record of earlier candidate checkpoints, not a current release status report. See [compatibility](compatibility.md) and [releasing](releasing.md) for the current foundation qualification and publication requirements.
 
 Target public API: ceba817d82c8b5b15bfef8b033f418e3141cc4a5.
 The standalone six-platform and external archive consumer checks passed in 48135214241; downstream qualification at its old pins did not. The exact current native candidates are in ci/downstream-pins.json. Preserve static dispatch, optional execution, explicit coverage and typed visitor errors. No releases are authorized by this checkpoint.

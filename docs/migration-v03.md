@@ -9,9 +9,11 @@ Drivers can implement native execution without the reference execution
 crate. Applications must not depend on its internal planner structures.
 
 Update the complete dependency family together and verify a single public
-GigaChess/ChessDB crate identity in Cargo's resolved graph. The proposed
-GigaChess 0.5 safety revision must be qualified first; temporary Git
-dependencies are development-only. Earlier tokens are not compatible with
+GigaChess/ChessDB crate identity in Cargo's resolved graph. Use GigaChess 0.5.0 with default features disabled. Temporary Git
+dependencies and registry staging are development-only; final consumers
+must use the published packages. GigaChess Square fields are private;
+use the public constructor and index accessor rather than tuple construction
+or field access. Earlier tokens are not compatible with
 CDBCUR04. Reopen a fresh query page instead of migrating opaque tokens.
 The standard experimental profile revision is 0.3.0.
 
@@ -21,6 +23,6 @@ Request, driver and visitor errors remain distinct. Native move-event
 extensions are under independent consumer qualification; arbitrary custom
 predicate composition is not implied.
 
-This is not a frozen API declaration. Final migration examples, package
-metadata, coherent dependency pins and actual archives must be qualified
-after the second architecture review.
+See [API stability](api-stability.md) for the intended released 0.3 contract.
+Use the version-matched package documentation. Qualification of the
+foundation archives does not establish native driver adoption.

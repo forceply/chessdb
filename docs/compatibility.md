@@ -15,13 +15,11 @@ The original repositories retain complete research and benchmark history.
 | Original archive rehearsal | [six-platform workflow](https://github.com/forceply/plybyte/actions/runs/47680244047) |
 
 These are historical qualified sources, not claims that the corresponding
-CBVault/PlyByte registry releases already consume ChessDB. Standalone CI
-uses the exact baseline repositories with their common and GigaChess
-dependencies aligned to the candidate and published 0.4.0 respectively.
-It runs native tests and the preserved plain-text/symbol cross-backend
-annotation fixture, verifying nominal type identity. It does not
-automatically modify downstream repositories. Maintain this matrix as
-new paired revisions are qualified.
+CBVault/PlyByte registry releases already consume ChessDB 0.3. The original
+standalone CI used these baseline repositories with published GigaChess 0.4.0.
+It ran native tests and preserved plain-text/symbol cross-backend annotation
+fixtures, verifying nominal type identity. It did not modify downstream
+repositories.
 
 | Capability | CBVault qualified baseline | PlyByte qualified baseline |
 | --- | --- | --- |
@@ -50,6 +48,24 @@ Rust 1.88 minimum-version test, rustdoc and external crate archive consumer
 passed. Receipts are in evidence/qualification/47686876878.
 The source-level extraction preserves semantics; the new Git/Cargo identity
 has not yet been adopted in downstream authoritative branches.
+
+## 0.3 foundation qualification
+
+The exact GigaChess 0.5.0 archive used for qualification has source
+[251be247](https://github.com/itshak/gigachess-rs/commit/251be2479f586ce07c5610fd2e8c8f65f30ea809)
+and SHA-256
+5c203dc908a19451d351c1429373c31ba51517025138b068de6073cc17c7d9ed.
+
+[Foundation archive qualification 48429584659](https://github.com/forceply/chessdb/actions/runs/48429584659)
+passed all eight jobs at ChessDB 2879b2f, including installed archive
+tests on six OS/architecture configurations and Rust 1.88. The upstream
+archive was reproduced from exact source, not downloaded from crates.io.
+This historical receipt predates the documentation corrections and does
+not assert that either 0.5.0 or 0.3.0 is published. The corrected source
+requires its own archive qualification. Final publication requires actual
+registry identity. The native-driver migration to GigaChess 0.5 and ChessDB
+0.3 remains separate; earlier downstream results are not evidence for
+the migrated drivers.
 
 ## Pre-1.0 migration policy
 

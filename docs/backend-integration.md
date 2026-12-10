@@ -76,7 +76,7 @@ with explicit positive/negative/unknown behavior and independent
 fixtures. Each backend then qualifies its own execution, supported
 scope, exact membership and evidence, cancellation and memory behavior.
 Do not silently expand a capability merely because a common enum variant
-exists. Prefer a single coherent current contract and borrowed static dispatch. Before 1.0 replace obsolete interfaces instead of keeping compatibility shims. See [0.2 migration](migration-v02.md).
+exists. Prefer a single coherent current contract and borrowed static dispatch. Before 1.0 replace obsolete interfaces instead of keeping compatibility shims. See [0.3 migration](migration-v03.md).
 
 For the first coordinated backend implementations see the exact versions
 and qualification links in [compatibility.md](compatibility.md).

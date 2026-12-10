@@ -1,8 +1,8 @@
 # Stable query foundation and additive search extensions
 
-Status: maintainer development policy for the published ChessDB 0.1
-foundation. This policy does not claim that every planned search page
-is implemented. The v0.1.0 registry package and release tag remain immutable.
+Status: maintainer policy for the ChessDB 0.3 contract family. This policy
+does not claim that every planned search page is implemented. Previously
+published registry packages and release tags remain immutable.
 
 ## Pre-1.0 architectural boundary
 

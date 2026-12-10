@@ -6,7 +6,7 @@
 - Predicate-specific annotation inventory capability validation.
 - Independent typed errors for borrowed variation visitors.
 - Move the private PlyByte lane layout out of the common public API.
-- Final dependency qualification targets the proposed GigaChess 0.5.0 safety release; current development builds still use staged 0.4.2.
+- Require GigaChess 0.5.0 with default features disabled; the final release archive identity is pinned in the qualification lockfile.
 
 ### Breaking
 - Canonical move action is GigaChess MoveEvent; remove duplicate move-effect structs.
@@ -28,6 +28,7 @@
 
 ### Performance
 - Stream Unicode folding and recomposition without an intermediate String.
+- Expose typed exact-position state and direct legal en-passant identity, avoiding byte-layout parsing in native consumers.
 
 This release line establishes the shared contract; native driver adoption and
 publication have separate acceptance gates. No compatibility wrappers are promised.
