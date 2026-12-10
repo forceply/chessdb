@@ -17,11 +17,18 @@ do not publish. A release is not established by a Git tag alone.
 3. The existing publishing workflow is Publish approved ChessDB foundation
    (publish-foundation.yml). It validates exact qualification receipts,
    requires the matching version tag in main ancestry, and uses the
-   existing repository publication configuration. The
-   CHESSDB_PUBLICATION_ENABLED repository variable must be enabled by
+   existing repository publication configuration: Trusted Publishing for
+   the already registered chessdb crate, the existing Cargo registry
+   credential for the first publication of chessdb-exec and
+   chessdb-conformance. The CHESSDB_PUBLICATION_ENABLED repository
+   variable must be enabled by
    the maintainer. The workflow uses the crates-io environment; required
    reviewers are controlled by the repository owner in GitHub settings.
+   The current owner configuration requires no deployment reviewers.
+   No additional approval prompt is required after release dispatch.
    Do not place credentials in source, workflow inputs or logs.
+   A newly published crate can adopt Trusted Publishing later after the
+   owner has configured its crates.io publisher.
 4. Dispatch the publication workflow for the matching tag with the exact
    successful staged qualification run ID and publish=true. The three
    crates are published and verified in order. An existing version can

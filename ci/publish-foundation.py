@@ -27,13 +27,19 @@ def verify_registry(item,name,wait=False):
         found=registry(name,item["version"])
         if found is not None:
             assert not found["yanked"] and found["checksum"]==item["sha256"],(name,"registry archive identity")
+            req=urllib.request.Request(f"https://static.crates.io/crates/{name}/{name}-{item['version']}.crate",
+                headers={"User-Agent":"ForcePly ChessDB publication verification (https://github.com/forceply/chessdb)"})
+            with urllib.request.urlopen(req,timeout=30) as f:
+                assert hashlib.sha256(f.read()).hexdigest()==item["sha256"],(name,"downloaded archive identity")
             return True
         if wait:time.sleep(5)
     return False
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("evidence",type=pathlib.Path)
-    p.add_argument("--publish",action="store_true")
+    action=p.add_mutually_exclusive_group()
+    action.add_argument("--publish-crate",choices=ORDER)
+    action.add_argument("--verify-published",action="store_true")
     a=p.parse_args()
     evidence=a.evidence.resolve()
     staged=evidence/"staged-actual-archives"
@@ -54,20 +60,27 @@ def main():
         assert r["qualification"]["actual_archive_tests"] and r["qualification"]["registry_only"]
         for name in ("gigachess",*ORDER):assert r[name]==receipt[name]
     print("Exact foundation archive and seven platform receipts validated:",sha,version)
-    if not a.publish:return
+    if not (a.publish_crate or a.verify_published):return
     assert os.environ.get("GITHUB_REPOSITORY")=="forceply/chessdb"
     assert os.environ.get("GITHUB_REF_TYPE")=="tag"
     assert os.environ.get("GITHUB_REF_NAME")=="v"+version
     run("python3","ci/check-tag.py")
     assert verify_registry(receipt["gigachess"],"gigachess"),"Publish and verify approved GigaChess prerequisite first"
-    for name in ORDER:
+    if a.publish_crate:
+        name=a.publish_crate
+        for prior in ORDER[:ORDER.index(name)]:
+            assert verify_registry(receipt[prior],prior),("missing approved prerequisite",prior)
         if verify_registry(receipt[name],name):
-            print("Already published with exact approved bytes:",name);continue
+            print("Already published with exact approved bytes:",name)
+            return
         run("cargo","package","--locked","--no-verify","-p",name)
         artifact=ROOT/"target/package"/receipt[name]["archive"]
         assert hashfile(artifact)==receipt[name]["sha256"],(name,"reproduced archive mismatch")
         run("cargo","publish","--locked","-p",name)
         assert verify_registry(receipt[name],name,wait=True),(name,"registry confirmation")
+        return
+    for name in ORDER:
+        assert verify_registry(receipt[name],name),("missing approved publication",name)
     # Independent ordinary registry consumer, with empty Cargo home and
     # no temporary registry/path/git replacement.
     with tempfile.TemporaryDirectory(prefix="chessdb-final-registry-") as tmp:

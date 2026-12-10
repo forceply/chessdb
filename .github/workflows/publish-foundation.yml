@@ -42,6 +42,7 @@ jobs:
     permissions:
       contents: write
       actions: read
+      id-token: write
     env:
       RUSTUP_TOOLCHAIN: 1.97.1
       CARGO_INCREMENTAL: 0
@@ -59,10 +60,23 @@ jobs:
         run: |
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/qualified"
-      - name: Publish only the ordered foundation family
+      - name: Trusted Publishing for the existing ChessDB crate
+        id: chessdb-auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
+      - name: Publish the qualified core crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.chessdb-auth.outputs.token }}
+        run: python3 ci/publish-foundation.py "$RUNNER_TEMP/qualified" --publish-crate chessdb
+      - name: Initial publication of the new execution crate
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: python3 ci/publish-foundation.py "$RUNNER_TEMP/qualified" --publish
+        run: python3 ci/publish-foundation.py "$RUNNER_TEMP/qualified" --publish-crate chessdb-exec
+      - name: Initial publication of the new conformance crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: python3 ci/publish-foundation.py "$RUNNER_TEMP/qualified" --publish-crate chessdb-conformance
+      - name: Verify every published archive and independent registry consumer
+        run: python3 ci/publish-foundation.py "$RUNNER_TEMP/qualified" --verify-published
       - name: Create GitHub release only after registry verification
         env:
           GH_TOKEN: ${{ github.token }}
