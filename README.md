@@ -55,7 +55,7 @@ chessdb = "0.3.0"
 
 The 0.3 API is breaking relative to published 0.2.0. No compatibility
 aliases are provided. The 0.3 packages use
-GigaChess 0.5.0 with default features disabled in the common contract.
+GigaChess 0.5.1 with default features disabled in the common contract.
 The 0.3 packages are qualified as a coordinated family; a driver must
 independently qualify its adoption of the new API.
 

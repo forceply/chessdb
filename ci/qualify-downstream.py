@@ -13,6 +13,7 @@ import subprocess
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+STAGED_GIGA = None
 PINS = json.loads((ROOT / "ci/downstream-pins.json").read_text())
 COMMON_VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text())["package"]["version"]
 
@@ -35,11 +36,12 @@ def patch_manifest(path, cb=None):
     after = text[start:].splitlines()[1:]
     assert all(not line.strip() or line.strip().startswith("#") or "=" in line for line in after)
     assert not any(line.strip().startswith("[") for line in after)
-    overrides = {"chessdb": ROOT, "chessdb-exec": ROOT/"crates/chessdb-exec"}
+    overrides = {"chessdb": ROOT, "chessdb-exec": ROOT/"crates/chessdb-exec", "chessdb-conformance": ROOT/"crates/chessdb-conformance"}
+    if STAGED_GIGA is not None:overrides["gigachess"] = STAGED_GIGA
     if cb is not None:
         for name in ("cbvault", "cbvault-format", "cbvault-chess"):
             overrides[name] = cb/"crates"/name
-    # Registry GigaChess 0.4.1 is now published and used by all real candidates.
+    # Use the approved registry GigaChess, or the explicitly selected diagnostic source.
     # Preserve unrelated patch entries; never silently replace them.
     before += "[patch.crates-io]\n"
     for line in after:
@@ -54,12 +56,19 @@ def patch_scid_manifest(path):
     # implementation with its exact source and test suite; do not expose
     # a synthetic public adapter just to exercise a trait.
     text = path.read_text()
-    source = tomllib.loads(text)["dependencies"]
-    for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec")):
+    manifest = tomllib.loads(text)
+    source = {**manifest["dependencies"], **manifest.get("dev-dependencies",{})}
+    for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec"),("chessdb-conformance",ROOT/"crates/chessdb-conformance")):
         assert source[name]["git"].endswith("/chessdb.git")
         text, count = re.subn(r"(?m)^"+re.escape(name)+r" = \{[^\n]+\}$",
                              lambda _: name+" = { path = "+json.dumps(str(local))+" }", text)
         assert count == 1, name
+    if "[patch.crates-io]" in text:
+        start=text.index("[patch.crates-io]")
+        assert not re.search(r"(?m)^\[",text[start+len("[patch.crates-io]"):])
+        text=text[:start]
+    if STAGED_GIGA is not None:
+        text+="\n[patch.crates-io]\ngigachess = { path = "+json.dumps(str(STAGED_GIGA))+" }\n"
     tomllib.loads(text)
     path.write_text(text)
 
@@ -77,18 +86,32 @@ def resolve(manifest):
         assert pathlib.Path(execution[0]["manifest_path"]).resolve() == ROOT/"crates/chessdb-exec/Cargo.toml"
     gc = [p for p in meta["packages"] if p["name"]=="gigachess"]
     assert len(gc)==1 and gc[0]["version"]==PINS["gigachess"],gc
-    assert gc[0]["source"]=="registry+https://github.com/rust-lang/crates.io-index"
+    if STAGED_GIGA is None:
+        assert gc[0]["source"]=="registry+https://github.com/rust-lang/crates.io-index"
+    else:
+        assert pathlib.Path(gc[0]["manifest_path"]).resolve()==STAGED_GIGA/"Cargo.toml"
     return common[0]["id"], gc[0]["id"]
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("scratch", type=pathlib.Path)
     p.add_argument("--registry-gigachess", action="store_true",
-                   help="Compatibility flag; published upstream identity is always required.")
+                   help="Require published upstream identity.")
     p.add_argument("--resolve-only", action="store_true", help="Check exact dependency identities without compiling.")
+    p.add_argument("--staged-gigachess", action="store_true",
+                   help="Diagnostic exact-source upstream override before registry publication.")
     a = p.parse_args()
+    assert not (a.staged_gigachess and a.registry_gigachess)
+    global STAGED_GIGA
     scratch = a.scratch.resolve()
     scratch.mkdir(parents=True, exist_ok=False)
+    if a.staged_gigachess:
+        STAGED_GIGA=scratch/"gigachess"
+        STAGED_GIGA.mkdir()
+        run("git","init","-q",STAGED_GIGA)
+        run("git","-C",STAGED_GIGA,"fetch","--depth=1","https://github.com/itshak/gigachess-rs.git",PINS["gigachess_revision"])
+        run("git","-C",STAGED_GIGA,"checkout","--detach","FETCH_HEAD")
+        assert subprocess.check_output(["git","-C",str(STAGED_GIGA),"rev-parse","HEAD"],text=True).strip()==PINS["gigachess_revision"]
     cb = checkout("cbvault", scratch)
     pb = checkout("plybyte", scratch)
     scid = checkout("scidvault", scratch)
@@ -122,7 +145,7 @@ def main():
     run("cargo","test","--locked","--manifest-path",manifest,"--test","annotation_pair","--test","direct_native")
     run("cargo","test","--locked","--manifest-path",scid/"Cargo.toml","--all-features")
     (scratch/"receipt.json").write_text(json.dumps({"passed":True,"pins":PINS,"common_and_gigachess_ids":ids,
-        "registry_gigachess":True,"chessdb_revision":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()},indent=2)+"\n")
+        "registry_gigachess":STAGED_GIGA is None,"chessdb_revision":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()},indent=2)+"\n")
 
 if __name__ == "__main__":
     main()

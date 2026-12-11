@@ -6,7 +6,7 @@
 - Predicate-specific annotation inventory capability validation.
 - Independent typed errors for borrowed variation visitors.
 - Move the private PlyByte lane layout out of the common public API.
-- Require GigaChess 0.5.0 with default features disabled; the final release archive identity is pinned in the qualification lockfile.
+- Require GigaChess 0.5.1 with default features disabled; the final release archive identity is pinned in the qualification lockfile.
 
 ### Breaking
 - Canonical move action is GigaChess MoveEvent; remove duplicate move-effect structs.

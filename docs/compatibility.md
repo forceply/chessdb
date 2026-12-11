@@ -49,7 +49,7 @@ passed. Receipts are in evidence/qualification/47686876878.
 The source-level extraction preserves semantics; the new Git/Cargo identity
 has not yet been adopted in downstream authoritative branches.
 
-## 0.3 foundation qualification
+## Historical 0.3 foundation qualification against GigaChess 0.5.0
 
 The exact GigaChess 0.5.0 archive used for qualification has source
 [251be247](https://github.com/itshak/gigachess-rs/commit/251be2479f586ce07c5610fd2e8c8f65f30ea809)
@@ -75,3 +75,20 @@ decoder, duplicate query language or compatibility wrappers are retained
 in the new API. See [migration-v02.md](migration-v02.md). Downstream
 qualification must use the exact new consumer revisions, not the historical
 0.1 harness. Do not infer final integration from standalone CI.
+
+## Proposed final GigaChess 0.5.1 dependency
+
+The next 0.3 foundation candidate uses GigaChess 0.5.1, exact source
+76dab009047e4e852b204f230fa4eb25ac49e82c, archive SHA-256
+22c969da2e614fc4d78290ac210ccd406aa9c7d739896bdca9e9d16819118c5c.
+
+The GigaChess package job in
+https://github.com/itshak/gigachess-rs/actions/runs/48728414906
+has verified that exact package. Its performance qualification and actual
+registry publication are separate gates. The new ChessDB archives must
+pass their own staged qualification and the published prerequisite must
+match the approved bytes before the foundation is released.
+
+Earlier 0.5.0-linked receipts are historical and remain valid for their
+exact source. Native driver adoption still requires coherent source,
+dependency identity, correctness and performance qualification.

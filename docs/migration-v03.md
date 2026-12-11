@@ -9,7 +9,7 @@ Drivers can implement native execution without the reference execution
 crate. Applications must not depend on its internal planner structures.
 
 Update the complete dependency family together and verify a single public
-GigaChess/ChessDB crate identity in Cargo's resolved graph. Use GigaChess 0.5.0 with default features disabled. Temporary Git
+GigaChess/ChessDB crate identity in Cargo's resolved graph. Use GigaChess 0.5.1 with default features disabled. Temporary Git
 dependencies and registry staging are development-only; final consumers
 must use the published packages. GigaChess Square fields are private;
 use the public constructor and index accessor rather than tuple construction

@@ -1,8 +1,8 @@
 {
-  "cbvault": "dabeae6e1459986bd71819db1d0f36a6ac0ca476",
-  "plybyte": "1f92e6f3f938a697de44004e0c18b745930cf81a",
-  "gigachess": "0.4.1",
-  "gigachess_revision": "d7aa8387acf9ed6e838248e6b3607b377ce652af",
+  "cbvault": "93d2d80f20944b1ec37df0a64d99acaeb4696658",
+  "plybyte": "77c6dd4b346c0269262a3698892831004b6552a2",
+  "gigachess": "0.5.1",
+  "gigachess_revision": "76dab009047e4e852b204f230fa4eb25ac49e82c",
   "common_baseline": "e129543eaa1038871066cfd609203b9af9990a0f",
-  "scidvault": "53b3eb7bb6d9dcf0412572d79a17f9dd72d8069e"
+  "scidvault": "fc3e6346b1c4410cb88c26e8fc5ee736d18c5f1d"
 }

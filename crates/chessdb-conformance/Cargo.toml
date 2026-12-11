@@ -11,6 +11,6 @@ include = ["/src/**", "/tests/**", "/examples/**", "/Cargo.toml", "/Cargo.lock",
 [dependencies]
 chessdb = { path = "../..", version = "0.3.0", default-features = false }
 [dev-dependencies]
-gigachess = { version = "0.5.0", default-features = false }
+gigachess = { version = "0.5.1", default-features = false }
 
 chessdb-exec = { path = "../chessdb-exec", version = "0.3.0" }
