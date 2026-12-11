@@ -1454,3 +1454,56 @@ eligibility test correctly refuses. All four modified YAML files parse;
 Python release scripts compile. ScidVault workflow not positively
 qualified or enabled. Keep independent driver acceptance requirements.
 None of the driver preparation branches merged into main.
+
+
+### Coordinated GigaChess 0.5.1 adoption request
+
+Owner requested publication of latest GigaChess changes as 0.5.1 and
+adoption by ChessDB and relevant native libraries. Published 0.5.0
+remains immutable and verified. The completed post050 SEE candidate
+e05d93d3 contains direct FEN piece-byte lookup, reuse of already
+validated SAN admission in movetext replay, and no-recapture SEE
+termination. It passed correctness and 35,445-line witnesses, but
+48679629854 had 20 adverse cells against 0.4.1. The isolated event
+probe 4f0b02af is not integrated because of additional SEE regressions.
+
+GigaChess experiment/final-051-registry initial c8509bd2 superseded by
+76dab009047e4e852b204f230fa4eb25ac49e82c (artifact name correction).
+Both contain same runtime; version, lock and release documentation
+updated; exact 0.5.1 qualification against actual published 0.5.0
+source 251be247 rather than 0.4.1. 48727965020 cancelled after package
+passed because output artifact label retained 0.5.0. Corrected
+[48728414906](https://github.com/itshak/gigachess-rs/actions/runs/48728414906)
+package SUCCESS, actual artifact downloaded and checksum/VCS verified:
+22c969da2e614fc4d78290ac210ccd406aa9c7d739896bdca9e9d16819118c5c.
+Strict 12-configuration timing gate unchanged, previous version-specific
+0.5.0 exception not extended. First completed ARM64 PEXT-enabled
+fallback job 149791532860 failed: ordinary move SEE 0.876948
+[0.875076,0.878441], validated capture event [1.112421,1.117250],
+render FEN [1.032949,1.042538], smaller make-undo/checked/attacker flags.
+No publication/tag/main update; further receipt assessment required.
+
+ChessDB 0.3 exact previous 0.5.0 foundation a913f90 preserved,
+general CI 48724540730 8/9 success; only native harness failed old
+chessdb ^0.2.1 resolution. Isolated experiment/adopt-gigachess-051
+0f6affb7c8c676a7198ef985cf5fd9ca71cc7c3c updates all three manifests,
+actual archive lock checksum, staged registry workflow, release
+verifier, docs, downstream pins; no common runtime code changes.
+New eight-job archive qualification 48729177424 and staged source
+native integration 48729177644 submitted. Diagnostic staged path
+is explicitly not registry-only final integration.
+
+Isolated native migration branches experiment/adopt-gigachess-051:
+CBVault 93d2d80f20944b1ec37df0a64d99acaeb4696658 from publication
+policy/qualified archive branch, ScidVault fc3e6346b1c4410cb88c26e8fc5ee736d18c5f1d
+from phase1 publication policy branch, PlyByte 77c6dd4b346c0269262a3698892831004b6552a2
+from publication policy. Updated active version demands and temporary
+exact source overrides; public Square constructor/accessor migration,
+typed errors for invalid raw coordinates, canonical paired consumer.
+Stale prior locks retained explicitly until diagnostic resolution;
+do not publish these development manifests. No original worktrees,
+historical research harnesses, ScidVault Room2 branches, application
+production dependencies, or main branches modified. Final registry-only
+locks, cross-platform native acceptance, CBVault consolidation and
+application adoption remain separate. All substantial tests/benchmarks
+submitted on GitHub-hosted CI.
