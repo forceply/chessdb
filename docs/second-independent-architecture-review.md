@@ -1507,3 +1507,56 @@ production dependencies, or main branches modified. Final registry-only
 locks, cross-platform native acceptance, CBVault consolidation and
 application adoption remain separate. All substantial tests/benchmarks
 submitted on GitHub-hosted CI.
+
+
+### GigaChess 0.5.1 published; ChessDB final native integration established
+
+Owner approved proceeding with the documented patch-release trade-offs.
+Exact 76dab009 qualification 48728414906 completed: 174 improved,
+39 adverse and 63 inconclusive cells vs published 0.5.0. All twelve
+35445-line native witnesses match; all preceding correctness steps
+and exact package verification passed. Full paired artifacts recovered.
+Ordinary move SEE median reduction 6.4–16.4%, promotion move SEE
+14.6–28.2%, FEN parse 11.3–29.6%. Principal adverse cells:
+ARM64 PEXT fallback validated events +11.54%, Linux x64 Magic checked
+replay +8.74%, Intel Mac Magic xray +8.64%, Linux x64 Magic xray
++6.17%, Linux x64 PEXT trusted replay +3.42%. Apple Silicon PEXT
+fallback trusted replay +6.44% point estimate inconclusive.
+No assertion of universal improvement.
+
+Main 00e6f88de63334d4bcafa4814c63064afcce2835 adds exact
+version-specific 39-flag approval and release notes only relative to
+qualified source. Tag v0.5.1 points to exact 76dab009.
+[Release 48780409348](https://github.com/itshak/gigachess-rs/actions/runs/48780409348)
+SUCCESS: verification, dry-run, Trusted Publishing and byte parity.
+Published 2026-12-11T12:15:00Z. Registry index non-yanked and separate
+archive download SHA256
+22c969da2e614fc4d78290ac210ccd406aa9c7d739896bdca9e9d16819118c5c
+matches qualified bytes. Published 0.5.0 remains unchanged.
+
+ChessDB exact 67f8acfa23d9ea201760db11d12b3498d3ad1d26
+after correcting PlyByte native square accessor uses GigaChess 0.5.1
+throughout all three foundation manifests. Staged archive 48729435871
+8/8 SUCCESS; exact all seven platform receipts independently verified.
+Staged native integration 48729435891 SUCCESS: 248 passed, three ignored
+(sum reported test groups: CBVault 137, PlyByte 42, external paired
+consumer 5, ScidVault 64).
+Use the per-group actual log counts rather than any rounded total.
+Registry-based general CI 48780788979 at checkpoint native integration
+SUCCESS, eight of nine jobs complete success, Intel Mac contract running.
+Native source pins: CBVault 93d2d80, PlyByte 5c7c8a0, ScidVault fc3e634.
+This qualifies integrated source contracts with published GigaChess,
+not final registry-only driver releases. Development overrides and
+stale committed driver locks must still be removed during their release
+qualification.
+
+Qualified foundation archive SHA256:
+chessdb 8dc8570d6766b9c954cf18e99d34c6880c100d51e196e4866048b5ee8562e5b1
+chessdb-exec 0ec604c0c03a809bf29b3d0b9999536114c7899fac481ade2c4747a8925a3d90
+chessdb-conformance 784eedf6658fa26e519c9251253f1f5e6286f34693635b74d59f9c2db8ccf997
+Prepared history reconciliation 858e2bc8e038c82f2a4796690b0593611427ae9a
+on experiment/030-publication-integration. Both original main
+b9e68bb and 67f8acf are ancestors; tree identical to exact qualified
+source (163959e31996f00acde1abd4539ea56d275469de). Preserve tag identity
+as 67f8acf when publishing. At this checkpoint no ChessDB tag or
+publication; main still b9e68bb and existing enablement variable false.
