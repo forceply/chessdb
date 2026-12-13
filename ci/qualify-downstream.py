@@ -33,9 +33,18 @@ def patch_manifest(path, cb=None):
     text = path.read_text()
     start = text.index("[patch.crates-io]")
     before = text[:start]
-    after = text[start:].splitlines()[1:]
-    assert all(not line.strip() or line.strip().startswith("#") or "=" in line for line in after)
-    assert not any(line.strip().startswith("[") for line in after)
+    rest_lines = text[start:].splitlines()[1:]
+    patch_lines = []
+    tail_lines = []
+    in_tail = False
+    for line in rest_lines:
+        if not in_tail and line.strip().startswith("["):
+            in_tail = True
+        if in_tail:
+            tail_lines.append(line)
+        else:
+            patch_lines.append(line)
+    assert all(not line.strip() or line.strip().startswith("#") or "=" in line for line in patch_lines)
     overrides = {"chessdb": ROOT, "chessdb-exec": ROOT/"crates/chessdb-exec", "chessdb-conformance": ROOT/"crates/chessdb-conformance"}
     if STAGED_GIGA is not None:overrides["gigachess"] = STAGED_GIGA
     if cb is not None:
@@ -44,10 +53,12 @@ def patch_manifest(path, cb=None):
     # Use the approved registry GigaChess, or the explicitly selected diagnostic source.
     # Preserve unrelated patch entries; never silently replace them.
     before += "[patch.crates-io]\n"
-    for line in after:
+    for line in patch_lines:
         if "=" not in line or line.split("=", 1)[0].strip() not in {*overrides, "gigachess"}:
             before += line + "\n"
     before += "".join(n+" = { path = "+json.dumps(str(p))+" }\n" for n,p in overrides.items())
+    if tail_lines:
+        before += "\n" + "\n".join(tail_lines) + "\n"
     tomllib.loads(before)
     path.write_text(before)
 
