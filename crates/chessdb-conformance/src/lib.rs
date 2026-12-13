@@ -476,7 +476,19 @@ where
                 ));
             }
 
-            cancel.cancel();
+            Ok(())
+        })();
+        Ok(result)
+    })
+    .map_err(Failure::Driver)??;
+
+    // Scope 2b: in-scope cancellation must fail every prepared operation with Cancelled,
+    // and transactional drivers may also reject the enclosing read scope on exit with Cancelled.
+    let cancel_scope = Cancel::default();
+    let one = PageRequest::new(1).unwrap();
+    let cancel_outcome = db.read(&cancel_scope, |s| {
+        let result = (|| {
+            cancel_scope.cancel();
             if !matches!(
                 s.prepared_opening_count(&prepared),
                 Err(e) if e.kind() == ErrorKind::Cancelled
@@ -499,8 +511,12 @@ where
             Ok(())
         })();
         Ok(result)
-    })
-    .map_err(Failure::Driver)??;
+    });
+    match cancel_outcome {
+        Ok(inner) => inner?,
+        Err(e) if e.kind() == ErrorKind::Cancelled => {}
+        Err(e) => return Err(Failure::Driver(e)),
+    }
 
     // Scope 3: cancelled operations in Scope 2 must not poison the owned handle.
     db.read(&Cancel::default(), |s| {
