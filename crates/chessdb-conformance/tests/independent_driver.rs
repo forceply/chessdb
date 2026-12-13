@@ -17,6 +17,8 @@ struct Independent {
     records: BTreeMap<GameId, PlayableRecord>,
     deleted: std::collections::BTreeSet<GameId>,
     snapshot: q::Snapshot,
+    reject_cancelled_read_exit: bool,
+    bad_cancel_operation: Option<&'static str>,
 }
 struct FixtureSession<'a>(&'a Independent, &'a Cancel);
 struct IdOnly;
@@ -111,7 +113,11 @@ impl Database for Independent {
         operation: impl FnOnce(&FixtureSession<'_>) -> Result<T, Error>,
     ) -> Result<T, Error> {
         cancel.check()?;
-        operation(&FixtureSession(self, cancel))
+        let result = operation(&FixtureSession(self, cancel));
+        if self.reject_cancelled_read_exit {
+            cancel.check()?;
+        }
+        result
     }
 }
 fn fixture() -> Independent {
@@ -148,6 +154,8 @@ fn fixture() -> Independent {
             source: [7; 16],
             generation: 3,
         },
+        reject_cancelled_read_exit: false,
+        bad_cancel_operation: None,
     }
 }
 fn browse_all<D: Database>(db: &D) -> Result<Vec<GameId>, D::Error>
@@ -438,6 +446,9 @@ impl chessdb::read::PreparedOpeningExplorer for FixtureSession<'_> {
         target: &q::ExactPosition,
         limits: chessdb::read::OpeningPreparationLimits,
     ) -> Result<Self::Prepared, Error> {
+        if self.0.bad_cancel_operation == Some("prepare") && self.1.check().is_err() {
+            return Err(Error::Unsupported("injected cancellation fault"));
+        }
         self.1.check()?;
         let selection = query.clone().with_sort(q::Sort::Id);
         q::validate_capabilities(&selection, &ExplorerCaps)?;
@@ -481,6 +492,9 @@ impl chessdb::read::PreparedOpeningExplorer for FixtureSession<'_> {
     }
 
     fn prepared_opening_count(&self, prepared: &Self::Prepared) -> Result<u64, Error> {
+        if self.0.bad_cancel_operation == Some("count") && self.1.check().is_err() {
+            return Ok(0);
+        }
         self.1.check()?;
         let cancelled = || self.1.check().is_err();
         Ok(prepared.count(self.snapshot(), q::Cancellation(Some(&cancelled)))?)
@@ -490,6 +504,9 @@ impl chessdb::read::PreparedOpeningExplorer for FixtureSession<'_> {
         &self,
         prepared: &Self::Prepared,
     ) -> Result<q::OpeningStatistics, Error> {
+        if self.0.bad_cancel_operation == Some("statistics") && self.1.check().is_err() {
+            return Err(Error::Unsupported("injected cancellation fault"));
+        }
         self.1.check()?;
         let cancelled = || self.1.check().is_err();
         Ok(prepared.statistics(
@@ -514,6 +531,9 @@ impl chessdb::read::PreparedOpeningExplorer for FixtureSession<'_> {
         target: &q::ExactPosition,
         request: &q::PageRequest,
     ) -> Result<q::OpeningRows, Error> {
+        if self.0.bad_cancel_operation == Some("rows") && self.1.check().is_err() {
+            return Err(Error::Unsupported("injected cancellation fault"));
+        }
         self.1.check()?;
         let cancelled = || self.1.check().is_err();
         Ok(prepared.rows(
@@ -1177,25 +1197,39 @@ fn prepared_opening_conformance_and_fault_isolation() {
         ),
     ]);
 
-    check_prepared_opening(
-        &db,
-        &GoldenPreparedOpening {
-            opening: GoldenOpening {
-                query: &query,
-                target: &target,
-                rows: &rows,
-                continuations: &continuations,
-            },
-            additional_sorts: &[
-                q::Sort::WhiteEloDescending,
-                q::Sort::BlackEloDescending,
-                q::Sort::StrongestDescending,
-            ],
-            mismatch_target: &mismatch_target,
-            stale_database: Some(&stale),
+    let golden = GoldenPreparedOpening {
+        opening: GoldenOpening {
+            query: &query,
+            target: &target,
+            rows: &rows,
+            continuations: &continuations,
         },
-    )
-    .unwrap();
+        additional_sorts: &[
+            q::Sort::WhiteEloDescending,
+            q::Sort::BlackEloDescending,
+            q::Sort::StrongestDescending,
+        ],
+        mismatch_target: &mismatch_target,
+        stale_database: Some(&stale),
+    };
+    check_prepared_opening(&db, &golden).unwrap();
+
+    // A transactional read may reject its outer scope after the callback has
+    // already observed cancellation. It must never mask an invalid inner result.
+    db.reject_cancelled_read_exit = true;
+    check_prepared_opening(&db, &golden).unwrap();
+    for fault in ["count", "statistics", "rows", "prepare"] {
+        db.bad_cancel_operation = Some(fault);
+        assert!(
+            matches!(
+                check_prepared_opening(&db, &golden),
+                Err(chessdb_conformance::Failure::Contract(_))
+            ),
+            "outer Cancelled masked injected {fault} fault"
+        );
+    }
+    db.bad_cancel_operation = None;
+    db.reject_cancelled_read_exit = false;
 
     // Unrelated metadata fault isolation: an undecodable WhiteElo or Score does not
     // fail membership preparation, count, or Sort::Id pagination, while failing

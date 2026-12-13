@@ -482,40 +482,60 @@ where
     })
     .map_err(Failure::Driver)??;
 
-    // Scope 2b: in-scope cancellation must fail every prepared operation with Cancelled,
-    // and transactional drivers may also reject the enclosing read scope on exit with Cancelled.
+    // Scope 2b: an outer transaction may discard the callback result on cancellation.
+    // Record all four operation observations outside the callback so a fail-closed
+    // read exit cannot mask a broken operation or a callback that never ran.
     let cancel_scope = Cancel::default();
     let one = PageRequest::new(1).unwrap();
+    let mut cancellation_checks = None;
     let cancel_outcome = db.read(&cancel_scope, |s| {
-        let result = (|| {
-            cancel_scope.cancel();
-            if !matches!(
-                s.prepared_opening_count(&prepared),
-                Err(e) if e.kind() == ErrorKind::Cancelled
-            ) || !matches!(
-                s.prepared_opening_statistics(&prepared),
-                Err(e) if e.kind() == ErrorKind::Cancelled
-            ) || !matches!(
-                s.prepared_opening_rows(&prepared, golden.opening.query, golden.opening.target, &one),
-                Err(e) if e.kind() == ErrorKind::Cancelled
-            ) || !matches!(
-                s.prepare_opening(
-                    golden.opening.query,
-                    golden.opening.target,
-                    OpeningPreparationLimits::default(),
+        cancel_scope.cancel();
+        cancellation_checks = Some([
+            (
+                matches!(
+                    s.prepared_opening_count(&prepared),
+                    Err(e) if e.kind() == ErrorKind::Cancelled
                 ),
-                Err(e) if e.kind() == ErrorKind::Cancelled
-            ) {
-                return Err(bad("cancelled prepared opening classification"));
-            }
-            Ok(())
-        })();
-        Ok(result)
+                "cancelled prepared opening count classification",
+            ),
+            (
+                matches!(
+                    s.prepared_opening_statistics(&prepared),
+                    Err(e) if e.kind() == ErrorKind::Cancelled
+                ),
+                "cancelled prepared opening statistics classification",
+            ),
+            (
+                matches!(
+                    s.prepared_opening_rows(&prepared, golden.opening.query, golden.opening.target, &one),
+                    Err(e) if e.kind() == ErrorKind::Cancelled
+                ),
+                "cancelled prepared opening rows classification",
+            ),
+            (
+                matches!(
+                    s.prepare_opening(
+                        golden.opening.query,
+                        golden.opening.target,
+                        OpeningPreparationLimits::default(),
+                    ),
+                    Err(e) if e.kind() == ErrorKind::Cancelled
+                ),
+                "cancelled opening preparation classification",
+            ),
+        ]);
+        Ok(())
     });
     match cancel_outcome {
-        Ok(inner) => inner?,
+        Ok(()) => {}
         Err(e) if e.kind() == ErrorKind::Cancelled => {}
         Err(e) => return Err(Failure::Driver(e)),
+    }
+    let checks = cancellation_checks.ok_or_else(|| bad("cancelled read callback not observed"))?;
+    for (passed, message) in checks {
+        if !passed {
+            return Err(bad(message));
+        }
     }
 
     // Scope 3: cancelled operations in Scope 2 must not poison the owned handle.
