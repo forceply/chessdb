@@ -32,15 +32,12 @@ pub struct CompiledBoard(Expr<BoardOp>, bool, bool, usize);
 impl CompiledBoard {
     pub fn new(expr: &Expr<BoardAtom>) -> Result<Self> {
         expr.validate(BoardAtom::validate)?;
-        let mut checkers = false;
+        let checkers = false;
         let mut material_bounds = false;
         let mut material_slots = 0;
         let compiled = expr.compile(&mut |a| {
             Ok(match a {
-                BoardAtom::Exact(p) => {
-                    checkers = true;
-                    BoardOp::Exact(p.clone())
-                }
+                BoardAtom::Exact(p) => BoardOp::Exact(p.clone()),
                 BoardAtom::Fragment(f) => BoardOp::Fragment(matcher::Pattern::new(f)?),
                 BoardAtom::Material(m) => {
                     material_bounds = true;
@@ -226,6 +223,12 @@ pub struct MaterialExistence<'a> {
     material: &'a crate::material::Material,
     window: Window,
 }
+impl<'a> Clone for MaterialExistence<'a> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl Copy for MaterialExistence<'_> {}
 impl<'a> MaterialExistence<'a> {
     pub fn state(&self, start: &Board) -> MaterialExistenceState<'a> {
         MaterialExistenceState {
@@ -251,15 +254,19 @@ pub struct MaterialExistenceState<'a> {
     done: bool,
 }
 impl MaterialExistenceState<'_> {
+    #[inline]
     pub fn found(&self) -> bool {
         self.found
     }
+    #[inline]
     pub fn done(&self) -> bool {
         self.done
     }
-    /// Native contiguous replay, including the initial and terminal board.
+    /// Observe a board position without requiring the outgoing move word.
+    /// Pair with [`Self::advance_move`] when transitioning to the next ply
+    /// so native decoders never copy a 96-byte `Board` per ply.
     #[inline]
-    pub fn observe(&mut self, b: &Board, ply: u32, next: Option<u16>) {
+    pub fn observe_board(&mut self, b: &Board, ply: u32) {
         if self.done {
             return;
         }
@@ -281,10 +288,330 @@ impl MaterialExistenceState<'_> {
         }
         if !matched && self.cache.hopeless(self.material, b, self.epochs) {
             self.done = true;
+        }
+    }
+    /// Advance material transition epochs from the pre-move board and move word.
+    #[inline]
+    pub fn advance_move(&mut self, before: &Board, word: u16) {
+        if !self.done {
+            self.epochs.advance(before, word);
+        }
+    }
+    /// Native contiguous replay, including the initial and terminal board.
+    #[inline]
+    pub fn observe(&mut self, b: &Board, ply: u32, next: Option<u16>) {
+        self.observe_board(b, ply);
+        if let Some(word) = next {
+            self.advance_move(b, word);
+        }
+    }
+}
+
+/// Specialized stack-resident mainline ID-only execution of one positive
+/// fragment existential. Shares matching, numbering and persistence with [`ReplayState`].
+#[derive(Clone, Copy)]
+pub struct FragmentExistence<'a> {
+    pattern: &'a matcher::Pattern,
+    window: Window,
+}
+impl<'a> FragmentExistence<'a> {
+    pub fn state(&self, start: &Board) -> FragmentExistenceState<'a> {
+        FragmentExistenceState {
+            pattern: self.pattern,
+            window: self.window,
+            labels: MoveLabels::new(start),
+            persistence: Persistence::default(),
+            found: false,
+            done: false,
+        }
+    }
+}
+pub struct FragmentExistenceState<'a> {
+    pattern: &'a matcher::Pattern,
+    window: Window,
+    labels: MoveLabels,
+    persistence: Persistence,
+    found: bool,
+    done: bool,
+}
+impl FragmentExistenceState<'_> {
+    #[inline]
+    pub fn found(&self) -> bool {
+        self.found
+    }
+    #[inline]
+    pub fn done(&self) -> bool {
+        self.done
+    }
+    #[inline]
+    pub fn observe_board(&mut self, b: &Board, ply: u32) {
+        if self.done {
             return;
         }
+        let label = self.labels.at(ply, self.window.numbering());
+        if label > u32::from(self.window.last()) {
+            self.done = true;
+            return;
+        }
+        let matched = label >= u32::from(self.window.first()) && self.pattern.holds(b);
+        if self
+            .persistence
+            .observe(self.window, ply, label, matched)
+            .is_some()
+        {
+            self.found = true;
+            self.done = true;
+        }
+    }
+    #[inline]
+    pub fn observe(&mut self, b: &Board, ply: u32, _next: Option<u16>) {
+        self.observe_board(b, ply);
+    }
+}
+
+/// Specialized stack-resident mainline ID-only execution of one positive
+/// exact-position existential.
+#[derive(Clone, Copy)]
+pub struct ExactExistence<'a> {
+    target: &'a ExactPosition,
+    window: Window,
+}
+impl<'a> ExactExistence<'a> {
+    pub fn state(&self, start: &Board) -> ExactExistenceState<'a> {
+        ExactExistenceState {
+            target: self.target,
+            window: self.window,
+            labels: MoveLabels::new(start),
+            persistence: Persistence::default(),
+            found: false,
+            done: false,
+        }
+    }
+}
+pub struct ExactExistenceState<'a> {
+    target: &'a ExactPosition,
+    window: Window,
+    labels: MoveLabels,
+    persistence: Persistence,
+    found: bool,
+    done: bool,
+}
+impl ExactExistenceState<'_> {
+    #[inline]
+    pub fn found(&self) -> bool {
+        self.found
+    }
+    #[inline]
+    pub fn done(&self) -> bool {
+        self.done
+    }
+    #[inline]
+    pub fn observe_board(&mut self, b: &Board, ply: u32) {
+        if self.done {
+            return;
+        }
+        let label = self.labels.at(ply, self.window.numbering());
+        if label > u32::from(self.window.last()) {
+            self.done = true;
+            return;
+        }
+        let matched = label >= u32::from(self.window.first()) && self.target.holds(b);
+        if self
+            .persistence
+            .observe(self.window, ply, label, matched)
+            .is_some()
+        {
+            self.found = true;
+            self.done = true;
+        }
+    }
+    #[inline]
+    pub fn observe(&mut self, b: &Board, ply: u32, _next: Option<u16>) {
+        self.observe_board(b, ply);
+    }
+}
+
+/// Specialized stack-resident mainline ID-only execution of an independent
+/// two-clause conjunction `Exists(Fragment) AND Exists(Material)`, terminating
+/// as soon as either required clause becomes impossible/expired or both match.
+#[derive(Clone, Copy)]
+pub struct CombinedFragmentMaterial<'a> {
+    pattern: &'a matcher::Pattern,
+    fragment_window: Window,
+    material: &'a crate::material::Material,
+    material_window: Window,
+}
+impl<'a> CombinedFragmentMaterial<'a> {
+    pub fn state(&self, start: &Board) -> CombinedFragmentMaterialState<'a> {
+        CombinedFragmentMaterialState {
+            pattern: self.pattern,
+            fragment_window: self.fragment_window,
+            fragment_persistence: Persistence::default(),
+            fragment_found: false,
+            material: self.material,
+            material_window: self.material_window,
+            material_persistence: Persistence::default(),
+            material_found: false,
+            labels: MoveLabels::new(start),
+            cache: MaterialCache::default(),
+            epochs: MaterialEpochs::default(),
+            done: false,
+        }
+    }
+}
+pub struct CombinedFragmentMaterialState<'a> {
+    pattern: &'a matcher::Pattern,
+    fragment_window: Window,
+    fragment_persistence: Persistence,
+    fragment_found: bool,
+    material: &'a crate::material::Material,
+    material_window: Window,
+    material_persistence: Persistence,
+    material_found: bool,
+    labels: MoveLabels,
+    cache: MaterialCache,
+    epochs: MaterialEpochs,
+    done: bool,
+}
+impl CombinedFragmentMaterialState<'_> {
+    #[inline]
+    pub fn found(&self) -> bool {
+        self.fragment_found && self.material_found
+    }
+    #[inline]
+    pub fn done(&self) -> bool {
+        self.done
+    }
+    #[inline]
+    pub fn observe_board(&mut self, b: &Board, ply: u32) {
+        if self.done {
+            return;
+        }
+        if !self.fragment_found {
+            let flabel = self.labels.at(ply, self.fragment_window.numbering());
+            if flabel > u32::from(self.fragment_window.last()) {
+                self.done = true;
+                return;
+            }
+            let fmatched =
+                flabel >= u32::from(self.fragment_window.first()) && self.pattern.holds(b);
+            if self
+                .fragment_persistence
+                .observe(self.fragment_window, ply, flabel, fmatched)
+                .is_some()
+            {
+                self.fragment_found = true;
+                if self.material_found {
+                    self.done = true;
+                    return;
+                }
+            }
+        }
+        if !self.material_found {
+            let mlabel = self.labels.at(ply, self.material_window.numbering());
+            if mlabel > u32::from(self.material_window.last()) {
+                self.done = true;
+                return;
+            }
+            let mmatched = mlabel >= u32::from(self.material_window.first())
+                && self.cache.holds(self.material, b, self.epochs);
+            if self
+                .material_persistence
+                .observe(self.material_window, ply, mlabel, mmatched)
+                .is_some()
+            {
+                self.material_found = true;
+                if self.fragment_found {
+                    self.done = true;
+                }
+            } else if !mmatched && self.cache.hopeless(self.material, b, self.epochs) {
+                self.done = true;
+            }
+        }
+    }
+    #[inline]
+    pub fn advance_move(&mut self, before: &Board, word: u16) {
+        if !self.done && !self.material_found {
+            self.epochs.advance(before, word);
+        }
+    }
+    #[inline]
+    pub fn observe(&mut self, b: &Board, ply: u32, next: Option<u16>) {
+        self.observe_board(b, ply);
         if let Some(word) = next {
-            self.epochs.advance(b, word);
+            self.advance_move(b, word);
+        }
+    }
+}
+
+/// Unified stack-resident mainline ID-only kernel for common 1- and 2-clause
+/// board queries (including residual board plans once top-level metadata holds).
+#[derive(Clone, Copy)]
+pub enum MainlineKernel<'a> {
+    Material(MaterialExistence<'a>),
+    Fragment(FragmentExistence<'a>),
+    Exact(ExactExistence<'a>),
+    CombinedFragmentMaterial(CombinedFragmentMaterial<'a>),
+}
+impl<'a> MainlineKernel<'a> {
+    pub fn state(self, start: &Board) -> MainlineKernelState<'a> {
+        match self {
+            Self::Material(k) => MainlineKernelState::Material(k.state(start)),
+            Self::Fragment(k) => MainlineKernelState::Fragment(k.state(start)),
+            Self::Exact(k) => MainlineKernelState::Exact(k.state(start)),
+            Self::CombinedFragmentMaterial(k) => {
+                MainlineKernelState::CombinedFragmentMaterial(k.state(start))
+            }
+        }
+    }
+}
+pub enum MainlineKernelState<'a> {
+    Material(MaterialExistenceState<'a>),
+    Fragment(FragmentExistenceState<'a>),
+    Exact(ExactExistenceState<'a>),
+    CombinedFragmentMaterial(CombinedFragmentMaterialState<'a>),
+}
+impl MainlineKernelState<'_> {
+    #[inline]
+    pub fn found(&self) -> bool {
+        match self {
+            Self::Material(s) => s.found(),
+            Self::Fragment(s) => s.found(),
+            Self::Exact(s) => s.found(),
+            Self::CombinedFragmentMaterial(s) => s.found(),
+        }
+    }
+    #[inline]
+    pub fn done(&self) -> bool {
+        match self {
+            Self::Material(s) => s.done(),
+            Self::Fragment(s) => s.done(),
+            Self::Exact(s) => s.done(),
+            Self::CombinedFragmentMaterial(s) => s.done(),
+        }
+    }
+    #[inline]
+    pub fn observe_board(&mut self, b: &Board, ply: u32) {
+        match self {
+            Self::Material(s) => s.observe_board(b, ply),
+            Self::Fragment(s) => s.observe_board(b, ply),
+            Self::Exact(s) => s.observe_board(b, ply),
+            Self::CombinedFragmentMaterial(s) => s.observe_board(b, ply),
+        }
+    }
+    #[inline]
+    pub fn advance_move(&mut self, before: &Board, word: u16) {
+        match self {
+            Self::Material(s) => s.advance_move(before, word),
+            Self::CombinedFragmentMaterial(s) => s.advance_move(before, word),
+            Self::Fragment(_) | Self::Exact(_) => {}
+        }
+    }
+    #[inline]
+    pub fn observe(&mut self, b: &Board, ply: u32, next: Option<u16>) {
+        self.observe_board(b, ply);
+        if let Some(word) = next {
+            self.advance_move(b, word);
         }
     }
 }
@@ -666,6 +993,124 @@ struct Clause {
     positive: bool,
 }
 
+/// Seven-valued monotonic domain for flat, non-recursive, left-to-right
+/// error-preserving Boolean replay termination:
+/// - `YES` (0): constant `Ok(Truth::Yes)` for all remaining replay continuations.
+/// - `NO` (1): constant `Ok(Truth::No)` for all remaining replay continuations.
+/// - `YES_ERR` (2): constant `Ok(Truth::Yes)` or `Err(e)`, invariant to remaining replay.
+/// - `NO_ERR` (3): constant `Ok(Truth::No)` or `Err(e)`, invariant to remaining replay.
+/// - `EXT_CONST` (4): constant metadata/annotation outcome, invariant to remaining replay.
+/// - `PEND_PURE` (5): pure board/terminal subexpression (`Ok(Yes)` or `Ok(No)`), still unsettled.
+/// - `UNSETTLED` (6): outcome or error reachability may still depend on remaining replay.
+mod bstate {
+    pub const YES: u8 = 0;
+    pub const NO: u8 = 1;
+    pub const YES_ERR: u8 = 2;
+    pub const NO_ERR: u8 = 3;
+    pub const EXT_CONST: u8 = 4;
+    pub const PEND_PURE: u8 = 5;
+    pub const UNSETTLED: u8 = 6;
+
+    pub const NOT: [u8; 7] = [
+        NO,        // !YES
+        YES,       // !NO
+        NO_ERR,    // !YES_ERR
+        YES_ERR,   // !NO_ERR
+        EXT_CONST, // !EXT_CONST
+        PEND_PURE, // !PEND_PURE
+        UNSETTLED, // !UNSETTLED
+    ];
+
+    pub const AND: [[u8; 7]; 7] = [
+        // lhs = YES: identity
+        [YES, NO, YES_ERR, NO_ERR, EXT_CONST, PEND_PURE, UNSETTLED],
+        // lhs = NO: short-circuits rhs
+        [NO, NO, NO, NO, NO, NO, NO],
+        // lhs = YES_ERR
+        [
+            YES_ERR, NO_ERR, YES_ERR, NO_ERR, EXT_CONST, UNSETTLED, UNSETTLED,
+        ],
+        // lhs = NO_ERR: short-circuits rhs if lhs did not error
+        [NO_ERR, NO_ERR, NO_ERR, NO_ERR, NO_ERR, NO_ERR, NO_ERR],
+        // lhs = EXT_CONST: if rhs is NO/NO_ERR, outcome is invariant NO_ERR
+        [
+            EXT_CONST, NO_ERR, EXT_CONST, NO_ERR, EXT_CONST, UNSETTLED, UNSETTLED,
+        ],
+        // lhs = PEND_PURE: if rhs is pure NO, both Yes/No branches yield Ok(No)
+        [
+            PEND_PURE, NO, UNSETTLED, UNSETTLED, UNSETTLED, PEND_PURE, UNSETTLED,
+        ],
+        // lhs = UNSETTLED
+        [
+            UNSETTLED, UNSETTLED, UNSETTLED, UNSETTLED, UNSETTLED, UNSETTLED, UNSETTLED,
+        ],
+    ];
+
+    #[inline]
+    pub const fn or(lhs: u8, rhs: u8) -> u8 {
+        NOT[AND[NOT[lhs as usize] as usize][NOT[rhs as usize] as usize] as usize]
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum BoolInstr {
+    PushConst(u8),
+    PushExists(u8),
+    PushTerminal(chessdb::metadata::Ending),
+    Not,
+    FoldAnd,
+    FoldOr,
+}
+
+fn compile_bool_program(e: &Expr<ReplayOp>, out: &mut Vec<BoolInstr>) {
+    match e {
+        Expr::True => out.push(BoolInstr::PushConst(bstate::YES)),
+        Expr::False => out.push(BoolInstr::PushConst(bstate::NO)),
+        Expr::Atom(ReplayOp::Metadata(_) | ReplayOp::Annotation(_)) => {
+            out.push(BoolInstr::PushConst(bstate::EXT_CONST));
+        }
+        Expr::Atom(ReplayOp::Exists(i)) => out.push(BoolInstr::PushExists(*i as u8)),
+        Expr::Atom(ReplayOp::Terminal(ending)) => out.push(BoolInstr::PushTerminal(*ending)),
+        Expr::Not(inner) => {
+            compile_bool_program(inner, out);
+            out.push(BoolInstr::Not);
+        }
+        Expr::All(children) => {
+            compile_bool_program(&children[0], out);
+            for child in &children[1..] {
+                compile_bool_program(child, out);
+                out.push(BoolInstr::FoldAnd);
+            }
+        }
+        Expr::Any(children) => {
+            compile_bool_program(&children[0], out);
+            for child in &children[1..] {
+                compile_bool_program(child, out);
+                out.push(BoolInstr::FoldOr);
+            }
+        }
+        _ => out.push(BoolInstr::PushConst(bstate::UNSETTLED)),
+    }
+}
+
+fn is_pure_metadata_expr(e: &Expr<ReplayOp>) -> bool {
+    match e {
+        Expr::True | Expr::False | Expr::Atom(ReplayOp::Metadata(_)) => true,
+        Expr::Not(x) => is_pure_metadata_expr(x),
+        Expr::All(v) | Expr::Any(v) => v.iter().all(is_pure_metadata_expr),
+        _ => false,
+    }
+}
+
+fn is_pure_board_expr(e: &Expr<ReplayOp>) -> bool {
+    match e {
+        Expr::True | Expr::False | Expr::Atom(ReplayOp::Exists(_) | ReplayOp::Terminal(_)) => true,
+        Expr::Not(x) => is_pure_board_expr(x),
+        Expr::All(v) | Expr::Any(v) => v.iter().all(is_pure_board_expr),
+        _ => false,
+    }
+}
+
 /// One compiled record expression and all its existential board clauses.
 /// Native backends drive one board traversal. The same-board conjunction
 /// is compiled as one board expression, not several existential lanes.
@@ -676,6 +1121,14 @@ pub struct ReplayPlan {
     clauses: Vec<Clause>,
     projection: Projection,
     terminal: bool,
+    needs_checkers: bool,
+    needs_variation_checkers: bool,
+    needs_variations: bool,
+    has_material_bounds: bool,
+    has_non_board_ops: bool,
+    annotation_demand: Option<chessdb::annotation::Demand>,
+    bool_program: Vec<BoolInstr>,
+    metadata_prefix_count: Option<usize>,
 }
 impl ReplayPlan {
     pub fn new(query: &Query, caps: &impl Capabilities) -> Result<Self> {
@@ -686,17 +1139,27 @@ impl ReplayPlan {
             positive: bool,
             clauses: &mut Vec<Clause>,
             terminal: &mut bool,
+            has_non_board_ops: &mut bool,
+            annotation_demand: &mut Option<chessdb::annotation::Demand>,
         ) -> Result<Expr<ReplayOp>> {
             Ok(match e {
                 Expr::True => Expr::True,
                 Expr::False => Expr::False,
                 Expr::Atom(RecordAtom::Annotation(a)) => {
+                    *has_non_board_ops = true;
                     // The whole query was validated above. An explicit inventory
                     // uses the predicate-and-inventory capability, not the
                     // default-inventory annotation capability.
-                    Expr::Atom(ReplayOp::Annotation(crate::annotation::Compiled::new(a)?))
+                    let compiled = crate::annotation::Compiled::new(a)?;
+                    let d = compiled.demand();
+                    *annotation_demand = Some(match *annotation_demand {
+                        Some(prev) => prev.union(d),
+                        None => d,
+                    });
+                    Expr::Atom(ReplayOp::Annotation(compiled))
                 }
                 Expr::Atom(RecordAtom::Metadata(m)) => {
+                    *has_non_board_ops = true;
                     Expr::Atom(ReplayOp::Metadata(MetadataOp::compile(m, caps)?))
                 }
                 Expr::Atom(RecordAtom::Extension(_)) => {
@@ -720,17 +1183,43 @@ impl ReplayPlan {
                     });
                     Expr::Atom(ReplayOp::Exists(i))
                 }
-                Expr::Not(x) => {
-                    Expr::Not(Box::new(compile(x, caps, !positive, clauses, terminal)?))
-                }
+                Expr::Not(x) => Expr::Not(Box::new(compile(
+                    x,
+                    caps,
+                    !positive,
+                    clauses,
+                    terminal,
+                    has_non_board_ops,
+                    annotation_demand,
+                )?)),
                 Expr::All(v) => Expr::All(
                     v.iter()
-                        .map(|x| compile(x, caps, positive, clauses, terminal))
+                        .map(|x| {
+                            compile(
+                                x,
+                                caps,
+                                positive,
+                                clauses,
+                                terminal,
+                                has_non_board_ops,
+                                annotation_demand,
+                            )
+                        })
                         .collect::<Result<_>>()?,
                 ),
                 Expr::Any(v) => Expr::Any(
                     v.iter()
-                        .map(|x| compile(x, caps, positive, clauses, terminal))
+                        .map(|x| {
+                            compile(
+                                x,
+                                caps,
+                                positive,
+                                clauses,
+                                terminal,
+                                has_non_board_ops,
+                                annotation_demand,
+                            )
+                        })
                         .collect::<Result<_>>()?,
                 ),
                 _ => return Err(QueryError::Unsupported("record expression")),
@@ -738,47 +1227,233 @@ impl ReplayPlan {
         }
         let mut clauses = Vec::new();
         let mut terminal = false;
-        let expression = compile(query.expression(), caps, true, &mut clauses, &mut terminal)?;
+        let mut has_non_board_ops = false;
+        let mut annotation_demand = None;
+        let expression = compile(
+            query.expression(),
+            caps,
+            true,
+            &mut clauses,
+            &mut terminal,
+            &mut has_non_board_ops,
+            &mut annotation_demand,
+        )?;
+        let needs_checkers = terminal || clauses.iter().any(|c| c.board.needs_checkers());
+        let needs_variation_checkers = clauses
+            .iter()
+            .any(|c| c.window.scope() == VariationScope::AllVariations && c.board.needs_checkers());
+        let needs_variations = clauses
+            .iter()
+            .any(|c| c.window.scope() == VariationScope::AllVariations);
+        let has_material_bounds = clauses.iter().any(|c| c.board.2);
+        let mut bool_program = Vec::new();
+        compile_bool_program(&expression, &mut bool_program);
+        let metadata_prefix_count = if let Expr::All(v) = &expression {
+            let k = v.iter().take_while(|x| is_pure_metadata_expr(x)).count();
+            if k > 0 && k < v.len() && v[k..].iter().all(is_pure_board_expr) {
+                Some(k)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         Ok(Self {
             expression,
             clauses,
             projection: query.projection(),
             terminal,
+            needs_checkers,
+            needs_variation_checkers,
+            needs_variations,
+            has_material_bounds,
+            has_non_board_ops,
+            annotation_demand,
+            bool_program,
+            metadata_prefix_count,
         })
     }
-    pub fn material_existence(&self) -> Option<MaterialExistence<'_>> {
-        if self.projection != Projection::Ids
-            || !matches!(self.expression, Expr::Atom(ReplayOp::Exists(0)))
-        {
-            return None;
-        }
-        let c = self.clauses.first()?;
+    fn single_clause_kernel(&self, idx: usize) -> Option<MainlineKernel<'_>> {
+        let c = self.clauses.get(idx)?;
         if c.window.scope() != VariationScope::Mainline {
             return None;
         }
-        let Expr::Atom(BoardOp::Material(m, _)) = &c.board.0 else {
+        match &c.board.0 {
+            Expr::Atom(BoardOp::Material(m, _)) => {
+                Some(MainlineKernel::Material(MaterialExistence {
+                    material: m,
+                    window: c.window,
+                }))
+            }
+            Expr::Atom(BoardOp::Fragment(p)) => Some(MainlineKernel::Fragment(FragmentExistence {
+                pattern: p,
+                window: c.window,
+            })),
+            Expr::Atom(BoardOp::Exact(target)) => Some(MainlineKernel::Exact(ExactExistence {
+                target,
+                window: c.window,
+            })),
+            _ => None,
+        }
+    }
+    fn pair_clause_kernel(&self, a: usize, b: usize) -> Option<MainlineKernel<'_>> {
+        let ca = self.clauses.get(a)?;
+        let cb = self.clauses.get(b)?;
+        if ca.window.scope() != VariationScope::Mainline
+            || cb.window.scope() != VariationScope::Mainline
+        {
+            return None;
+        }
+        match (&ca.board.0, &cb.board.0) {
+            (
+                Expr::Atom(BoardOp::Fragment(pattern)),
+                Expr::Atom(BoardOp::Material(material, _)),
+            ) => Some(MainlineKernel::CombinedFragmentMaterial(
+                CombinedFragmentMaterial {
+                    pattern,
+                    fragment_window: ca.window,
+                    material,
+                    material_window: cb.window,
+                },
+            )),
+            (
+                Expr::Atom(BoardOp::Material(material, _)),
+                Expr::Atom(BoardOp::Fragment(pattern)),
+            ) => Some(MainlineKernel::CombinedFragmentMaterial(
+                CombinedFragmentMaterial {
+                    pattern,
+                    fragment_window: cb.window,
+                    material,
+                    material_window: ca.window,
+                },
+            )),
+            _ => None,
+        }
+    }
+    /// Specialized stack-resident kernel for pure-board mainline `Projection::Ids` plans.
+    pub fn mainline_kernel(&self) -> Option<MainlineKernel<'_>> {
+        if self.projection != Projection::Ids || self.terminal || self.has_non_board_ops {
+            return None;
+        }
+        match &self.expression {
+            Expr::Atom(ReplayOp::Exists(i)) => self.single_clause_kernel(*i),
+            Expr::All(v) => match v.as_slice() {
+                [Expr::Atom(ReplayOp::Exists(i))] => self.single_clause_kernel(*i),
+                [
+                    Expr::Atom(ReplayOp::Exists(a)),
+                    Expr::Atom(ReplayOp::Exists(b)),
+                ] => self.pair_clause_kernel(*a, *b),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+    /// Specialized stack-resident board kernel usable either directly (when
+    /// `!has_non_board_ops`) or after [`Self::evaluate_metadata_prefix`] returns
+    /// `Ok(Truth::Yes)` for a top-level `Metadata AND Board` conjunction.
+    pub fn residual_mainline_kernel(&self) -> Option<MainlineKernel<'_>> {
+        if let Some(k) = self.mainline_kernel() {
+            return Some(k);
+        }
+        if self.projection != Projection::Ids || self.terminal {
+            return None;
+        }
+        let k = self.metadata_prefix_count?;
+        let Expr::All(v) = &self.expression else {
             return None;
         };
-        Some(MaterialExistence {
-            material: m,
-            window: c.window,
-        })
+        match &v[k..] {
+            [Expr::Atom(ReplayOp::Exists(i))] => self.single_clause_kernel(*i),
+            [
+                Expr::Atom(ReplayOp::Exists(a)),
+                Expr::Atom(ReplayOp::Exists(b)),
+            ] => self.pair_clause_kernel(*a, *b),
+            _ => None,
+        }
     }
+    /// Evaluate the leading metadata subtrees of a top-level `Metadata AND Board`
+    /// conjunction in exact left-to-right order, returning `Ok(Truth::Yes)` when
+    /// there is no metadata prefix (and `!has_non_board_ops`) or when every
+    /// leading metadata subtree holds.
+    pub fn evaluate_metadata_prefix(
+        &self,
+        view: &impl MetadataView,
+        scratch: &mut String,
+    ) -> Result<Truth> {
+        if !self.has_non_board_ops {
+            return Ok(Truth::Yes);
+        }
+        let Some(k) = self.metadata_prefix_count else {
+            return Ok(Truth::Unknown);
+        };
+        let Expr::All(v) = &self.expression else {
+            return Ok(Truth::Unknown);
+        };
+        let mut unknown = false;
+        for child in &v[..k] {
+            let t = child.evaluate(&mut |op| match op {
+                ReplayOp::Metadata(m) => m.evaluate(view, scratch),
+                _ => Ok(Truth::Unknown),
+            })?;
+            match t {
+                Truth::No => return Ok(Truth::No),
+                Truth::Unknown => unknown = true,
+                Truth::Yes => {}
+            }
+        }
+        Ok(if unknown { Truth::Unknown } else { Truth::Yes })
+    }
+    pub fn material_existence(&self) -> Option<MaterialExistence<'_>> {
+        match self.mainline_kernel()? {
+            MainlineKernel::Material(m) => Some(m),
+            _ => None,
+        }
+    }
+    pub fn fragment_existence(&self) -> Option<FragmentExistence<'_>> {
+        match self.mainline_kernel()? {
+            MainlineKernel::Fragment(f) => Some(f),
+            _ => None,
+        }
+    }
+    pub fn exact_existence(&self) -> Option<ExactExistence<'_>> {
+        match self.mainline_kernel()? {
+            MainlineKernel::Exact(e) => Some(e),
+            _ => None,
+        }
+    }
+    pub fn combined_fragment_material(&self) -> Option<CombinedFragmentMaterial<'_>> {
+        match self.mainline_kernel()? {
+            MainlineKernel::CombinedFragmentMaterial(c) => Some(c),
+            _ => None,
+        }
+    }
+    #[inline]
+    pub fn has_non_board_ops(&self) -> bool {
+        self.has_non_board_ops
+    }
+    #[inline]
+    pub fn is_terminal(&self) -> bool {
+        self.terminal
+    }
+    #[inline]
+    pub fn annotation_demand(&self) -> Option<chessdb::annotation::Demand> {
+        self.annotation_demand
+    }
+    #[inline]
     pub fn needs_replay(&self) -> bool {
         self.terminal || !self.clauses.is_empty()
     }
+    #[inline]
     pub fn needs_checkers(&self) -> bool {
-        self.terminal || self.clauses.iter().any(|c| c.board.needs_checkers())
+        self.needs_checkers
     }
+    #[inline]
     pub fn needs_variation_checkers(&self) -> bool {
-        self.clauses
-            .iter()
-            .any(|c| c.window.scope() == VariationScope::AllVariations && c.board.needs_checkers())
+        self.needs_variation_checkers
     }
+    #[inline]
     pub fn needs_variations(&self) -> bool {
-        self.clauses
-            .iter()
-            .any(|c| c.window.scope() == VariationScope::AllVariations)
+        self.needs_variations
     }
     /// A conservative header-only decision: unobserved replay predicates
     /// are Unknown. Any needed decoding error defers to complete execution,
@@ -838,8 +1513,55 @@ impl ReplayPlan {
             _ => None,
         }
     }
+    #[inline]
     pub fn has_material_bounds(&self) -> bool {
-        self.clauses.iter().any(|c| c.board.2)
+        self.has_material_bounds
+    }
+    #[inline]
+    fn eval_bool_program(
+        &self,
+        ending: Option<chessdb::metadata::Ending>,
+        mut clause_state: impl FnMut(usize) -> u8,
+    ) -> u8 {
+        // Expr::validate caps expression depth at 32; binary folding uses <= depth + 2 slots.
+        let mut stack = [bstate::UNSETTLED; 40];
+        let mut sp = 0usize;
+        for &instr in &self.bool_program {
+            match instr {
+                BoolInstr::PushConst(s) => {
+                    stack[sp] = s;
+                    sp += 1;
+                }
+                BoolInstr::PushExists(i) => {
+                    stack[sp] = clause_state(usize::from(i));
+                    sp += 1;
+                }
+                BoolInstr::PushTerminal(expected) => {
+                    stack[sp] = match ending {
+                        Some(actual) if actual == expected => bstate::YES,
+                        Some(_) => bstate::NO,
+                        None => bstate::PEND_PURE,
+                    };
+                    sp += 1;
+                }
+                BoolInstr::Not => {
+                    stack[sp - 1] = bstate::NOT[stack[sp - 1] as usize];
+                }
+                BoolInstr::FoldAnd => {
+                    let rhs = stack[sp - 1] as usize;
+                    let lhs = stack[sp - 2] as usize;
+                    stack[sp - 2] = bstate::AND[lhs][rhs];
+                    sp -= 1;
+                }
+                BoolInstr::FoldOr => {
+                    let rhs = stack[sp - 1];
+                    let lhs = stack[sp - 2];
+                    stack[sp - 2] = bstate::or(lhs, rhs);
+                    sp -= 1;
+                }
+            }
+        }
+        stack[0]
     }
     /// Each bit proves that the corresponding existential cannot match
     /// anywhere in its eligible scope. A covered early prefix may tighten
@@ -953,13 +1675,46 @@ impl ReplayState<'_> {
                 || (self.plan.projection == Projection::FirstWitnessPerClause
                     && c.window.scope() == VariationScope::AllVariations))
     }
+    #[inline]
+    fn root_can_stop(&self, root: u8, mut witness_settled: impl FnMut(usize) -> bool) -> bool {
+        match root {
+            bstate::NO | bstate::NO_ERR => true,
+            bstate::YES | bstate::YES_ERR | bstate::EXT_CONST => {
+                if self.plan.projection == Projection::Ids {
+                    true
+                } else {
+                    self.plan
+                        .clauses
+                        .iter()
+                        .enumerate()
+                        .all(|(i, c)| !c.positive || witness_settled(i))
+                }
+            }
+            _ => false,
+        }
+    }
     pub fn decided(&self) -> bool {
-        (!self.plan.terminal || self.ending.is_some())
-            && self
-                .found
-                .iter()
-                .enumerate()
-                .all(|(i, v)| self.impossible[i] || (*v && !self.needs_more_witnesses(i)))
+        if self.plan.terminal && self.ending.is_none() {
+            return false;
+        }
+        let root = self.plan.eval_bool_program(self.ending, |i| {
+            if self.found[i] {
+                bstate::YES
+            } else if self.impossible[i] {
+                bstate::NO
+            } else {
+                bstate::PEND_PURE
+            }
+        });
+        if self.root_can_stop(root, |i| {
+            self.impossible[i] || (self.found[i] && !self.needs_more_witnesses(i))
+        }) {
+            return true;
+        }
+        self.found
+            .iter()
+            .enumerate()
+            .all(|(i, v)| self.impossible[i] || (*v && !self.needs_more_witnesses(i)))
     }
     /// No later endpoint on this line or a descendant anchored here can
     /// supply new requested evidence. A native backend may skip the suffix
@@ -967,6 +1722,30 @@ impl ReplayState<'_> {
     pub fn line_exhausted(&self, labels: MoveLabels, ply: u32, variation: bool) -> bool {
         if !variation && self.plan.terminal && self.ending.is_none() {
             return false;
+        }
+        if !variation {
+            let root = self.plan.eval_bool_program(self.ending, |i| {
+                if self.found[i] {
+                    bstate::YES
+                } else if self.impossible[i]
+                    || labels.at(ply, self.plan.clauses[i].window.numbering())
+                        > u32::from(self.plan.clauses[i].window.last())
+                {
+                    bstate::NO
+                } else {
+                    bstate::PEND_PURE
+                }
+            });
+            if self.root_can_stop(root, |i| {
+                self.impossible[i]
+                    || (self.found[i] && !self.needs_more_witnesses(i))
+                    || labels.at(ply, self.plan.clauses[i].window.numbering())
+                        > u32::from(self.plan.clauses[i].window.last())
+            }) {
+                return true;
+            }
+        } else if self.decided() {
+            return true;
         }
         self.plan.clauses.iter().enumerate().all(|(i, c)| {
             (variation && c.window.scope() == VariationScope::Mainline)
@@ -1018,6 +1797,40 @@ impl ReplayState<'_> {
             self.material_epochs.advance(board, word);
         }
         Ok(())
+    }
+    /// Zero-copy mainline `Projection::Ids` observation without buffering a
+    /// 96-byte `Board` to pair with the next move word. Call [`Self::advance_move`]
+    /// when applying the outgoing move. Requires `!self.plan.is_terminal()` and
+    /// `Projection::Ids`.
+    #[inline]
+    pub fn observe_mainline_id_board(
+        &mut self,
+        board: &Board,
+        labels: MoveLabels,
+        game: GameId,
+        ply: u32,
+    ) -> Result<()> {
+        debug_assert!(!self.plan.terminal && self.plan.projection == Projection::Ids);
+        let reuse = !self.variations && self.plan.has_material_bounds();
+        self.observe_impl(
+            board,
+            labels,
+            OccurrenceRef {
+                game,
+                variation: &[],
+                ply,
+                next: None,
+            },
+            reuse,
+        )
+    }
+    /// Advance material transition epochs from the pre-move board and move word
+    /// when driving [`Self::observe_mainline_id_board`].
+    #[inline]
+    pub fn advance_move(&mut self, before: &Board, word: u16) {
+        if !self.variations && self.plan.has_material_bounds() {
+            self.material_epochs.advance(before, word);
+        }
     }
     fn observe_impl(
         &mut self,
@@ -1318,6 +2131,266 @@ impl<'a> ExplorerCollector<'a> {
             continuations: self.continuations,
             page,
         })
+    }
+}
+
+/// Reusable owned prepared-opening storage in strictly ascending `GameId` order.
+///
+/// Drivers remain free to implement [`chessdb::read::PreparedOpeningExplorer`]
+/// with native postings or wrap this checked container.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreparedOpeningRows {
+    snapshot: Snapshot,
+    selection: Query,
+    target: ExactPosition,
+    rows: Vec<ExplorerRow>,
+    retained_bytes: usize,
+}
+impl chessdb::read::PreparedOpening for PreparedOpeningRows {
+    fn snapshot(&self) -> Snapshot {
+        self.snapshot
+    }
+    fn selection(&self) -> &Query {
+        &self.selection
+    }
+    fn target(&self) -> &ExactPosition {
+        &self.target
+    }
+    fn retained_bytes(&self) -> usize {
+        self.retained_bytes
+    }
+}
+impl PreparedOpeningRows {
+    pub fn rows_slice(&self) -> &[ExplorerRow] {
+        &self.rows
+    }
+    #[inline]
+    pub fn validate_snapshot(&self, snapshot: Snapshot) -> Result<()> {
+        if self.snapshot != snapshot {
+            return Err(QueryError::StaleCursor);
+        }
+        Ok(())
+    }
+    #[inline]
+    pub fn matches_selection(&self, query: &Query, target: &ExactPosition) -> bool {
+        &self.target == target
+            && self.selection.expression() == query.expression()
+            && self.selection.eligibility() == query.eligibility()
+            && self.selection.projection() == query.projection()
+            && self.selection.required_annotation_inventory()
+                == query.required_annotation_inventory()
+            && self.selection.state() == query.state()
+    }
+    pub fn validate_request(
+        &self,
+        snapshot: Snapshot,
+        query: &Query,
+        target: &ExactPosition,
+    ) -> Result<()> {
+        self.validate_snapshot(snapshot)?;
+        if !self.matches_selection(query, target) {
+            return Err(QueryError::CursorQueryMismatch);
+        }
+        Ok(())
+    }
+    pub fn count(&self, snapshot: Snapshot, cancel: Cancellation<'_>) -> Result<u64> {
+        cancel.check()?;
+        self.validate_snapshot(snapshot)?;
+        Ok(self.rows.len() as u64)
+    }
+    pub fn statistics(
+        &self,
+        snapshot: Snapshot,
+        caps: &impl Capabilities,
+        cancel: Cancellation<'_>,
+        mut observe_id: impl FnMut(GameId, &mut ExplorerStats) -> Result<()>,
+    ) -> Result<OpeningStatistics> {
+        cancel.check()?;
+        self.validate_snapshot(snapshot)?;
+        for f in [
+            Field::Score,
+            Field::Rating(PlayerSide::White, RatingKind::ELO),
+            Field::Rating(PlayerSide::Black, RatingKind::ELO),
+        ] {
+            if !caps.field(f) {
+                return Err(QueryError::Unsupported("explorer facts"));
+            }
+        }
+        let mut continuations: BTreeMap<Option<u16>, ExplorerStats> = BTreeMap::new();
+        for (idx, row) in self.rows.iter().enumerate() {
+            if idx & 1023 == 0 {
+                cancel.check()?;
+            }
+            observe_id(row.id, continuations.entry(row.next).or_default())?;
+        }
+        Ok(OpeningStatistics {
+            snapshot: self.snapshot,
+            selection: self.selection.clone(),
+            target: self.target.clone(),
+            continuations,
+            total: self.rows.len() as u64,
+        })
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub fn rows(
+        &self,
+        snapshot: Snapshot,
+        query: &Query,
+        target: &ExactPosition,
+        request: &PageRequest,
+        caps: &impl Capabilities,
+        cancel: Cancellation<'_>,
+        mut key_for: impl FnMut(GameId, Sort) -> Result<SortKey>,
+    ) -> Result<OpeningRows> {
+        cancel.check()?;
+        self.validate_request(snapshot, query, target)?;
+        validate_capabilities(query, caps)?;
+        if request.is_count_only() {
+            request.validated_boundary(snapshot, query, Some(target))?;
+            return Ok(OpeningRows {
+                snapshot,
+                rows: Vec::new(),
+                page: Page {
+                    ids: Vec::new(),
+                    next: None,
+                    exact_total: Some(self.rows.len() as u64),
+                },
+            });
+        }
+        if query.sort() == Sort::Id {
+            let prepared = request.prepare(snapshot, query, Some(target))?;
+            let start = match prepared.boundary() {
+                Some(after) => self.rows.partition_point(|r| r.id <= after.id()),
+                None => 0,
+            };
+            let end = start.saturating_add(request.limit()).min(self.rows.len());
+            let more = end < self.rows.len();
+            let slice = &self.rows[start..end];
+            let page = prepared.finish_ordered(
+                slice.iter().map(|r| SortKey::by_id(r.id)),
+                more,
+                request.wants_total().then_some(self.rows.len() as u64),
+            )?;
+            return Ok(OpeningRows {
+                snapshot,
+                rows: slice.to_vec(),
+                page,
+            });
+        }
+        let mut ranked = RankedPage::new(snapshot, query, request, Some(target))?;
+        for (idx, row) in self.rows.iter().enumerate() {
+            if idx & 1023 == 0 {
+                cancel.check()?;
+            }
+            let key = key_for(row.id, query.sort())?;
+            ranked.push_ranked(key, row.clone())?;
+        }
+        let (page, rows) = ranked.finish()?;
+        Ok(OpeningRows {
+            snapshot,
+            rows,
+            page,
+        })
+    }
+}
+
+/// Checked builder enforcing [`chessdb::read::OpeningPreparationLimits`] across
+/// retained capacity, reallocation peak working memory, and match count.
+pub struct PreparedOpeningRowsBuilder {
+    snapshot: Snapshot,
+    selection: Query,
+    target: ExactPosition,
+    limits: chessdb::read::OpeningPreparationLimits,
+    base_bytes: usize,
+    rows: Vec<ExplorerRow>,
+    last_id: Option<GameId>,
+}
+impl PreparedOpeningRowsBuilder {
+    pub fn new(
+        snapshot: Snapshot,
+        query: &Query,
+        target: &ExactPosition,
+        limits: chessdb::read::OpeningPreparationLimits,
+    ) -> Result<Self> {
+        let selection = query.clone().with_sort(Sort::Id);
+        selection.validate()?;
+        if selection.projection() != Projection::Ids {
+            return Err(QueryError::Unsupported("opening explorer projection"));
+        }
+        let base_bytes = std::mem::size_of::<PreparedOpeningRows>();
+        if base_bytes > limits.max_retained_bytes || base_bytes > limits.max_working_bytes {
+            return Err(QueryError::ResourceLimit);
+        }
+        Ok(Self {
+            snapshot,
+            selection,
+            target: target.clone(),
+            limits,
+            base_bytes,
+            rows: Vec::new(),
+            last_id: None,
+        })
+    }
+    pub fn with_metadata(
+        snapshot: Snapshot,
+        query: &Query,
+        target: &ExactPosition,
+        limits: chessdb::read::OpeningPreparationLimits,
+        caps: &impl Capabilities,
+    ) -> Result<(Self, CompiledMetadata)> {
+        let builder = Self::new(snapshot, query, target, limits)?;
+        let metadata = CompiledMetadata::new(&builder.selection, caps)?;
+        Ok((builder, metadata))
+    }
+    pub fn selection(&self) -> &Query {
+        &self.selection
+    }
+    #[inline]
+    pub fn push(&mut self, row: ExplorerRow) -> Result<()> {
+        if self.last_id.is_some_and(|prev| row.id <= prev) {
+            return Err(QueryError::Invalid(
+                "prepared opening rows must be strictly ascending",
+            ));
+        }
+        if (self.rows.len() as u64) >= self.limits.max_matches {
+            return Err(QueryError::ResourceLimit);
+        }
+        if self.rows.len() == self.rows.capacity() {
+            let elem = std::mem::size_of::<ExplorerRow>();
+            let old_cap = self.rows.capacity();
+            let old_bytes = old_cap.saturating_mul(elem);
+            let max_by_retained = (self.limits.max_retained_bytes - self.base_bytes) / elem;
+            let max_by_working =
+                (self.limits.max_working_bytes - self.base_bytes).saturating_sub(old_bytes) / elem;
+            let max_by_matches = usize::try_from(self.limits.max_matches).unwrap_or(usize::MAX);
+            let max_allowed = max_by_retained.min(max_by_working).min(max_by_matches);
+            if max_allowed <= old_cap {
+                return Err(QueryError::ResourceLimit);
+            }
+            let desired = if old_cap == 0 {
+                64
+            } else {
+                old_cap.saturating_mul(2)
+            };
+            let target_cap = desired.min(max_allowed).max(old_cap + 1);
+            self.rows
+                .try_reserve_exact(target_cap - old_cap)
+                .map_err(|_| QueryError::ResourceLimit)?;
+        }
+        self.last_id = Some(row.id);
+        self.rows.push(row);
+        Ok(())
+    }
+    pub fn finish(self) -> PreparedOpeningRows {
+        let retained_bytes =
+            self.base_bytes + self.rows.capacity() * std::mem::size_of::<ExplorerRow>();
+        PreparedOpeningRows {
+            snapshot: self.snapshot,
+            selection: self.selection,
+            target: self.target,
+            rows: self.rows,
+            retained_bytes,
+        }
     }
 }
 #[cfg(test)]
@@ -2225,9 +3298,25 @@ mod tests {
         let exact = ExactPosition::from_board(&a);
         assert_eq!(exact, ExactPosition::from_board(&b));
         assert_ne!(exact, ExactPosition::from_board(&c));
-        let atom = Expr::atom(BoardAtom::Exact(exact));
+        let atom = Expr::atom(BoardAtom::Exact(exact.clone()));
         let compiled = CompiledBoard::new(&atom).unwrap();
-        assert!(compiled.needs_checkers() && compiled.holds(&b) && !compiled.holds(&c));
+        assert!(!compiled.needs_checkers() && compiled.holds(&b) && !compiled.holds(&c));
+        // Verify ExactPosition::holds on boards mutated via play_fast (stale checkers),
+        // including legal vs pinned-illegal en-passant positions.
+        let mut fast_board = parse("k3r3/8/8/8/3p4/8/4P3/4K3 w - - 0 1");
+        let e2e4 = fast_board
+            .legal_moves()
+            .into_iter()
+            .find(|m| m.from().index() == 12 && m.to().index() == 28)
+            .unwrap();
+        let mut ref_board = fast_board;
+        fast_board.play_fast(e2e4).unwrap();
+        ref_board.play_checkered(e2e4).unwrap();
+        assert_eq!(
+            ExactPosition::from_board(&fast_board),
+            ExactPosition::from_board(&ref_board)
+        );
+        assert!(ExactPosition::from_board(&ref_board).holds(&fast_board));
         let no_ep = parse("4k3/8/8/3p4/8/8/8/4K3 w - - 0 12");
         let irrelevant = parse("4k3/8/8/3p4/8/8/8/4K3 w - d6 0 12");
         assert_eq!(
@@ -2453,5 +3542,404 @@ mod tests {
             Cancellation(Some(&|| true)).check(),
             Err(QueryError::Cancelled)
         );
+    }
+
+    #[test]
+    fn boolean_replay_exhaustion_and_specialized_kernels_match_full_traversal() {
+        // 1. Verify 7-state Boolean short-circuit table against Expr::evaluate
+        // across all combinations of constant external outcomes and unsettled board outcomes.
+        fn concrete(code: u8, omega: bool) -> Result<Truth> {
+            match code {
+                0 => Ok(Truth::Yes),
+                1 => Ok(Truth::No),
+                2 => Ok(Truth::Unknown),
+                3 => Err(QueryError::Undecodable("ext")),
+                4 => Ok(Truth::known(omega)),
+                _ => Ok(Truth::known(!omega)),
+            }
+        }
+        fn abs_state(code: u8) -> u8 {
+            match code {
+                0 => bstate::YES,
+                1 => bstate::NO,
+                2 | 3 => bstate::EXT_CONST,
+                _ => bstate::PEND_PURE,
+            }
+        }
+        fn check_invariant(state: u8, r0: &Result<Truth>, r1: &Result<Truth>) {
+            match state {
+                bstate::YES => {
+                    assert_eq!(r0, &Ok(Truth::Yes));
+                    assert_eq!(r1, &Ok(Truth::Yes));
+                }
+                bstate::NO => {
+                    assert_eq!(r0, &Ok(Truth::No));
+                    assert_eq!(r1, &Ok(Truth::No));
+                }
+                bstate::YES_ERR => {
+                    assert_eq!(r0, r1);
+                    assert!(matches!(r0, Ok(Truth::Yes) | Err(_)));
+                }
+                bstate::NO_ERR => {
+                    assert_eq!(r0, r1);
+                    assert!(matches!(r0, Ok(Truth::No) | Err(_)));
+                }
+                bstate::EXT_CONST => {
+                    assert_eq!(r0, r1);
+                }
+                bstate::PEND_PURE => {
+                    assert!(matches!(r0, Ok(Truth::Yes | Truth::No)));
+                    assert!(matches!(r1, Ok(Truth::Yes | Truth::No)));
+                }
+                bstate::UNSETTLED => {}
+                _ => unreachable!(),
+            }
+        }
+        for a in 0..6u8 {
+            let sa = abs_state(a);
+            check_invariant(
+                bstate::NOT[sa as usize],
+                &concrete(a, false).map(Truth::negate),
+                &concrete(a, true).map(Truth::negate),
+            );
+            for b in 0..6u8 {
+                let sb = abs_state(b);
+                for c in 0..6u8 {
+                    let sc = abs_state(c);
+                    // (a AND b) AND c, (a OR b) AND c, NOT(a AND b) OR c
+                    let shapes: [(u8, Expr<u8>); 3] = [
+                        (
+                            bstate::AND[bstate::AND[sa as usize][sb as usize] as usize]
+                                [sc as usize],
+                            Expr::All(vec![Expr::atom(a), Expr::atom(b), Expr::atom(c)]),
+                        ),
+                        (
+                            bstate::AND[bstate::or(sa, sb) as usize][sc as usize],
+                            Expr::All(vec![
+                                Expr::Any(vec![Expr::atom(a), Expr::atom(b)]),
+                                Expr::atom(c),
+                            ]),
+                        ),
+                        (
+                            bstate::or(
+                                bstate::NOT[bstate::AND[sa as usize][sb as usize] as usize],
+                                sc,
+                            ),
+                            Expr::Any(vec![
+                                Expr::All(vec![Expr::atom(a), Expr::atom(b)]).negate(),
+                                Expr::atom(c),
+                            ]),
+                        ),
+                    ];
+                    for (st, expr) in shapes {
+                        let r0 = expr.evaluate(&mut |&leaf| concrete(leaf, false));
+                        let r1 = expr.evaluate(&mut |&leaf| concrete(leaf, true));
+                        check_invariant(st, &r0, &r1);
+                    }
+                }
+            }
+        }
+
+        // 2. End-to-end replay test comparing early termination + specialized kernels
+        // against exhaustive ply-by-ply ReplayState traversal.
+        let mut line = Vec::new();
+        let mut b = Board::startpos();
+        line.push((b, None));
+        // Play 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. d3 Nf6 5. O-O O-O
+        for (from, to) in [
+            (12u8, 28u8),
+            (52, 36),
+            (6, 21),
+            (57, 42),
+            (5, 26),
+            (61, 34),
+            (11, 19),
+            (62, 45),
+            (4, 7),
+            (60, 63),
+        ] {
+            let mv = b
+                .legal_moves()
+                .into_iter()
+                .find(|m| m.from().index() as u8 == from && m.to().index() as u8 == to)
+                .unwrap();
+            line.last_mut().unwrap().1 = Some(mv.word());
+            b.play_checkered(mv).unwrap();
+            line.push((b, None));
+        }
+
+        let w_early =
+            Window::new(1, 2, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
+        let w_full =
+            Window::new(1, 10, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
+        let mut frag_bc4 = chessdb::Fragment::default();
+        frag_bc4
+            .men
+            .push((26, chessdb::Man::Piece(Color::White, Role::Bishop)));
+        let frag_cond = FragmentCondition::new(frag_bc4);
+        let mat_3queens = MaterialCondition {
+            white: SideMaterial {
+                pawns: Some(Count::exactly(9)),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mat_1queen = MaterialCondition {
+            white: SideMaterial {
+                queens: Some(Count::exactly(1)),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+
+        let ex_frag_early = Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(Expr::atom(BoardAtom::Fragment(frag_cond.clone())), w_early)
+                .unwrap(),
+        ));
+        let ex_frag_full = Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(Expr::atom(BoardAtom::Fragment(frag_cond)), w_full).unwrap(),
+        ));
+        let ex_mat_impossible = Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(Expr::atom(BoardAtom::Material(mat_3queens)), w_full).unwrap(),
+        ));
+        let ex_mat_1q = Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(Expr::atom(BoardAtom::Material(mat_1queen)), w_full).unwrap(),
+        ));
+        let ex_exact_after_bc4 = Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(
+                Expr::atom(BoardAtom::Exact(ExactPosition::from_board(&line[5].0))),
+                w_full,
+            )
+            .unwrap(),
+        ));
+
+        let view_ok = View {
+            event: Fact::Value("Zürich"),
+            site: Fact::Missing,
+            year: Fact::Value(2025),
+        };
+        let view_bad = View {
+            event: Fact::Undecodable,
+            site: Fact::Missing,
+            year: Fact::Value(2025),
+        };
+
+        for (expr, expect_early_stop, view) in [
+            // Conjunction where first clause expires at move 2 before Bc4 on move 3: stops at ply 4!
+            (ex_frag_early.clone().and(ex_mat_1q.clone()), true, &view_ok),
+            // Conjunction where material is hopeless at ply 0: stops immediately at ply 0!
+            (
+                ex_frag_full.clone().and(ex_mat_impossible.clone()),
+                true,
+                &view_ok,
+            ),
+            // Conjunction where both match by ply 5: stops at ply 5!
+            (ex_frag_full.clone().and(ex_mat_1q.clone()), true, &view_ok),
+            // Disjunction where first clause matches at ply 0: stops at ply 0 under Projection::Ids!
+            (ex_mat_1q.clone().or(ex_frag_full.clone()), true, &view_ok),
+            // Single fragment & single exact kernels:
+            (ex_frag_full.clone(), true, &view_ok),
+            (ex_exact_after_bc4.clone(), true, &view_ok),
+            // Metadata prefix + combined fragment & material:
+            (
+                Expr::All(vec![
+                    text(TextField::Event, "Zürich"),
+                    ex_frag_early.clone(),
+                    ex_mat_1q.clone(),
+                ]),
+                true,
+                &view_ok,
+            ),
+            // Undecodable metadata before impossible board clause still returns Err(Undecodable)!
+            (
+                Expr::All(vec![
+                    text(TextField::Event, "Zürich"),
+                    ex_mat_impossible.clone(),
+                ]),
+                true,
+                &view_bad,
+            ),
+        ] {
+            for projection in [
+                Projection::Ids,
+                Projection::FirstWitnessPerClause,
+                Projection::AllWitnesses,
+            ] {
+                let query = Query::new(expr.clone()).with_projection(projection);
+                let plan = ReplayPlan::new(&query, &Caps).unwrap();
+                let labels = MoveLabels::new(&line[0].0);
+
+                // Exhaustive baseline
+                let mut full_state = plan.state();
+                for (ply, (board, next)) in line.iter().enumerate() {
+                    full_state
+                        .observe_native(
+                            board,
+                            labels,
+                            OccurrenceRef {
+                                game: GameId(7),
+                                variation: &[],
+                                ply: ply as u32,
+                                next: *next,
+                            },
+                        )
+                        .unwrap();
+                }
+                let full_res = full_state
+                    .finish(view, &mut String::new())
+                    .map(|(t, w)| (t, w.to_vec()));
+
+                // Early-terminated ReplayState
+                let mut fast_state = plan.state();
+                let mut visited = 0usize;
+                for (ply, (board, next)) in line.iter().enumerate() {
+                    visited += 1;
+                    fast_state
+                        .observe_native(
+                            board,
+                            labels,
+                            OccurrenceRef {
+                                game: GameId(7),
+                                variation: &[],
+                                ply: ply as u32,
+                                next: *next,
+                            },
+                        )
+                        .unwrap();
+                    if fast_state.decided() || fast_state.line_exhausted(labels, ply as u32, false)
+                    {
+                        break;
+                    }
+                }
+                if projection == Projection::Ids && expect_early_stop {
+                    assert!(visited < line.len(), "expected early stop for {expr:?}");
+                }
+                let fast_res = fast_state
+                    .finish(view, &mut String::new())
+                    .map(|(t, w)| (t, w.to_vec()));
+                assert_eq!(fast_res, full_res);
+
+                // Specialized kernel check (when applicable)
+                if projection == Projection::Ids
+                    && let Ok(Truth::Yes) = plan.evaluate_metadata_prefix(view, &mut String::new())
+                    && let Some(kernel) = plan.residual_mainline_kernel()
+                {
+                    let mut kstate = kernel.state(&line[0].0);
+                    let mut kvisited = 0usize;
+                    for (ply, (board, next)) in line.iter().enumerate() {
+                        kvisited += 1;
+                        kstate.observe_board(board, ply as u32);
+                        if kstate.done() {
+                            break;
+                        }
+                        if let Some(word) = *next {
+                            kstate.advance_move(board, word);
+                        }
+                    }
+                    assert!(kvisited < line.len());
+                    assert_eq!(Ok((Truth::known(kstate.found()), vec![])), full_res);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn prepared_opening_rows_enforces_limits_and_matches_collector() {
+        use chessdb::read::{OpeningPreparationLimits, PreparedOpening};
+        let snap = Snapshot {
+            source: [9; 16],
+            generation: 4,
+        };
+        let target = ExactPosition::from_board(&Board::startpos());
+        let q_id = Query::new(Expr::True);
+        assert_eq!(
+            PreparedOpeningRowsBuilder::new(
+                snap,
+                &q_id,
+                &target,
+                OpeningPreparationLimits::new(0, 0, 10)
+            )
+            .err(),
+            Some(QueryError::ResourceLimit)
+        );
+        let mut too_many = PreparedOpeningRowsBuilder::new(
+            snap,
+            &q_id,
+            &target,
+            OpeningPreparationLimits::new(4096, 8192, 1),
+        )
+        .unwrap();
+        too_many
+            .push(ExplorerRow {
+                id: GameId(1),
+                ply: 0,
+                next: Some(12),
+            })
+            .unwrap();
+        assert_eq!(
+            too_many.push(ExplorerRow {
+                id: GameId(2),
+                ply: 0,
+                next: None,
+            }),
+            Err(QueryError::ResourceLimit)
+        );
+
+        let (mut builder, _) = PreparedOpeningRowsBuilder::with_metadata(
+            snap,
+            &Query::new(Expr::True).with_sort(Sort::YearDescending),
+            &target,
+            OpeningPreparationLimits::default(),
+            &Caps,
+        )
+        .unwrap();
+        for (id, next) in [(1, Some(12)), (5, Some(12)), (9, None)] {
+            builder
+                .push(ExplorerRow {
+                    id: GameId(id),
+                    ply: 0,
+                    next,
+                })
+                .unwrap();
+        }
+        let prepared = builder.finish();
+        assert_eq!(prepared.selection().sort(), Sort::Id);
+        assert!(prepared.retained_bytes() >= 3 * std::mem::size_of::<ExplorerRow>());
+        assert_eq!(prepared.count(snap, Cancellation::default()), Ok(3));
+        assert_eq!(
+            prepared.count(
+                Snapshot {
+                    generation: 5,
+                    ..snap
+                },
+                Cancellation::default()
+            ),
+            Err(QueryError::StaleCursor)
+        );
+        let p1 = prepared
+            .rows(
+                snap,
+                &q_id,
+                &target,
+                &PageRequest::new(2).unwrap(),
+                &Caps,
+                Cancellation::default(),
+                |id, _| Ok(SortKey::by_id(id)),
+            )
+            .unwrap();
+        assert_eq!(p1.page.ids, vec![GameId(1), GameId(5)]);
+        let p2 = prepared
+            .rows(
+                snap,
+                &q_id,
+                &target,
+                &PageRequest::new(2).unwrap().after(p1.page.next.unwrap()),
+                &Caps,
+                Cancellation::default(),
+                |id, _| Ok(SortKey::by_id(id)),
+            )
+            .unwrap();
+        assert_eq!(p2.page.ids, vec![GameId(9)]);
+        assert!(p2.page.next.is_none());
     }
 }

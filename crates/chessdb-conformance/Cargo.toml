@@ -1,6 +1,6 @@
 [package]
 name = "chessdb-conformance"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -9,8 +9,8 @@ repository = "https://github.com/forceply/chessdb"
 readme = "README.md"
 include = ["/src/**", "/tests/**", "/examples/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md"]
 [dependencies]
-chessdb = { path = "../..", version = "0.3.0", default-features = false }
+chessdb = { path = "../..", version = "0.4.0", default-features = false }
 [dev-dependencies]
 gigachess = { version = "0.5.1", default-features = false }
 
-chessdb-exec = { path = "../chessdb-exec", version = "0.3.0" }
+chessdb-exec = { path = "../chessdb-exec", version = "0.4.0" }

@@ -212,8 +212,21 @@ impl Demand {
         Self { text, symbols }
     }
 
+    pub const NONE: Self = Self {
+        text: false,
+        symbols: false,
+    };
+
     pub const ALL: Self = Self {
         text: true,
         symbols: true,
     };
+
+    #[inline]
+    pub const fn union(self, other: Self) -> Self {
+        Self {
+            text: self.text || other.text,
+            symbols: self.symbols || other.symbols,
+        }
+    }
 }

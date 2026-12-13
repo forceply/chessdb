@@ -52,25 +52,28 @@ def patch_manifest(path, cb=None):
     path.write_text(before)
 
 def patch_scid_manifest(path):
-    # ScidVault still deliberately has a private driver. Test that real
-    # implementation with its exact source and test suite; do not expose
-    # a synthetic public adapter just to exercise a trait.
     text = path.read_text()
     manifest = tomllib.loads(text)
     source = {**manifest["dependencies"], **manifest.get("dev-dependencies",{})}
-    for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec"),("chessdb-conformance",ROOT/"crates/chessdb-conformance")):
-        assert source[name]["git"].endswith("/chessdb.git")
-        text, count = re.subn(r"(?m)^"+re.escape(name)+r" = \{[^\n]+\}$",
-                             lambda _: name+" = { path = "+json.dumps(str(local))+" }", text)
-        assert count == 1, name
-    if "[patch.crates-io]" in text:
-        start=text.index("[patch.crates-io]")
-        assert not re.search(r"(?m)^\[",text[start+len("[patch.crates-io]"):])
-        text=text[:start]
-    if STAGED_GIGA is not None:
-        text+="\n[patch.crates-io]\ngigachess = { path = "+json.dumps(str(STAGED_GIGA))+" }\n"
-    tomllib.loads(text)
-    path.write_text(text)
+    if isinstance(source.get("chessdb"), dict) and "git" in source["chessdb"]:
+        for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec"),("chessdb-conformance",ROOT/"crates/chessdb-conformance")):
+            assert source[name]["git"].endswith("/chessdb.git")
+            text, count = re.subn(r"(?m)^"+re.escape(name)+r" = \{[^\n]+\}$",
+                                 lambda _: name+" = { path = "+json.dumps(str(local))+" }", text)
+            assert count == 1, name
+        if "[patch.crates-io]" in text:
+            start=text.index("[patch.crates-io]")
+            assert not re.search(r"(?m)^\[",text[start+len("[patch.crates-io]"):])
+            text=text[:start]
+        if STAGED_GIGA is not None:
+            text+="\n[patch.crates-io]\ngigachess = { path = "+json.dumps(str(STAGED_GIGA))+" }\n"
+        tomllib.loads(text)
+        path.write_text(text)
+    else:
+        if "[patch.crates-io]" not in text:
+            text += "\n[patch.crates-io]\n"
+            path.write_text(text)
+        patch_manifest(path)
 
 def resolve(manifest):
     run("cargo", "update", "--workspace", "--manifest-path", manifest)

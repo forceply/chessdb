@@ -255,6 +255,110 @@ pub trait OpeningCount: Session {
 pub trait OpeningExplorer: OpeningStatistics + OpeningRows + OpeningCount {}
 impl<T: OpeningStatistics + OpeningRows + OpeningCount> OpeningExplorer for T {}
 
+/// Explicit memory and cardinality limits for atomic opening preparation.
+///
+/// Drivers charge logical retained owned capacity against `max_retained_bytes`
+/// and peak construction working capacity (including temporary reallocation
+/// coexistence or scratch buffers) against `max_working_bytes`. A failed or
+/// cancelled preparation discards all provisional state without publishing a
+/// partial handle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OpeningPreparationLimits {
+    pub max_retained_bytes: usize,
+    pub max_working_bytes: usize,
+    pub max_matches: u64,
+}
+impl OpeningPreparationLimits {
+    pub const DEFAULT_MAX_RETAINED_BYTES: usize = 64 * 1024 * 1024;
+    pub const DEFAULT_MAX_WORKING_BYTES: usize = 128 * 1024 * 1024;
+    pub const DEFAULT_MAX_MATCHES: u64 = 16_000_000;
+
+    pub const fn new(
+        max_retained_bytes: usize,
+        max_working_bytes: usize,
+        max_matches: u64,
+    ) -> Self {
+        Self {
+            max_retained_bytes,
+            max_working_bytes,
+            max_matches,
+        }
+    }
+}
+impl Default for OpeningPreparationLimits {
+    fn default() -> Self {
+        Self::new(
+            Self::DEFAULT_MAX_RETAINED_BYTES,
+            Self::DEFAULT_MAX_WORKING_BYTES,
+            Self::DEFAULT_MAX_MATCHES,
+        )
+    }
+}
+
+/// Owned, snapshot-bound prepared opening membership handle.
+///
+/// Carries no borrow of a temporary [`Session`] and may be retained across
+/// separate [`Database::read`] scopes while the source and generation match.
+/// Every subsequent read operation requires a live session to enforce snapshot
+/// validity, capability checks, metadata projection and cancellation.
+pub trait PreparedOpening {
+    /// Exact source and generation snapshot captured during preparation.
+    fn snapshot(&self) -> Snapshot;
+    /// Canonical sort-normalized selection (`Sort::Id`) bound to this handle.
+    fn selection(&self) -> &crate::query::Query;
+    /// Exact target position bound to this handle.
+    fn target(&self) -> &crate::query::ExactPosition;
+    /// Logical retained byte capacity owned by this prepared handle.
+    fn retained_bytes(&self) -> usize;
+}
+
+/// Optional explicit prepared opening explorer
+/// ([`crate::profile::Profile::PreparedOpeningExplorer`]).
+///
+/// Ordinary [`OpeningCount`], [`OpeningStatistics`] and [`OpeningRows`] remain
+/// available without preparation, extra allocation or automatic caching.
+pub trait PreparedOpeningExplorer: OpeningExplorer {
+    type Prepared: PreparedOpening + Send + Sync + 'static;
+
+    /// Materialize or bind exact first-mainline target membership for `query`'s
+    /// selection (normalized to `Sort::Id`) within `limits`.
+    ///
+    /// Preparation validates selection capabilities without decoding unrelated
+    /// sort or aggregate fields, and is complete-or-error.
+    fn prepare_opening(
+        &self,
+        query: &crate::query::Query,
+        target: &crate::query::ExactPosition,
+        limits: OpeningPreparationLimits,
+    ) -> Result<Self::Prepared, Self::Error>;
+
+    /// Exact count of matching records in `prepared` after verifying the active
+    /// session snapshot (`ErrorKind::StaleCursor` on mismatch) and cancellation.
+    fn prepared_opening_count(&self, prepared: &Self::Prepared) -> Result<u64, Self::Error>;
+
+    /// Exact continuation statistics over `prepared` after verifying the active
+    /// session snapshot, aggregate field capabilities and cancellation.
+    fn prepared_opening_statistics(
+        &self,
+        prepared: &Self::Prepared,
+    ) -> Result<crate::query::OpeningStatistics, Self::Error>;
+
+    /// Bounded ranked page over `prepared` for `query` (supplying the requested
+    /// [`crate::query::Sort`]) and `target`.
+    ///
+    /// Rejects snapshot changes with [`ErrorKind::StaleCursor`] and selection or
+    /// target mismatches with [`ErrorKind::CursorQueryMismatch`]. Cursors are
+    /// interchangeable with [`OpeningRows::opening_rows`] for the same snapshot,
+    /// query (including sort) and target.
+    fn prepared_opening_rows(
+        &self,
+        prepared: &Self::Prepared,
+        query: &crate::query::Query,
+        target: &crate::query::ExactPosition,
+        request: &PageRequest,
+    ) -> Result<crate::query::OpeningRows, Self::Error>;
+}
+
 /// Optional exact query counting, independent of pagination or ranking.
 pub trait SearchCount: Session {
     fn query_count(&self, query: &crate::query::Query) -> Result<u64, Self::Error>;

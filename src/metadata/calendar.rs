@@ -2,40 +2,58 @@
 use super::{DateRange, Fact, PartialDate};
 use crate::query::{QueryError, Result, Truth};
 
+const MAX_DAYS: [u8; 16] = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, 0, 0, 0];
+
+#[inline]
+const fn is_leap_year(year: u16) -> bool {
+    (year & 3 == 0) && (!year.is_multiple_of(100) || year.is_multiple_of(400))
+}
+
+/// Validate and construct inclusive real-calendar endpoints in one pass from
+/// raw `(year, month, day)` components where `0` denotes an absent component.
+#[inline]
+const fn checked_ymd_interval(year: u16, month: u8, day: u8) -> Option<(i32, i32)> {
+    if year == 0 {
+        return None;
+    }
+    let y_base = (year as i32) * 10_000;
+    if month == 0 {
+        return if day == 0 {
+            Some((y_base + 101, y_base + 1231))
+        } else {
+            None
+        };
+    }
+    if month > 12 {
+        return None;
+    }
+    let last = MAX_DAYS[month as usize] + ((month == 2 && is_leap_year(year)) as u8);
+    let m_base = y_base + (month as i32) * 100;
+    if day == 0 {
+        Some((m_base + 1, m_base + (last as i32)))
+    } else if day <= last {
+        let key = m_base + (day as i32);
+        Some((key, key))
+    } else {
+        None
+    }
+}
+
 /// Validate and construct inclusive real-calendar endpoints in one pass.
 /// An exact day needs one key, not two independently computed endpoints.
 #[inline]
 fn checked_interval(d: PartialDate) -> Option<(i32, i32)> {
-    if d.year == 0 {
-        return None;
-    }
-    let base = i32::from(d.year) * 10_000;
-    let Some(month) = d.month else {
-        return d.day.is_none().then_some((base + 101, base + 1231));
+    let month = match d.month {
+        Some(0) => return None,
+        Some(m) => m,
+        None => 0,
     };
-    let last = match month {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        2 => {
-            if d.year.is_multiple_of(4)
-                && (!d.year.is_multiple_of(100) || d.year.is_multiple_of(400))
-            {
-                29
-            } else {
-                28
-            }
-        }
-        _ => return None,
+    let day = match d.day {
+        Some(0) => return None,
+        Some(day) => day,
+        None => 0,
     };
-    let base = base + i32::from(month) * 100;
-    match d.day {
-        Some(day) if day > 0 && day <= last => {
-            let key = base + i32::from(day);
-            Some((key, key))
-        }
-        Some(_) => None,
-        None => Some((base + 1, base + i32::from(last))),
-    }
+    checked_ymd_interval(d.year, month, day)
 }
 
 /// Validate a decoded date. Entirely absent dates stay absent; contradictory
@@ -80,6 +98,29 @@ impl CompiledDateRange {
         }
         Ok(Self { from, to })
     }
+    /// Branch-minimal evaluation of raw native `(year, month, day)` components
+    /// where `0` represents an absent component, avoiding `Option` and `Fact`
+    /// construction in columnar or packed-header scans.
+    #[inline]
+    pub const fn evaluate_ymd(self, year: u16, month: u8, day: u8) -> Result<Truth> {
+        if year == 0 {
+            return if (month | day) == 0 {
+                Ok(Truth::Unknown)
+            } else {
+                Err(QueryError::Undecodable("date"))
+            };
+        }
+        let Some((lo, hi)) = checked_ymd_interval(year, month, day) else {
+            return Err(QueryError::Undecodable("date"));
+        };
+        Ok(if lo >= self.from && hi <= self.to {
+            Truth::Yes
+        } else if hi < self.from || lo > self.to {
+            Truth::No
+        } else {
+            Truth::Unknown
+        })
+    }
     /// Match native decoded components without first constructing a separately
     /// validated date fact. This performs exactly one calendar validation.
     #[inline]
@@ -113,5 +154,52 @@ impl CompiledDateRange {
         } else {
             Truth::Unknown
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evaluate_ymd_matches_evaluate_parts_across_all_calendar_shapes() {
+        let range = CompiledDateRange::new(DateRange {
+            from: Some(PartialDate {
+                year: 2000,
+                month: Some(2),
+                day: Some(15),
+            }),
+            to: Some(PartialDate {
+                year: 2024,
+                month: Some(2),
+                day: Some(29),
+            }),
+        })
+        .unwrap();
+        for year in [0u16, 1900, 1999, 2000, 2023, 2024, 2025, 2100] {
+            for month in [0u8, 1, 2, 3, 4, 12, 13, 15] {
+                for day in [0u8, 1, 14, 15, 28, 29, 30, 31, 32] {
+                    let expected = range.evaluate_parts(
+                        (year != 0).then_some(year),
+                        (month != 0).then_some(month),
+                        (day != 0).then_some(day),
+                    );
+                    assert_eq!(
+                        range.evaluate_ymd(year, month, day),
+                        expected,
+                        "ymd=({year},{month},{day})"
+                    );
+                }
+            }
+        }
+        // Explicit Some(0) in PartialDate remains rejected as undecodable.
+        assert_eq!(
+            range.evaluate_parts(Some(2024), Some(0), None),
+            Err(QueryError::Undecodable("date"))
+        );
+        assert_eq!(
+            range.evaluate_parts(Some(2024), Some(2), Some(0)),
+            Err(QueryError::Undecodable("date"))
+        );
     }
 }

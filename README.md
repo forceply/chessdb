@@ -27,41 +27,41 @@ ChessDB depends on GigaChess, not on either database backend. Native backends ca
 wrapper layer, dynamic dispatch, intermediate game conversion or database
 engine bundled into the crate.
 
-## The 0.3 contract family
+## The 0.4 contract family
 
-The 0.3 architecture separates three independently selectable crates:
+The 0.4 architecture separates three independently selectable crates:
 
 - `chessdb`: portable contracts, logical records and lightweight semantic primitives.
-- `chessdb-exec`: optional compiled matching, replay, ranking and aggregation.
+- `chessdb-exec`: optional compiled matching, replay, ranking, prepared opening rows and aggregation.
 - `chessdb-conformance`: independent golden-fixture checks for driver tests.
 
 Core does not depend on either other crate. Native consumers use their own
-execution or opt into the reusable algorithms. Existing 0.2.0 users must use its version-matched documentation.
+execution or opt into the reusable algorithms. Existing 0.2.0 and 0.3.0 users must use their version-matched documentation.
 
-## Installation (0.3)
+## Installation (0.4)
 
-Install the 0.3 contract family from crates.io once its release is available:
+Install the 0.4 contract family from crates.io once its release is available:
 
 ```toml
 [dependencies]
-chessdb = "0.3.0"
+chessdb = "0.4.0"
 # Optional native execution helpers:
-# chessdb-exec = "0.3.0"
+# chessdb-exec = "0.4.0"
 
 [dev-dependencies]
 # Optional independent conformance checks:
-# chessdb-conformance = "0.3.0"
+# chessdb-conformance = "0.4.0"
 ```
 
-The 0.3 API is breaking relative to published 0.2.0. No compatibility
-aliases are provided. The 0.3 packages use
+The 0.4 API advances the experimental pre-1.0 contract from published 0.3.0. No compatibility
+aliases are provided. The 0.4 packages use
 GigaChess 0.5.1 with default features disabled in the common contract.
-The 0.3 packages are qualified as a coordinated family; a driver must
+The 0.4 packages are qualified as a coordinated family; a driver must
 independently qualify its adoption of the new API.
 
-## Quick start (0.3 contract)
+## Quick start (0.4 contract)
 
-This example targets the 0.3 contract, not the 0.2.0 API.
+This example targets the 0.4 contract, not earlier 0.x APIs.
 For the published release, use the documentation at the matching release tag.
 
 Build a typed record query combining rating and annotation constraints.
@@ -96,7 +96,7 @@ validation, borrowed evidence, exact positions and native execution.
 - Inclusive move windows, persistence, explicit move numbering and branch-local occurrences.
 - Annotation kinds, text/symbol predicates, whole-word matching, attachment identity and inventory coverage.
 - Three-valued truth; unknown and unsupported facts are not definite absence.
-- Snapshot-bound portable cursors, bounded result collection, independent opening statistics, ranked rows and exact counts.
+- Snapshot-bound portable cursors, bounded result collection, independent opening statistics, ranked rows, exact counts and explicit owned prepared opening exploration (`PreparedOpeningExplorer`).
 - Borrowed native record/annotation/variation access contracts; reusable replay and material matching.
 - Move-event and bounded sequence witness contracts for future native search extensions.
 
@@ -154,4 +154,4 @@ MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE). We preserve the
 original CBVault and PlyByte contribution history.
 
 
-See the [0.3 migration guide](docs/migration-v03.md) for the contract split and version-specific changes.
+See the [0.4 migration guide](docs/migration-v04.md) and [0.3 migration guide](docs/migration-v03.md) for version-specific changes.

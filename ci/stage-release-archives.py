@@ -98,9 +98,12 @@ def main():
                     "source":expected_source,"archive":dst.name}
         (evidence/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
     sha=capture("git","rev-parse","HEAD").strip()
+    root_manifest=tomllib.loads((ROOT/"Cargo.toml").read_text())
+    version=root_manifest["package"]["version"]
     if a.verified_input:
         incoming=json.loads((a.verified_input/"receipt.json").read_text())
         assert incoming["qualification"]["source"]==sha
+        assert incoming["chessdb"]["version"]==version,(incoming["chessdb"]["version"],version)
         for n in ("gigachess","chessdb","chessdb-exec","chessdb-conformance"):
             item=incoming[n]
             archive=a.verified_input/"archives"/item["archive"]
@@ -161,14 +164,14 @@ def main():
             # Package the exact workspace source in dependency order.
             for n in ["chessdb","chessdb-exec","chessdb-conformance"]:
                 run("cargo","package","--locked","--no-verify","-p",n,env=env)
-                stage(scratch/"target/package"/f"{n}-0.3.0.crate",sha)
+                stage(scratch/"target/package"/f"{n}-{version}.crate",sha)
         # From an empty Cargo home and no source paths, test the actual
         # packaged README example first in a contract-only consumer.
         consumer=scratch/"consumer";(consumer/"src").mkdir(parents=True)
         cargo=consumer/"Cargo.toml"
-        cargo.write_text('[package]\nname="staged-contract-consumer"\nversion="0.0.0"\nedition="2024"\nrust-version="1.88"\n[dependencies]\nchessdb={version="=0.3.0",default-features=false}\n')
-        with tarfile.open(payloads["chessdb","0.3.0"]) as t:
-            readme=t.extractfile("chessdb-0.3.0/README.md").read().decode()
+        cargo.write_text(f'[package]\nname="staged-contract-consumer"\nversion="0.0.0"\nedition="2024"\nrust-version="1.88"\n[dependencies]\nchessdb={{version="={version}",default-features=false}}\n')
+        with tarfile.open(payloads["chessdb",version]) as t:
+            readme=t.extractfile(f"chessdb-{version}/README.md").read().decode()
         fence = chr(96) * 3
         sample=readme.split(fence+"rust\n",1)[1].split(fence,1)[0]
         (consumer/"src/main.rs").write_text("fn main() {\n"+sample+"\n}\n")
@@ -179,9 +182,9 @@ def main():
         assert not re.search(r"rayon|crossbeam|chessdb-exec|chessdb-conformance",tree),tree
         assert "gigachess v0.5.1" in tree,tree
         # Install both optional packages by actual registry identity.
-        with cargo.open("a") as f:f.write('chessdb-exec="=0.3.0"\nchessdb-conformance="=0.3.0"\n')
-        with tarfile.open(payloads["chessdb-conformance","0.3.0"]) as t:
-            source=t.extractfile("chessdb-conformance-0.3.0/examples/minimal_driver.rs").read().decode()
+        with cargo.open("a") as f:f.write(f'chessdb-exec="={version}"\nchessdb-conformance="={version}"\n')
+        with tarfile.open(payloads["chessdb-conformance",version]) as t:
+            source=t.extractfile(f"chessdb-conformance-{version}/examples/minimal_driver.rs").read().decode()
         (consumer/"src/main.rs").write_text(source)
         run("cargo","run","--release",cwd=consumer,env=env)
         meta=json.loads(capture("cargo","metadata","--locked","--format-version","1",cwd=consumer,env=env))
@@ -199,14 +202,14 @@ def main():
             tests=scratch/"archive-tests";tests.mkdir()
             env=home("archive-test-home")
             for n in ("chessdb","chessdb-exec","chessdb-conformance"):
-                archive=payloads[n,"0.3.0"]
+                archive=payloads[n,version]
                 with tarfile.open(archive) as t:
                     t.extractall(tests,filter="data")
-                root=tests/f"{n}-0.3.0"
+                root=tests/f"{n}-{version}"
                 for features in ("--all-features","--no-default-features"):
                     run("cargo","test","--locked",features,cwd=root,env=env)
             run("cargo","test","--locked","--release","--test","checked_move_validation","--","--ignored",
-                cwd=tests/"chessdb-0.3.0",env=env)
+                cwd=tests/f"chessdb-{version}",env=env)
             verified="actual_archive_tests"
         else:
             run("cargo","test","--locked","--workspace","--all-features",env=env)

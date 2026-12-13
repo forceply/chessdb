@@ -39,6 +39,7 @@ impl Session for FixtureSession<'_> {
             S::experimental(P::OpeningStatistics),
             S::experimental(P::OpeningRows),
             S::experimental(P::OpeningCount),
+            S::experimental(P::PreparedOpeningExplorer),
         ];
         PROFILES
     }
@@ -282,7 +283,13 @@ impl q::Capabilities for ExplorerCaps {
         scope == Eligibility::Games
     }
     fn sort(&self, sort: q::Sort) -> bool {
-        sort == q::Sort::Id
+        matches!(
+            sort,
+            q::Sort::Id
+                | q::Sort::WhiteEloDescending
+                | q::Sort::BlackEloDescending
+                | q::Sort::StrongestDescending
+        )
     }
     fn projection(&self, p: q::Projection) -> bool {
         p == q::Projection::Ids
@@ -420,6 +427,111 @@ impl chessdb::read::OpeningRows for FixtureSession<'_> {
                 chessdb_exec::query::ExplorerOutput::Rows,
             )?
             .into_rows())
+    }
+}
+impl chessdb::read::PreparedOpeningExplorer for FixtureSession<'_> {
+    type Prepared = chessdb_exec::query::PreparedOpeningRows;
+
+    fn prepare_opening(
+        &self,
+        query: &q::Query,
+        target: &q::ExactPosition,
+        limits: chessdb::read::OpeningPreparationLimits,
+    ) -> Result<Self::Prepared, Error> {
+        self.1.check()?;
+        let selection = query.clone().with_sort(q::Sort::Id);
+        q::validate_capabilities(&selection, &ExplorerCaps)?;
+        if !matches!(selection.expression(), q::Expr::True) {
+            return Err(Error::Unsupported("independent opening selection"));
+        }
+        let mut builder = chessdb_exec::query::PreparedOpeningRowsBuilder::new(
+            self.snapshot(),
+            &selection,
+            target,
+            limits,
+        )?;
+        for (&id, record) in &self.0.records {
+            self.1.check()?;
+            if self.0.deleted.contains(&id)
+                || !selection.eligibility().accepts(record.attributes.kind)
+            {
+                continue;
+            }
+            let game = &record.game;
+            let mut board = game.start.board()?;
+            for ply in 0..=game.line.moves.len() {
+                self.1.check()?;
+                let next = game.line.moves.get(ply).map(|node| node.word);
+                if target.holds(&board) {
+                    builder.push(q::ExplorerRow {
+                        id,
+                        ply: u32::try_from(ply).map_err(|_| Error::ResourceLimit)?,
+                        next,
+                    })?;
+                    break;
+                }
+                if let Some(word) = next {
+                    board
+                        .play_fast(gigachess::Move::from_word(word))
+                        .map_err(|_| Error::Corrupt("independent illegal move".into()))?;
+                }
+            }
+        }
+        Ok(builder.finish())
+    }
+
+    fn prepared_opening_count(&self, prepared: &Self::Prepared) -> Result<u64, Error> {
+        self.1.check()?;
+        let cancelled = || self.1.check().is_err();
+        Ok(prepared.count(self.snapshot(), q::Cancellation(Some(&cancelled)))?)
+    }
+
+    fn prepared_opening_statistics(
+        &self,
+        prepared: &Self::Prepared,
+    ) -> Result<q::OpeningStatistics, Error> {
+        self.1.check()?;
+        let cancelled = || self.1.check().is_err();
+        Ok(prepared.statistics(
+            self.snapshot(),
+            &ExplorerCaps,
+            q::Cancellation(Some(&cancelled)),
+            |id, stats| {
+                let record = self
+                    .0
+                    .records
+                    .get(&id)
+                    .ok_or(q::QueryError::Backend("missing prepared record"))?;
+                stats.observe(&GameFacts(&record.game))
+            },
+        )?)
+    }
+
+    fn prepared_opening_rows(
+        &self,
+        prepared: &Self::Prepared,
+        query: &q::Query,
+        target: &q::ExactPosition,
+        request: &q::PageRequest,
+    ) -> Result<q::OpeningRows, Error> {
+        self.1.check()?;
+        let cancelled = || self.1.check().is_err();
+        Ok(prepared.rows(
+            self.snapshot(),
+            query,
+            target,
+            request,
+            &ExplorerCaps,
+            q::Cancellation(Some(&cancelled)),
+            |id, sort| {
+                let record = self
+                    .0
+                    .records
+                    .get(&id)
+                    .ok_or(q::QueryError::Backend("missing prepared record"))?;
+                sort.key(id, &GameFacts(&record.game))
+            },
+        )?)
     }
 }
 #[test]
@@ -977,6 +1089,155 @@ fn independently_replayed_long_game_explorer_finds_position_after_ply_512() {
         );
         assert_eq!(page.page.exact_total, Some(1));
         assert!(page.page.next.is_none());
+        Ok(())
+    })
+    .unwrap();
+}
+
+#[test]
+fn prepared_opening_conformance_and_fault_isolation() {
+    use chessdb::read::{OpeningPreparationLimits, PreparedOpeningExplorer};
+    use chessdb_conformance::{GoldenOpening, GoldenPreparedOpening, check_prepared_opening};
+
+    let mut db = fixture();
+    let board = gigachess::Board::startpos();
+    let e4 = board
+        .legal_moves()
+        .into_iter()
+        .find(|m| (m.from().index() as u8) == 12 && (m.to().index() as u8) == 28)
+        .unwrap();
+    let mut after_e4 = board;
+    after_e4.play_fast(e4).unwrap();
+    let e4_word = e4.word();
+
+    let r0 = db.records.get_mut(&GameId(0)).unwrap();
+    r0.game.header.white_elo = Fact::Value(2650);
+    r0.game.header.black_elo = Fact::Value(2600);
+    r0.game.header.result = Fact::Value(q::Score::Draw);
+
+    let r19 = db.records.get_mut(&GameId(19)).unwrap();
+    r19.game.header.result = Fact::Value(q::Score::WhiteWin);
+    r19.game.header.white_elo = Fact::Value(2750);
+    r19.game.header.mainline_plies = 1;
+    r19.game.line.moves.push(chessdb::record::Node {
+        word: e4_word,
+        annotation: chessdb::record::Annotation {
+            before: vec![],
+            after: vec![],
+            nags: vec![],
+        },
+        alternatives: vec![],
+    });
+    r19.attributes = RecordAttributes::authored(&r19.game).unwrap();
+
+    let mut stale = fixture();
+    stale.snapshot.generation += 1;
+
+    let query = q::Query::new(q::Expr::True);
+    let target = q::ExactPosition::from_board(&board);
+    let mismatch_target = q::ExactPosition::from_board(&after_e4);
+    let rows = [
+        q::ExplorerRow {
+            id: GameId(0),
+            ply: 0,
+            next: None,
+        },
+        q::ExplorerRow {
+            id: GameId(19),
+            ply: 0,
+            next: Some(e4_word),
+        },
+        q::ExplorerRow {
+            id: GameId(u64::MAX),
+            ply: 0,
+            next: None,
+        },
+    ];
+    let continuations = BTreeMap::from([
+        (
+            None,
+            q::ExplorerStats {
+                count: 2,
+                draws: 1,
+                unscored: 1,
+                rating_sum: [2650, 2600],
+                rating_count: [1, 1],
+                ..Default::default()
+            },
+        ),
+        (
+            Some(e4_word),
+            q::ExplorerStats {
+                count: 1,
+                white_wins: 1,
+                rating_sum: [2750, 0],
+                rating_count: [1, 0],
+                ..Default::default()
+            },
+        ),
+    ]);
+
+    check_prepared_opening(
+        &db,
+        &GoldenPreparedOpening {
+            opening: GoldenOpening {
+                query: &query,
+                target: &target,
+                rows: &rows,
+                continuations: &continuations,
+            },
+            additional_sorts: &[
+                q::Sort::WhiteEloDescending,
+                q::Sort::BlackEloDescending,
+                q::Sort::StrongestDescending,
+            ],
+            mismatch_target: &mismatch_target,
+            stale_database: Some(&stale),
+        },
+    )
+    .unwrap();
+
+    // Unrelated metadata fault isolation: an undecodable WhiteElo or Score does not
+    // fail membership preparation, count, or Sort::Id pagination, while failing
+    // closed when statistics or Elo ranking needs the corrupt fact.
+    db.records
+        .get_mut(&GameId(u64::MAX))
+        .unwrap()
+        .game
+        .header
+        .white_elo = Fact::Undecodable;
+    let prepared = db
+        .read(&Cancel::default(), |s| {
+            s.prepare_opening(
+                &q::Query::new(q::Expr::True).with_sort(q::Sort::YearDescending),
+                &target,
+                OpeningPreparationLimits::default(),
+            )
+        })
+        .unwrap();
+    db.read(&Cancel::default(), |s| {
+        assert_eq!(s.prepared_opening_count(&prepared)?, 3);
+        assert_eq!(
+            s.prepared_opening_rows(&prepared, &query, &target, &q::PageRequest::new(3).unwrap(),)?
+                .rows
+                .len(),
+            3
+        );
+        assert_eq!(
+            s.prepared_opening_statistics(&prepared).unwrap_err().kind(),
+            ErrorKind::Corrupt
+        );
+        assert_eq!(
+            s.prepared_opening_rows(
+                &prepared,
+                &q::Query::new(q::Expr::True).with_sort(q::Sort::WhiteEloDescending),
+                &target,
+                &q::PageRequest::new(3).unwrap(),
+            )
+            .unwrap_err()
+            .kind(),
+            ErrorKind::Corrupt
+        );
         Ok(())
     })
     .unwrap();

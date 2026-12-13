@@ -13,6 +13,7 @@ pub enum Profile {
     OpeningStatistics,
     OpeningRows,
     OpeningCount,
+    PreparedOpeningExplorer,
     RecordStream,
     HeaderProjection,
     LifecycleRead,
@@ -34,7 +35,7 @@ impl SupportedProfile {
             profile,
             version: Version {
                 major: 0,
-                minor: 3,
+                minor: 4,
                 patch: 0,
             },
         }

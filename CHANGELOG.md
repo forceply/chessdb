@@ -1,6 +1,20 @@
 # Changelog
 
-## 0.3.0 — Architectural consolidation (candidate)
+## 0.4.0 — Native performance recovery and prepared opening explorer (candidate)
+
+- Add optional owned, snapshot-bound prepared opening exploration (`Profile::PreparedOpeningExplorer`, `read::OpeningPreparationLimits`, `read::PreparedOpening`, `read::PreparedOpeningExplorer`), reusable checked storage (`chessdb_exec::query::{PreparedOpeningRows, PreparedOpeningRowsBuilder}`), and cross-session conformance checks (`chessdb_conformance::{GoldenPreparedOpening, check_prepared_opening}`).
+- Advance `SupportedProfile::experimental` standard profile revision to `0.4.0`.
+- Retain GigaChess 0.5.1 with default features disabled so all ecosystem packages share one nominal `Board96` identity.
+
+### Performance
+- Eliminate bogus check-cache demand (`needs_checkers`) on `BoardAtom::Exact` (`ExactPosition::holds` and `Board::legal_en_passant` do not read cached `checkers` or Zobrist hash), allowing `play_fast` replay across exact-position and opening-explorer traversals.
+- Accelerate `ExactPosition::holds` with immediate turn, pawn-bitboard, castling-right and raw en-passant rejection before inspecting remaining bitboards.
+- Implement flat, non-recursive, seven-state error-preserving Boolean short-circuit evaluation in `ReplayPlan` / `ReplayState::decided` and `ReplayState::line_exhausted` (Workstream C2).
+- Add zero-allocation stack-resident mainline `Projection::Ids` replay kernels (`FragmentExistence`, `ExactExistence`, `CombinedFragmentMaterial`, `MainlineKernel`) and split `observe_board` / `advance_move` APIs so native decoders never copy 96-byte `Board` snapshots per ply (Workstreams C1, C3).
+- Add branch-minimal table-driven `CompiledDateRange::evaluate_ymd(year, month, day)` for packed/columnar calendar evaluation without alternating-distribution memo regressions (Workstream C4 / E15).
+- Add `annotation::Demand::NONE`, `Demand::union`, and precomputed `ReplayPlan::annotation_demand` for combined payload-demand analysis (Workstream C5).
+
+## 0.3.0 — Architectural consolidation (published)
 
 - Separate core, optional execution and independent conformance packages.
 - Predicate-specific annotation inventory capability validation.

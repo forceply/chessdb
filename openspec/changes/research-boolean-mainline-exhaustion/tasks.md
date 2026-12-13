@@ -1,0 +1,6 @@
+- [ ] Audit public exhaustion semantics and decoder validation requirements.
+- [ ] Prove restricted shape and fallback equivalence.
+- [ ] Implement separately attributable experiment and independent semantic tests.
+- [ ] Measure paired replay counters, allocations, RSS and timing in GitHub Actions.
+- [ ] Evaluate all negative controls and preserve adverse results.
+- [ ] Independently review results; reject or qualify separate upstream release, never silently override production dependencies.

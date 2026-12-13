@@ -247,6 +247,311 @@ pub fn check_opening<S: chessdb::read::OpeningExplorer>(
     Ok(())
 }
 
+/// Independent golden expectations for an owned, transferable
+/// [`chessdb::read::PreparedOpeningExplorer`] implementation.
+pub struct GoldenPreparedOpening<'a, D> {
+    pub opening: GoldenOpening<'a>,
+    /// Additional supported sorts to verify on the same prepared handle
+    /// without repeating position preparation.
+    pub additional_sorts: &'a [chessdb::query::Sort],
+    /// A distinct target position used to verify `ErrorKind::CursorQueryMismatch`.
+    pub mismatch_target: &'a chessdb::query::ExactPosition,
+    /// Optional mutated or distinct-snapshot handle used to verify
+    /// `ErrorKind::StaleCursor` across count, statistics and page requests.
+    pub stale_database: Option<&'a D>,
+}
+
+/// Verify owned cross-session transfer, capability advertisement, resource
+/// limit enforcement, count/statistics/ranked-page parity, bidirectional
+/// ordinary-vs-prepared cursor interchange, sort switching, mismatch and stale
+/// snapshot rejection, cancellation, and post-cancel handle reuse.
+pub fn check_prepared_opening<D, P>(
+    db: &D,
+    golden: &GoldenPreparedOpening<'_, D>,
+) -> Result<(), Failure<D::Error>>
+where
+    D: Database,
+    P: chessdb::read::PreparedOpening + Send + Sync + 'static,
+    for<'a> D::Session<'a>: chessdb::read::PreparedOpeningExplorer<Prepared = P>,
+{
+    use chessdb::{
+        profile::{Profile, SupportedProfile, supports},
+        query::{Expr, Query, Sort},
+        read::{
+            OpeningCount, OpeningPreparationLimits, OpeningRows, OpeningStatistics,
+            PreparedOpeningExplorer,
+        },
+    };
+    let bad = Failure::Contract;
+    let total = golden.opening.rows.len() as u64;
+    if golden.mismatch_target == golden.opening.target {
+        return Err(bad("prepared opening fixture mismatch_target must differ"));
+    }
+
+    // Scope 1: verify profile advertisement, atomic resource limits, and owned transfer.
+    let (initial_snapshot, prepared) = db
+        .read(&Cancel::default(), |s| {
+            let result = (|| {
+                if !supports(
+                    s.profiles(),
+                    SupportedProfile::experimental(Profile::PreparedOpeningExplorer),
+                ) {
+                    return Err(bad("PreparedOpeningExplorer profile not advertised"));
+                }
+                check_opening(s, &golden.opening)?;
+                if !matches!(
+                    s.prepare_opening(
+                        golden.opening.query,
+                        golden.opening.target,
+                        OpeningPreparationLimits::new(0, 0, 10),
+                    ),
+                    Err(e) if e.kind() == ErrorKind::ResourceLimit
+                ) {
+                    return Err(bad("zero byte budget must fail with ResourceLimit"));
+                }
+                if total > 0
+                    && !matches!(
+                        s.prepare_opening(
+                            golden.opening.query,
+                            golden.opening.target,
+                            OpeningPreparationLimits::new(
+                                OpeningPreparationLimits::DEFAULT_MAX_RETAINED_BYTES,
+                                OpeningPreparationLimits::DEFAULT_MAX_WORKING_BYTES,
+                                total - 1,
+                            ),
+                        ),
+                        Err(e) if e.kind() == ErrorKind::ResourceLimit
+                    )
+                {
+                    return Err(bad("max_matches overflow must fail with ResourceLimit"));
+                }
+                let prepared = s
+                    .prepare_opening(
+                        golden.opening.query,
+                        golden.opening.target,
+                        OpeningPreparationLimits::default(),
+                    )
+                    .map_err(Failure::Driver)?;
+                let snap = s.snapshot();
+                if prepared.snapshot() != snap
+                    || prepared.selection().sort() != Sort::Id
+                    || prepared.target() != golden.opening.target
+                    || prepared.retained_bytes() == 0
+                {
+                    return Err(bad("prepared opening identity or retained accounting"));
+                }
+                Ok((snap, prepared))
+            })();
+            Ok(result)
+        })
+        .map_err(Failure::Driver)??;
+
+    // Scope 2: separate read session reusing the owned handle across sorts, limits and cursors.
+    let cancel = Cancel::default();
+    db.read(&cancel, |s| {
+        let result = (|| {
+            if s.snapshot() != initial_snapshot {
+                return Err(bad("unexpected snapshot drift across read scopes"));
+            }
+            if s.prepared_opening_count(&prepared)
+                .map_err(Failure::Driver)?
+                != total
+            {
+                return Err(bad("prepared opening count mismatch"));
+            }
+            let stats = s
+                .prepared_opening_statistics(&prepared)
+                .map_err(Failure::Driver)?;
+            let ord_stats = s
+                .opening_statistics(golden.opening.query, golden.opening.target)
+                .map_err(Failure::Driver)?;
+            if stats != ord_stats || &stats.continuations != golden.opening.continuations {
+                return Err(bad("prepared opening statistics mismatch"));
+            }
+            let count_page = s
+                .prepared_opening_rows(
+                    &prepared,
+                    golden.opening.query,
+                    golden.opening.target,
+                    &PageRequest::count_only(),
+                )
+                .map_err(Failure::Driver)?;
+            if !count_page.rows.is_empty()
+                || !count_page.page.ids.is_empty()
+                || count_page.page.next.is_some()
+                || count_page.page.exact_total != Some(total)
+            {
+                return Err(bad("prepared opening count-only page contract"));
+            }
+
+            let mut sorts = vec![golden.opening.query.sort(), Sort::Id];
+            for &sort in golden.additional_sorts {
+                if !sorts.contains(&sort) {
+                    sorts.push(sort);
+                }
+            }
+            for &sort in &sorts {
+                let q = golden.opening.query.clone().with_sort(sort);
+                for limit in [1usize, 2, 3] {
+                    for exact in [false, true] {
+                        let base_req = || {
+                            let r = PageRequest::new(limit).expect("constant page size");
+                            if exact { r.with_total() } else { r }
+                        };
+                        let mut ord_req = base_req();
+                        let mut prep_req = base_req();
+                        loop {
+                            let ord_page = s
+                                .opening_rows(&q, golden.opening.target, &ord_req)
+                                .map_err(Failure::Driver)?;
+                            let prep_page = s
+                                .prepared_opening_rows(
+                                    &prepared,
+                                    &q,
+                                    golden.opening.target,
+                                    &prep_req,
+                                )
+                                .map_err(Failure::Driver)?;
+                            if prep_page != ord_page {
+                                return Err(bad("prepared vs ordinary opening page mismatch"));
+                            }
+                            match (ord_page.page.next, prep_page.page.next) {
+                                (Some(ord_cur), Some(prep_cur)) => {
+                                    for &other_sort in &sorts {
+                                        if other_sort != sort {
+                                            let wrong_q =
+                                                golden.opening.query.clone().with_sort(other_sort);
+                                            let bad_req = base_req().after(prep_cur.clone());
+                                            if !matches!(
+                                                s.prepared_opening_rows(
+                                                    &prepared,
+                                                    &wrong_q,
+                                                    golden.opening.target,
+                                                    &bad_req,
+                                                ),
+                                                Err(e) if e.kind() == ErrorKind::CursorQueryMismatch
+                                            ) {
+                                                return Err(bad("mismatched sort cursor accepted"));
+                                            }
+                                        }
+                                    }
+                                    // Deliberately cross-exchange cursors between ordinary and prepared paths!
+                                    ord_req = base_req().after(prep_cur);
+                                    prep_req = base_req().after(ord_cur);
+                                }
+                                (None, None) => break,
+                                _ => return Err(bad("cursor termination parity mismatch")),
+                            }
+                        }
+                    }
+                }
+            }
+
+            let one = PageRequest::new(1).unwrap();
+            if !matches!(
+                s.prepared_opening_rows(
+                    &prepared,
+                    golden.opening.query,
+                    golden.mismatch_target,
+                    &one,
+                ),
+                Err(e) if e.kind() == ErrorKind::CursorQueryMismatch
+            ) {
+                return Err(bad("mismatched target must fail with CursorQueryMismatch"));
+            }
+            let wrong_selection = Query::new(Expr::False);
+            if wrong_selection.expression() != golden.opening.query.expression()
+                && !matches!(
+                    s.prepared_opening_rows(
+                        &prepared,
+                        &wrong_selection,
+                        golden.opening.target,
+                        &one,
+                    ),
+                    Err(e) if e.kind() == ErrorKind::CursorQueryMismatch
+                )
+            {
+                return Err(bad(
+                    "mismatched selection must fail with CursorQueryMismatch",
+                ));
+            }
+
+            cancel.cancel();
+            if !matches!(
+                s.prepared_opening_count(&prepared),
+                Err(e) if e.kind() == ErrorKind::Cancelled
+            ) || !matches!(
+                s.prepared_opening_statistics(&prepared),
+                Err(e) if e.kind() == ErrorKind::Cancelled
+            ) || !matches!(
+                s.prepared_opening_rows(&prepared, golden.opening.query, golden.opening.target, &one),
+                Err(e) if e.kind() == ErrorKind::Cancelled
+            ) || !matches!(
+                s.prepare_opening(
+                    golden.opening.query,
+                    golden.opening.target,
+                    OpeningPreparationLimits::default(),
+                ),
+                Err(e) if e.kind() == ErrorKind::Cancelled
+            ) {
+                return Err(bad("cancelled prepared opening classification"));
+            }
+            Ok(())
+        })();
+        Ok(result)
+    })
+    .map_err(Failure::Driver)??;
+
+    // Scope 3: cancelled operations in Scope 2 must not poison the owned handle.
+    db.read(&Cancel::default(), |s| {
+        let result = (|| {
+            if s.prepared_opening_count(&prepared)
+                .map_err(Failure::Driver)?
+                != total
+                || s.opening_count(golden.opening.query, golden.opening.target)
+                    .map_err(Failure::Driver)?
+                    != total
+            {
+                return Err(bad("prepared handle poisoned after cancelled session"));
+            }
+            Ok(())
+        })();
+        Ok(result)
+    })
+    .map_err(Failure::Driver)??;
+
+    if let Some(stale) = golden.stale_database {
+        stale
+            .read(&Cancel::default(), |s| {
+                let result = (|| {
+                    let one = PageRequest::new(1).unwrap();
+                    if !matches!(
+                        s.prepared_opening_count(&prepared),
+                        Err(e) if e.kind() == ErrorKind::StaleCursor
+                    ) || !matches!(
+                        s.prepared_opening_statistics(&prepared),
+                        Err(e) if e.kind() == ErrorKind::StaleCursor
+                    ) || !matches!(
+                        s.prepared_opening_rows(
+                            &prepared,
+                            golden.opening.query,
+                            golden.opening.target,
+                            &one,
+                        ),
+                        Err(e) if e.kind() == ErrorKind::StaleCursor
+                    ) {
+                        return Err(bad("stale snapshot must fail closed with StaleCursor"));
+                    }
+                    Ok(())
+                })();
+                Ok(result)
+            })
+            .map_err(Failure::Driver)??;
+    }
+
+    Ok(())
+}
+
 /// Independent golden expectations for the canonical supplemental text of an
 /// owned playable record. Reuse the same expected facts after each native
 /// write/read cycle; neither raw tags nor a driver-derived oracle can satisfy

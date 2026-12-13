@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "chessdb"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bincode",
  "gigachess",
@@ -30,7 +30,7 @@ dependencies = [
 
 [[package]]
 name = "chessdb-conformance"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chessdb",
  "chessdb-exec",
@@ -39,7 +39,7 @@ dependencies = [
 
 [[package]]
 name = "chessdb-exec"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chessdb",
  "gigachess",
