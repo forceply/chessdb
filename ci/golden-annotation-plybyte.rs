@@ -57,7 +57,7 @@ fn shared_golden_annotation_query_pages_native() {
                 1,
                 40,
                 1,
-                q::MoveNumbering::Relative,
+                chessdb::MoveNumbering::Relative,
                 q::VariationScope::Mainline,
             )
             .unwrap(),
