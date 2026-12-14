@@ -1,8 +1,8 @@
-# 0.3 contract stability and additive extensions
+# 0.4 contract stability and additive extensions
 
 Status: release candidate; publication and freeze require the exact acceptance
 receipts. The intended freeze applies to caller-observable semantics and
-documented public Rust interfaces in the released 0.3 line, not native code
+documented public Rust interfaces in the released 0.4 line, not native code
 layout, private planner, index, feature-completeness claims or a binary ABI.
 
 ## Compatibility commitment

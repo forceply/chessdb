@@ -33,9 +33,18 @@ def patch_manifest(path, cb=None):
     text = path.read_text()
     start = text.index("[patch.crates-io]")
     before = text[:start]
-    after = text[start:].splitlines()[1:]
-    assert all(not line.strip() or line.strip().startswith("#") or "=" in line for line in after)
-    assert not any(line.strip().startswith("[") for line in after)
+    rest_lines = text[start:].splitlines()[1:]
+    patch_lines = []
+    tail_lines = []
+    in_tail = False
+    for line in rest_lines:
+        if not in_tail and line.strip().startswith("["):
+            in_tail = True
+        if in_tail:
+            tail_lines.append(line)
+        else:
+            patch_lines.append(line)
+    assert all(not line.strip() or line.strip().startswith("#") or "=" in line for line in patch_lines)
     overrides = {"chessdb": ROOT, "chessdb-exec": ROOT/"crates/chessdb-exec", "chessdb-conformance": ROOT/"crates/chessdb-conformance"}
     if STAGED_GIGA is not None:overrides["gigachess"] = STAGED_GIGA
     if cb is not None:
@@ -44,33 +53,38 @@ def patch_manifest(path, cb=None):
     # Use the approved registry GigaChess, or the explicitly selected diagnostic source.
     # Preserve unrelated patch entries; never silently replace them.
     before += "[patch.crates-io]\n"
-    for line in after:
+    for line in patch_lines:
         if "=" not in line or line.split("=", 1)[0].strip() not in {*overrides, "gigachess"}:
             before += line + "\n"
     before += "".join(n+" = { path = "+json.dumps(str(p))+" }\n" for n,p in overrides.items())
+    if tail_lines:
+        before += "\n" + "\n".join(tail_lines) + "\n"
     tomllib.loads(before)
     path.write_text(before)
 
 def patch_scid_manifest(path):
-    # ScidVault still deliberately has a private driver. Test that real
-    # implementation with its exact source and test suite; do not expose
-    # a synthetic public adapter just to exercise a trait.
     text = path.read_text()
     manifest = tomllib.loads(text)
     source = {**manifest["dependencies"], **manifest.get("dev-dependencies",{})}
-    for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec"),("chessdb-conformance",ROOT/"crates/chessdb-conformance")):
-        assert source[name]["git"].endswith("/chessdb.git")
-        text, count = re.subn(r"(?m)^"+re.escape(name)+r" = \{[^\n]+\}$",
-                             lambda _: name+" = { path = "+json.dumps(str(local))+" }", text)
-        assert count == 1, name
-    if "[patch.crates-io]" in text:
-        start=text.index("[patch.crates-io]")
-        assert not re.search(r"(?m)^\[",text[start+len("[patch.crates-io]"):])
-        text=text[:start]
-    if STAGED_GIGA is not None:
-        text+="\n[patch.crates-io]\ngigachess = { path = "+json.dumps(str(STAGED_GIGA))+" }\n"
-    tomllib.loads(text)
-    path.write_text(text)
+    if isinstance(source.get("chessdb"), dict) and "git" in source["chessdb"]:
+        for name, local in (("chessdb", ROOT), ("chessdb-exec", ROOT/"crates/chessdb-exec"),("chessdb-conformance",ROOT/"crates/chessdb-conformance")):
+            assert source[name]["git"].endswith("/chessdb.git")
+            text, count = re.subn(r"(?m)^"+re.escape(name)+r" = \{[^\n]+\}$",
+                                 lambda _: name+" = { path = "+json.dumps(str(local))+" }", text)
+            assert count == 1, name
+        if "[patch.crates-io]" in text:
+            start=text.index("[patch.crates-io]")
+            assert not re.search(r"(?m)^\[",text[start+len("[patch.crates-io]"):])
+            text=text[:start]
+        if STAGED_GIGA is not None:
+            text+="\n[patch.crates-io]\ngigachess = { path = "+json.dumps(str(STAGED_GIGA))+" }\n"
+        tomllib.loads(text)
+        path.write_text(text)
+    else:
+        if "[patch.crates-io]" not in text:
+            text += "\n[patch.crates-io]\n"
+            path.write_text(text)
+        patch_manifest(path)
 
 def resolve(manifest):
     run("cargo", "update", "--workspace", "--manifest-path", manifest)

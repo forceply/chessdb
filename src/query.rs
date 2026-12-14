@@ -533,36 +533,41 @@ impl ExactPosition {
         key[100..104].copy_from_slice(&self.rooks);
         key
     }
-    /// Compare exact identity on a board whose check caches are current.
+    /// Compare exact identity on a board. Does not read cached checkers or hash.
+    #[inline]
     pub fn holds(&self, b: &Board) -> bool {
         if self.black != (b.turn() == Color::Black)
-            || self.chess960 != b.is_chess960()
+            || self.pieces[0] != b.piece_bb(Color::White, Role::Pawn)
+            || self.pieces[6] != b.piece_bb(Color::Black, Role::Pawn)
             || self.rights != b.castling_rights()
+            || self.chess960 != b.is_chess960()
         {
             return false;
         }
-        for (c, color) in [Color::White, Color::Black].into_iter().enumerate() {
-            for (r, role) in [
-                Role::Pawn,
-                Role::Knight,
-                Role::Bishop,
-                Role::Rook,
-                Role::Queen,
-                Role::King,
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                if self.pieces[c * 6 + r] != b.piece_bb(color, role) {
+        if self.pieces[1] != b.piece_bb(Color::White, Role::Knight)
+            || self.pieces[2] != b.piece_bb(Color::White, Role::Bishop)
+            || self.pieces[3] != b.piece_bb(Color::White, Role::Rook)
+            || self.pieces[4] != b.piece_bb(Color::White, Role::Queen)
+            || self.pieces[5] != b.piece_bb(Color::White, Role::King)
+            || self.pieces[7] != b.piece_bb(Color::Black, Role::Knight)
+            || self.pieces[8] != b.piece_bb(Color::Black, Role::Bishop)
+            || self.pieces[9] != b.piece_bb(Color::Black, Role::Rook)
+            || self.pieces[10] != b.piece_bb(Color::Black, Role::Queen)
+            || self.pieces[11] != b.piece_bb(Color::Black, Role::King)
+        {
+            return false;
+        }
+        if self.rights != 0 {
+            for (i, &rook) in self.rooks.iter().enumerate() {
+                if self.rights & (1 << i) != 0
+                    && rook != b.castling_rook_square(i as u8).index() as u8
+                {
                     return false;
                 }
             }
         }
-        for (i, &rook) in self.rooks.iter().enumerate() {
-            if self.rights & (1 << i) != 0 && rook != b.castling_rook_square(i as u8).index() as u8
-            {
-                return false;
-            }
+        if self.ep == 64 && b.en_passant().is_none() {
+            return true;
         }
         self.ep == Self::legal_ep(b)
     }
