@@ -606,3 +606,101 @@ pub fn check_owned_supplemental_text(
     }
     Ok(())
 }
+
+/// Independent expected result for an ID-ordered annotation membership query.
+/// The fixture author supplies IDs without calling the implementation's matcher.
+pub enum GoldenAnnotationOutcome<'a> {
+    Ids(&'a [GameId]),
+    Error(ErrorKind),
+}
+
+/// Check one explicit annotation query, including mixed metadata/board expressions.
+/// The caller supplies the query's inventory requirement and independent result.
+pub struct GoldenAnnotationQuery<'a> {
+    pub query: &'a chessdb::query::Query,
+    pub outcome: GoldenAnnotationOutcome<'a>,
+}
+
+/// Validate the public QueryPages contract inside one pinned read.
+/// Tests counted and uncounted pagination, exact totals, complete ID order,
+/// cursor termination, snapshot stability and per-call cancellation. No
+/// implicit support claim is made for an unsupported inventory or predicate.
+pub fn check_annotation_query<D: Database>(
+    db: &D,
+    golden: &GoldenAnnotationQuery<'_>,
+) -> Result<(), Failure<D::Error>>
+where
+    for<'a> D::Session<'a>: chessdb::query::QueryPages,
+{
+    use chessdb::query::{Cancellation, Projection, QueryPages, Sort};
+    let bad = Failure::Contract;
+    let query = golden.query;
+    if !query.references_annotations()
+        || query.sort() != Sort::Id
+        || query.projection() != Projection::Ids
+        || query.validate().is_err()
+    {
+        return Err(bad("invalid golden annotation query"));
+    }
+    let cancel = Cancel::default();
+    db.read(&cancel, |s| {
+        let result = (|| {
+            let initial = s.snapshot();
+            let ids = match golden.outcome {
+                GoldenAnnotationOutcome::Error(ref expected) => {
+                    for req in [PageRequest::count_only(), PageRequest::new(1).unwrap(),
+                                PageRequest::new(3).unwrap().with_total()] {
+                        if !matches!(s.page(query, &req, Cancellation::default()), Err(e) if &e.kind() == expected) {
+                            return Err(bad("annotation error classification"));
+                        }
+                    }
+                    if initial != s.snapshot() {
+                        return Err(bad("annotation snapshot changed"));
+                    }
+                    return Ok(());
+                }
+                GoldenAnnotationOutcome::Ids(ids) => ids,
+            };
+            if ids.windows(2).any(|w| w[0] >= w[1]) {
+                return Err(bad("invalid golden annotation IDs"));
+            }
+            let count = s.page(query, &PageRequest::count_only(), Cancellation::default())
+                .map_err(Failure::Driver)?;
+            if !count.ids.is_empty() || count.next.is_some() || count.exact_total != Some(ids.len() as u64) {
+                return Err(bad("annotation exact count"));
+            }
+            for (limit, counted) in [(1, false), (3, false), (1, true), (3, true)] {
+                let mut offset = 0;
+                let request = || {
+                    let req = PageRequest::new(limit).unwrap();
+                    if counted { req.with_total() } else { req }
+                };
+                let mut req = request();
+                loop {
+                    let page = s.page(query, &req, Cancellation::default()).map_err(Failure::Driver)?;
+                    if page.exact_total != counted.then_some(ids.len() as u64)
+                        || page.ids.len() > limit || (page.ids.is_empty() && page.next.is_some())
+                        || ids.get(offset..offset + page.ids.len()) != Some(page.ids.as_slice())
+                    {
+                        return Err(bad("annotation ordered page or total"));
+                    }
+                    offset += page.ids.len();
+                    match page.next {
+                        Some(cursor) if offset < ids.len() => req = request().after(cursor),
+                        None if offset == ids.len() => break,
+                        _ => return Err(bad("annotation cursor termination")),
+                    }
+                }
+            }
+            let cancelled = || true;
+            if !matches!(s.page(query, &PageRequest::new(1).unwrap(), Cancellation(Some(&cancelled))),
+                Err(e) if e.kind() == ErrorKind::Cancelled)
+            {
+                return Err(bad("annotation cancellation classification"));
+            }
+            if initial != s.snapshot() { return Err(bad("annotation snapshot changed")); }
+            Ok(())
+        })();
+        Ok(result)
+    }).map_err(Failure::Driver)?
+}

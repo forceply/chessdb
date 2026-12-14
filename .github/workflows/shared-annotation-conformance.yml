@@ -1,0 +1,50 @@
+name: Shared annotation notation and golden query conformance
+on:
+  push:
+    branches: [research/shared-annotation-conformance]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  shared:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo +1.97.1 fmt --all --check
+      - run: cargo +1.97.1 test --locked --workspace --all-features
+      - run: cargo +1.97.1 clippy --locked --workspace --all-targets --all-features -- -D warnings
+  consumers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: plybyte, repo: forceply/plybyte, rev: 144ceb4d46cb33a58144737b9460dc2b31a4d612, package: plybyte-core, filter: shared_symbol_adoption}
+          - {name: cbvault, repo: itshak/cbvault, rev: a5d1029bc3ea11036d5414e9a5553241cdf18674, package: cbvault-cli, filter: annotations::tests}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.rev }}
+          path: consumer
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Adopt only spelling helper in isolated consumer
+        run: |
+          set -euo pipefail
+          python3 ci/shared-annotation-consumer-patch.py "${{ matrix.name }}" consumer
+          git -C consumer diff --stat
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\nchessdb-conformance = { path = "%s/crates/chessdb-conformance" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> consumer/Cargo.toml
+          cd consumer
+          cargo +1.97.1 test -p "${{ matrix.package }}" "${{ matrix.filter }}"
