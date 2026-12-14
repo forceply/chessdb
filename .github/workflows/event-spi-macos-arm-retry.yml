@@ -1,0 +1,43 @@
+name: ChessDB event SPI hosted macOS ARM retry
+on:
+  push:
+    branches: [research/event-spi-macos-arm-retry]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  mac-arm:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0c993c1b63f74113b42f4362b8f23f91163e34bc
+          persist-credentials: false
+      - run: |
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = 0c993c1b63f74113b42f4362b8f23f91163e34bc
+          mkdir -p evidence
+          { git rev-parse HEAD; uname -a; sw_vers; } > evidence/identity.txt
+      - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
+      - name: Exact source workspace contract
+        run: |
+          set -euo pipefail
+          {
+            cargo +1.97.1 fmt --all --check
+            cargo +1.97.1 clippy --locked --workspace --all-targets --all-features -- -D warnings
+            cargo +1.97.1 test --locked --workspace
+            cargo +1.97.1 test --locked --workspace --all-features
+            cargo +1.97.1 clippy --locked --workspace --no-default-features --all-targets -- -D warnings
+            cargo +1.97.1 test --locked --workspace --no-default-features
+            cargo +1.97.1 test --locked --no-default-features --features serde
+            cargo +1.97.1 run --locked --example typed_query
+          } 2>&1 | tee evidence/contract.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: event-spi-macos-arm
+          path: evidence/
