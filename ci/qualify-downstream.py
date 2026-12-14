@@ -31,6 +31,8 @@ def checkout(name, scratch):
 
 def patch_manifest(path, cb=None):
     text = path.read_text()
+    if "[patch.crates-io]" not in text:
+        text += "\n[patch.crates-io]\n"
     start = text.index("[patch.crates-io]")
     before = text[:start]
     rest_lines = text[start:].splitlines()[1:]

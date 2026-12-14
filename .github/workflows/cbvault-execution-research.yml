@@ -1,0 +1,76 @@
+name: ChessDB consolidated real-corpus regression matrix
+on:
+  push:
+    branches: [research/qualified-execution-consolidation]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+jobs:
+  cbvault:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [smoke, rich, standard]
+    env:
+      TIER: ${{ matrix.tier }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: itshak/cbvault
+          ref: 1833ee88e2c6ceab53e8ad470e2fe2abadc0e4a9
+          path: driver
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Verify public corpus archive and members
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          { rustc +1.97.1 -vV; uname -a; lscpu; git rev-parse HEAD; git -C driver rev-parse HEAD; } > evidence/environment.txt
+          read -r stem sha url < <(python3 -c 'import json,os; m=json.load(open("driver/scripts/bench-corpus/native-manifest.json"))["tiers"][os.environ["TIER"]]; print(m["stem"],m["sha256"],m["url"])')
+          curl --fail --location --retry 3 "$url" -o "$RUNNER_TEMP/fixture.tar.zst"
+          python3 driver/scripts/bench-corpus/native-fixtures.py "$RUNNER_TEMP/fixture.tar.zst" "$sha" "$stem" "$RUNNER_TEMP/native" > evidence/member-hashes.json
+          python3 -c 'import json,os; assert json.load(open("evidence/member-hashes.json")) == json.load(open("driver/scripts/bench-corpus/native-manifest.json"))["tiers"][os.environ["TIER"]]["members"]'
+          rm "$RUNNER_TEMP/fixture.tar.zst"
+      - name: Compile independently pinned native driver arms
+        run: |
+          set -euo pipefail
+          cp ci/cbvault-execution-worker.rs driver/crates/cbvault/examples/chessdb_exec_research.rs
+          cp driver/Cargo.lock evidence/A.lock
+          for arm in a a2; do
+            cargo +1.97.1 build --locked --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-$arm"
+          done
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> driver/Cargo.toml
+          cargo +1.97.1 build --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-b"
+          cp driver/Cargo.lock evidence/B.lock
+          python3 - <<'PY'
+          import tomllib
+          a=tomllib.load(open('evidence/A.lock','rb')); b=tomllib.load(open('evidence/B.lock','rb'))
+          for arm in (a,b):
+              for p in arm['package']:
+                  if p['name'] in ('chessdb','chessdb-exec'):
+                      assert p['version']=='0.4.0'
+                      p.pop('source',None); p.pop('checksum',None)
+          assert a==b, 'unexpected dependency lock change'
+          PY
+      - name: Candidate native query conformance
+        if: matrix.tier == 'smoke'
+        run: cargo +1.97.1 test --locked --manifest-path driver/Cargo.toml -p cbvault --test query_position --test query_material_shared --test query_annotations_shared --target-dir "$RUNNER_TEMP/target-b"
+      - name: Paired screen
+        run: |
+          samples=15
+          [[ "$TIER" == rich ]] && samples=10
+          [[ "$TIER" == standard ]] && samples=5
+          python3 ci/cbvault-execution-screen.py --a "$RUNNER_TEMP/target-a/release/examples/chessdb_exec_research" --a2 "$RUNNER_TEMP/target-a2/release/examples/chessdb_exec_research" --b "$RUNNER_TEMP/target-b/release/examples/chessdb_exec_research" --fixtures "$RUNNER_TEMP/native" --manifest driver/scripts/bench-corpus/native-manifest.json --tier "$TIER" --samples "$samples" --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cbvault-execution-${{ matrix.tier }}
+          path: evidence/

@@ -1,7 +1,7 @@
 name: ChessDB consolidated execution research screen
 on:
   push:
-    branches: [research/specialized-query-consolidated]
+    branches: [research/qualified-execution-consolidation]
   workflow_dispatch:
 permissions:
   contents: read

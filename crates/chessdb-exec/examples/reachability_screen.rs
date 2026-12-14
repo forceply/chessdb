@@ -1,8 +1,8 @@
 //! Synthetic screening only. Both control and candidate compile this exact source.
 use chessdb::query::*;
-use chessdb::{GameId, MoveNumbering, OccurrenceRef};
+use chessdb::{GameId, Man, MoveNumbering, OccurrenceRef};
 use chessdb_exec::query::{EvaluationView, ReplayPlan};
-use gigachess::{Board, Move};
+use gigachess::{Board, Move, Square};
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -109,6 +109,32 @@ fn load(path: &str) -> Vec<Vec<u16>> {
     }
     records
 }
+// Independent square-level interpretation, deliberately not compiled masks.
+fn fragment_reference(q: &FragmentCondition, b: &Board) -> bool {
+    for h in [false, true] {
+        for v in [false, true] {
+            if h && !q.mirror_horizontal || v && !q.mirror_vertical {
+                continue;
+            }
+            let holds = |(sq, man): (u8, Man)| {
+                let sq = sq ^ (if h { 56 } else { 0 }) ^ (if v { 7 } else { 0 });
+                let man = if h { man.swapped() } else { man };
+                b.piece_at(Square::from_coords(sq % 8, sq / 8))
+                    .is_some_and(|p| match man {
+                        Man::Piece(c, r) => p.color == c && p.role == r,
+                        Man::Any(c) => p.color == c,
+                    })
+            };
+            if q.look_for.men.iter().copied().all(holds)
+                && (q.alternatives.is_empty() || q.alternatives.men.iter().copied().any(holds))
+                && !q.exclude.men.iter().copied().any(holds)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args[1] == "generate" {
@@ -126,7 +152,7 @@ fn main() {
     let start = Board::startpos();
     let mut target = start;
     match case.as_str() {
-        "root" => {}
+        "root" | "fragment_root" | "fragment_rare" | "fragment_mirror" | "fragment_dense" => {}
         "opening" | "boolean" => {
             word(&mut target, 12, 28);
         }
@@ -143,7 +169,34 @@ fn main() {
         _ => panic!("unknown case"),
     }
     let identity = ExactPosition::from_board(&target);
-    let window = Window::new(1, 100, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
+    let window = Window::new(
+        1,
+        100,
+        if case == "fragment_mirror" { 2 } else { 1 },
+        MoveNumbering::Relative,
+        VariationScope::Mainline,
+    )
+    .unwrap();
+    let frag = |s| chessdb::parse::parse_fragment(s).unwrap();
+    let pattern = match case.as_str() {
+        "fragment_root" => Some(FragmentCondition::new(frag("Pe2"))),
+        "fragment_rare" => Some(FragmentCondition::new(frag("Bh7"))),
+        "fragment_mirror" => {
+            let mut p = FragmentCondition::new(frag("Bh7"));
+            p.alternatives = frag("Nf5 Ng5");
+            p.exclude = frag("pg6");
+            p.mirror_horizontal = true;
+            p.mirror_vertical = true;
+            Some(p)
+        }
+        "fragment_dense" => {
+            let mut p = FragmentCondition::new(frag("Pe2 Pd2 Nc3 Bc4 Qd1 Ke1"));
+            p.alternatives = frag("Nf3 Nh3");
+            p.exclude = frag("pe5");
+            Some(p)
+        }
+        _ => None,
+    };
     let mut d4 = start;
     word(&mut d4, 11, 27);
     let d4 = ExactPosition::from_board(&d4);
@@ -158,6 +211,10 @@ fn main() {
     };
     let query = Query::new(if case == "boolean" {
         exists(&identity).or(exists(&d4).and(exists(&nf3).negate()))
+    } else if let Some(pattern) = &pattern {
+        Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(Expr::atom(BoardAtom::Fragment(pattern.clone())), window).unwrap(),
+        ))
     } else {
         exists(&identity)
     });
@@ -217,9 +274,19 @@ fn main() {
             }
             "oracle" => {
                 let (mut found, mut d4_found, mut nf3_found) = (false, false, false);
+                let mut consecutive = 0;
                 for ply in 0..=moves.len() {
                     visited += 1;
-                    found |= identity.holds(&b);
+                    if let Some(pattern) = &pattern {
+                        consecutive = if fragment_reference(pattern, &b) {
+                            consecutive + 1
+                        } else {
+                            0
+                        };
+                        found |= consecutive >= window.length();
+                    } else {
+                        found |= identity.holds(&b);
+                    }
                     if case == "boolean" {
                         d4_found |= d4.holds(&b);
                         nf3_found |= nf3.holds(&b);
