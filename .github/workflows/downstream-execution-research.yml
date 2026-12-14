@@ -13,11 +13,11 @@ env:
 jobs:
   downstream:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        games: [25000, 100000]
+        games: [100000, 1000000]
     env:
       GAMES: ${{ matrix.games }}
     steps:
@@ -86,15 +86,17 @@ jobs:
           cmake --build "$RUNNER_TEMP/official-build" --target scid --parallel 2
           "$RUNNER_TEMP/official-build/scid" "$GITHUB_WORKSPACE/scidvault/scripts/conformance/oracle.tcl" create "$dir/common.pgn" "$dir/corpus.si5" SCID5 > evidence/scid-import.txt
           test "$(tail -1 evidence/scid-import.txt)" = "$GAMES"
-          find "$dir" -type f ! -name 'lock.mdb' -print0 | sort -z | xargs -0 sha256sum > evidence/physical-before.sha256
+          # Only durable payloads and common input; LMDB reader lock files are mutable runtime state.
+          (cd "$dir"; sha256sum common.pgn compact.pb reference.pb corpus.si5 corpus.sn5 corpus.sg5) > evidence/physical-before.sha256
           du -ab "$dir" > evidence/physical-sizes.txt
       - name: Same-runner paired public contract benchmark
         run: |
           set -euo pipefail
           samples=10
           [[ "$GAMES" = 100000 ]] && samples=5
+          [[ "$GAMES" = 1000000 ]] && samples=5
           python3 ci/downstream-execution-screen.py --a "$RUNNER_TEMP/target-a/release/exec_research" --a2 "$RUNNER_TEMP/target-a2/release/exec_research" --b "$RUNNER_TEMP/target-b/release/exec_research" --root "$RUNNER_TEMP/corpus" --samples "$samples" --out evidence
-          sha256sum -c evidence/physical-before.sha256
+          (cd "$RUNNER_TEMP/corpus"; sha256sum -c "$GITHUB_WORKSPACE/evidence/physical-before.sha256")
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
