@@ -1,7 +1,7 @@
-name: ChessDB additive event SPI regression screen
+name: ChessDB selective shared observer correctness
 on:
   push:
-    branches: [research/event-spi-qualification]
+    branches: [research/final-shared-execution-candidate]
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           for arm in a a2; do
-            git worktree add --detach "$RUNNER_TEMP/$arm" a5bde9e41d421e2302649bc95043bb60bfd3a5a3
+            git worktree add --detach "$RUNNER_TEMP/$arm" 0c993c1b63f74113b42f4362b8f23f91163e34bc
             mkdir -p "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples"
             cp crates/chessdb-exec/examples/reachability_screen.rs "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples/"
             CARGO_TARGET_DIR="$RUNNER_TEMP/target-$arm" cargo +1.97.1 build --manifest-path "$RUNNER_TEMP/$arm/Cargo.toml" --locked -p chessdb-exec --release --example reachability_screen

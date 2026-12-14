@@ -1720,6 +1720,21 @@ impl ReplayPlan {
     pub fn needs_variations(&self) -> bool {
         self.needs_variations
     }
+    /// Conservative admission for the specialized mainline ID observer.
+    /// Deliberately excludes persistence, branch traversal, terminal
+    /// classification and annotation evaluation until independently qualified.
+    /// Does not certify a native stream or authorize skipping validation.
+    #[inline]
+    pub fn supports_mainline_id_observer(&self) -> bool {
+        self.projection == Projection::Ids
+            && !self.terminal
+            && !self.needs_checkers
+            && !self.needs_variations
+            && self.annotation_demand.is_none()
+            && !self.clauses.is_empty()
+            && self.clauses.iter().all(|c| c.window.length() == 1)
+    }
+
     /// A conservative header-only decision: unobserved replay predicates
     /// are Unknown. Any needed decoding error defers to complete execution,
     /// preserving Boolean short-circuit error semantics.
@@ -1935,6 +1950,21 @@ impl ReplayState<'_> {
     pub fn needs_variation_checkers(&self) -> bool {
         self.plan.needs_variation_checkers()
     }
+    /// Same admission as the compiled plan; no source trust is inferred.
+    #[inline]
+    pub fn supports_mainline_id_observer(&self) -> bool {
+        !self.variations && self.plan.supports_mainline_id_observer()
+    }
+    /// Research selection for a consumer that can deliver validated events.
+    /// Exact-only and exact-combined predicates retain the pre-move path
+    /// until cold event latency is qualified. Fragment-only needs no epochs.
+    #[inline]
+    pub fn prefers_material_events(&self) -> bool {
+        self.supports_mainline_id_observer()
+            && self.plan.has_material_bounds
+            && !self.plan.has_exact_bounds
+    }
+
     #[inline]
     fn active_mask(&self) -> u64 {
         self.plan.clause_mask & !self.impossible & (!self.found | self.plan.more_witness_mask)
@@ -3029,6 +3059,37 @@ mod tests {
             .unwrap();
         board.play_checkered(mv).unwrap();
         mv.word()
+    }
+
+    #[test]
+    fn selective_native_observer_admission_is_conservative() {
+        let make = |atom, length, scope| {
+            let window = Window::new(1, 100, length, MoveNumbering::Relative, scope).unwrap();
+            Query::new(Expr::atom(RecordAtom::Exists(
+                PositionSearch::new(Expr::atom(atom), window).unwrap(),
+            )))
+        };
+        let exact = BoardAtom::Exact(ExactPosition::from_board(&Board::startpos()));
+        let mut material = MaterialCondition::default();
+        material.white.queens = Some(Count::exactly(0));
+        let material = BoardAtom::Material(material);
+        let main = VariationScope::Mainline;
+        let query = make(exact.clone(), 1, main);
+        let plan = ReplayPlan::new(&query, &Caps).unwrap();
+        assert!(plan.supports_mainline_id_observer());
+        assert!(!plan.state().prefers_material_events());
+        let plan = ReplayPlan::new(&make(material, 1, main), &Caps).unwrap();
+        assert!(plan.state().prefers_material_events());
+        for q in [
+            make(exact.clone(), 2, main),
+            make(exact.clone(), 1, VariationScope::AllVariations),
+            query.with_projection(Projection::AllWitnesses),
+            Query::new(Expr::True),
+        ] {
+            let plan = ReplayPlan::new(&q, &Caps).unwrap();
+            assert!(!plan.supports_mainline_id_observer());
+            assert!(!plan.state().prefers_material_events());
+        }
     }
 
     #[test]
