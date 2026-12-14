@@ -1,0 +1,47 @@
+name: ChessDB driver-local observer error contract
+on:
+  push:
+    branches: [research/event-spi-native-regression]
+    paths:
+      - ci/driver-local-observer-error-contract.rs
+      - .github/workflows/driver-local-observer-errors.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  native-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: forceply/plybyte
+          ref: 6be49702558bf1684db7be1684b02428dc7dc5e1
+          path: plybyte
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Verify actual observer corruption and cancellation semantics
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git worktree add --detach "$RUNNER_TEMP/additive" 0c993c1b63f74113b42f4362b8f23f91163e34bc
+          { git rev-parse HEAD; git -C plybyte rev-parse HEAD; git -C "$RUNNER_TEMP/additive" rev-parse HEAD; rustc +1.97.1 -vV; } > evidence/identity.txt
+          python3 ci/driver-local-observer-patch.py plybyte
+          cat ci/driver-local-observer-error-contract.rs >> plybyte/crates/plybyte-native/src/unified_api.rs
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$RUNNER_TEMP/additive" "$RUNNER_TEMP/additive" >> plybyte/Cargo.toml
+          git -C plybyte diff > evidence/native.patch
+          cargo +1.97.1 test --manifest-path plybyte/Cargo.toml -p plybyte-native --lib --features research research_local_observer -- --nocapture 2>&1 | tee evidence/contract.log
+          cp plybyte/Cargo.lock evidence/Cargo.lock
+          grep -F 'research_local_observer_error_contract::reached_corruption_stop_and_cancel_match_native_contract ... ok' evidence/contract.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: driver-local-observer-error-contract
+          path: evidence/

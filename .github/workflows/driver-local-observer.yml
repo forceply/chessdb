@@ -1,7 +1,5 @@
 name: ChessDB driver-local observer policy recovery
 on:
-  push:
-    branches: [research/event-spi-native-regression]
   workflow_dispatch:
 permissions:
   contents: read
