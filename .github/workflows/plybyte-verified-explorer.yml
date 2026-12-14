@@ -1,0 +1,78 @@
+name: PlyByte verified pinned first-hit explorer isolation
+on:
+  push:
+    branches: [research/plybyte-verified-explorer]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_RELEASE_LTO: fat
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+jobs:
+  explorer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [smoke, rich]
+    env:
+      TIER: ${{ matrix.tier }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: forceply/plybyte
+          ref: 144ceb4d46cb33a58144737b9460dc2b31a4d612
+          path: plybyte
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: itshak/cbvault
+          ref: 1833ee88e2c6ceab53e8ad470e2fe2abadc0e4a9
+          path: corpus-source
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Verify public native corpus
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          { git rev-parse HEAD; git -C plybyte rev-parse HEAD; git -C corpus-source rev-parse HEAD; rustc +1.97.1 -vV; uname -a; lscpu; } > evidence/environment.txt
+          read -r stem sha url < <(python3 -c 'import json,os; m=json.load(open("corpus-source/scripts/bench-corpus/native-manifest.json"))["tiers"][os.environ["TIER"]]; print(m["stem"],m["sha256"],m["url"])')
+          curl --fail --location --retry 3 "$url" -o "$RUNNER_TEMP/fixture.tar.zst"
+          python3 corpus-source/scripts/bench-corpus/native-fixtures.py "$RUNNER_TEMP/fixture.tar.zst" "$sha" "$stem" "$RUNNER_TEMP/native" > evidence/member-hashes.json
+          python3 -c 'import json,os; assert json.load(open("evidence/member-hashes.json")) == json.load(open("corpus-source/scripts/bench-corpus/native-manifest.json"))["tiers"][os.environ["TIER"]]["members"]'
+          rm "$RUNNER_TEMP/fixture.tar.zst"
+      - name: Compile independent controls and verified adapter
+        run: |
+          set -euo pipefail
+          d=plybyte/research/current-driver-bench
+          cp ci/plybyte-verified-explorer-worker.rs "$d/src/bin/verified_explorer.rs"
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> "$d/Cargo.toml"
+          cargo +1.97.1 build --release --manifest-path "$d/Cargo.toml" --bin verified_explorer --target-dir "$RUNNER_TEMP/target-a"
+          cp "$d/Cargo.lock" evidence/A.lock
+          cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin verified_explorer --target-dir "$RUNNER_TEMP/target-a2"
+          python3 ci/plybyte-verified-explorer-patch.py plybyte
+          git -C plybyte diff -- crates/plybyte-native/src/unified_api.rs > evidence/adapter.patch
+          cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin verified_explorer --target-dir "$RUNNER_TEMP/target-b"
+          cmp "$d/Cargo.lock" evidence/A.lock
+      - name: Import one native Compact fixture, all arms share exact physical payload
+        run: |
+          set -euo pipefail
+          read -r stem games < <(python3 -c 'import json,os; m=json.load(open("corpus-source/scripts/bench-corpus/native-manifest.json"))["tiers"][os.environ["TIER"]]; print(m["stem"],m["games"])')
+          /usr/bin/time -v -o evidence/import-resource.txt "$RUNNER_TEMP/target-a/release/verified_explorer" build "$RUNNER_TEMP/compact.pb" "$RUNNER_TEMP/native/$stem.cbh" "$games" > evidence/import.json
+          sha256sum "$RUNNER_TEMP/compact.pb" > evidence/physical-before.sha256
+      - name: Verified and unverified parity, separate verification cost and pinned wall time
+        run: |
+          set -euo pipefail
+          python3 ci/plybyte-verified-explorer-screen.py --a "$RUNNER_TEMP/target-a/release/verified_explorer" --a2 "$RUNNER_TEMP/target-a2/release/verified_explorer" --b "$RUNNER_TEMP/target-b/release/verified_explorer" --db "$RUNNER_TEMP/compact.pb" --samples 5 --out evidence
+          sha256sum -c evidence/physical-before.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: verified-plybyte-explorer-${{ matrix.tier }}
+          path: evidence/
