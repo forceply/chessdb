@@ -88,6 +88,19 @@ impl CompiledExact {
         {
             return true;
         }
+        // In Chess960 a right also identifies its original rook. Two
+        // positions may have the same right mask but distinct rook squares.
+        // A surviving right cannot move to another rook. Use the compact
+        // logical target accessors rather than reconstructing a Board.
+        if board.is_chess960() {
+            for right in 0..4 {
+                if let Some(rook) = self.target.castling_rook(right)
+                    && rook != board.castling_rook_square(right)
+                {
+                    return true;
+                }
+            }
+        }
         let wp = board.piece_bb(Color::White, Role::Pawn);
         let bp = board.piece_bb(Color::Black, Role::Pawn);
         // Be conservative for a custom/analysis board with a pawn on its
@@ -3178,6 +3191,32 @@ mod tests {
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].variation, vec![0, 0]);
         assert_eq!(hits[0].ply, 1);
+    }
+
+    #[test]
+    fn exact_reachability_distinguishes_chess960_rook_identity() {
+        // Both boards retain the same kingside right, but the recorded
+        // rook differs. Neither can recreate the other's right.
+        let f = gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/2K2R1R w F - 0 1").unwrap();
+        let h = gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/2K2R1R w H - 0 1").unwrap();
+        assert!(f.is_chess960() && h.is_chess960());
+        assert_eq!(f.castling_rights(), h.castling_rights());
+        assert_ne!(ExactPosition::from_board(&f), ExactPosition::from_board(&h));
+        assert!(
+            CompiledBoard::new(&exact_atom(&h))
+                .unwrap()
+                .future_impossible(&f)
+        );
+        assert!(
+            CompiledBoard::new(&exact_atom(&f))
+                .unwrap()
+                .future_impossible(&h)
+        );
+        assert!(
+            !CompiledBoard::new(&exact_atom(&f))
+                .unwrap()
+                .future_impossible(&f)
+        );
     }
 
     #[test]

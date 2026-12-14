@@ -1,7 +1,7 @@
-name: ChessDB consolidated execution research screen
+name: ChessDB stronger shared reachability proof
 on:
   push:
-    branches: [research/qualified-execution-consolidation]
+    branches: [research/stronger-shared-reach-proof]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,10 +20,22 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: itshak/gigachess-rs
+          ref: 1a65d47740e5eb60fa82d1606f62a0edfc7921c1
+          path: upstream
+          persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
       - run: cargo +1.97.1 fmt --all --check
       - run: cargo +1.97.1 test --locked --workspace --all-features
       - run: cargo +1.97.1 clippy --locked --workspace --all-features --all-targets -- -D warnings
+      - name: Qualify joint promotion bound against pinned upstream proof
+        run: |
+          cp ci/stronger-shared-proof.rs crates/chessdb-exec/tests/stronger_shared_proof.rs
+          printf '\n[patch.crates-io]\ngigachess = { path = "%s/upstream" }\n' "$GITHUB_WORKSPACE" >> Cargo.toml
+          cargo +1.97.1 test --workspace --all-features
+
   paired-screen:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -33,18 +45,26 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: itshak/gigachess-rs
+          ref: 1a65d47740e5eb60fa82d1606f62a0edfc7921c1
+          path: upstream
+          persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal
       - name: Build independent baseline and candidate binaries
         shell: bash
         run: |
           set -euo pipefail
           for arm in a a2; do
-            git worktree add --detach "$RUNNER_TEMP/$arm" 86bdaeb75f037595f6a580a410e8b636ea8bb2b3
+            git worktree add --detach "$RUNNER_TEMP/$arm" a5bde9e41d421e2302649bc95043bb60bfd3a5a3
             mkdir -p "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples"
             cp crates/chessdb-exec/examples/reachability_screen.rs "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples/"
             CARGO_TARGET_DIR="$RUNNER_TEMP/target-$arm" cargo +1.97.1 build --manifest-path "$RUNNER_TEMP/$arm/Cargo.toml" --locked -p chessdb-exec --release --example reachability_screen
           done
-          CARGO_TARGET_DIR="$RUNNER_TEMP/target-b" cargo +1.97.1 build --locked -p chessdb-exec --release --example reachability_screen
+          cp Cargo.lock "$RUNNER_TEMP/registry.lock"
+          printf '\n[patch.crates-io]\ngigachess = { path = "%s/upstream" }\n' "$GITHUB_WORKSPACE" >> Cargo.toml
+          CARGO_TARGET_DIR="$RUNNER_TEMP/target-b" cargo +1.97.1 build -p chessdb-exec --release --example reachability_screen
       - name: Run paired screen
         run: |
           python3 ci/reachability-screen.py --a "$RUNNER_TEMP/target-a/release/examples/reachability_screen" --a2 "$RUNNER_TEMP/target-a2/release/examples/reachability_screen" --b "$RUNNER_TEMP/target-b/release/examples/reachability_screen" --out "$RUNNER_TEMP/reachability" --samples 30
