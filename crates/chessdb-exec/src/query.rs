@@ -75,7 +75,7 @@ impl CompiledExact {
         self.target.holds(board)
     }
     #[inline]
-    fn impossible(&self, board: &Board, full: bool) -> bool {
+    fn impossible(&self, board: &Board) -> bool {
         // Forward moves (including null and Chess960 castling) cannot
         // change the ruleset or recreate a lost castling right.
         if self.target.variant()
@@ -95,13 +95,21 @@ impl CompiledExact {
         if wp & 0xff != 0 || bp & 0xff00_0000_0000_0000 != 0 {
             return false;
         }
-        if full {
-            self.reach.unreachable_from(board)
-        } else {
-            wp & self.reach.white_home_pawns != self.reach.white_home_pawns
-                || bp & self.reach.black_home_pawns != self.reach.black_home_pawns
-        }
+        self.reach.unreachable_from(board)
     }
+}
+// Count/pawn/role reachability can change only after a pawn move or
+// capture; a separate rights comparison covers quiet king/rook moves.
+// Null and Chess960 castling require no special material recomputation.
+#[inline]
+fn reach_transition_changes(board: &Board, word: u16) -> bool {
+    let mv = gigachess::Move::from_word(word);
+    if mv.is_null() {
+        return false;
+    }
+    let us = board.turn();
+    board.piece_bb(us, Role::Pawn) & (1u64 << mv.from().index()) != 0
+        || board.occ_color(us.other()) & (1u64 << mv.to().index()) != 0
 }
 pub struct CompiledBoard(Expr<BoardOp>, bool, bool, usize, bool);
 impl CompiledBoard {
@@ -177,7 +185,7 @@ impl CompiledBoard {
             match expr {
                 Expr::False => true,
                 Expr::Atom(BoardOp::Material(m, _)) => m.hopeless(board),
-                Expr::Atom(BoardOp::Exact(p)) => exact && p.impossible(board, true),
+                Expr::Atom(BoardOp::Exact(p)) => exact && p.impossible(board),
                 Expr::All(v) => v.iter().any(|x| prove(x, board, exact)),
                 Expr::Any(v) => v.iter().all(|x| prove(x, board, exact)),
                 _ => false,
@@ -211,8 +219,9 @@ impl CompiledBoard {
         board: &Board,
         cache: &mut [MaterialCache],
         epochs: MaterialEpochs,
+        exact: bool,
     ) -> bool {
-        if !(self.2 || self.4) {
+        if !(self.2 || exact && self.4) {
             return false;
         }
         fn prove(
@@ -220,17 +229,18 @@ impl CompiledBoard {
             board: &Board,
             cache: &mut [MaterialCache],
             epochs: MaterialEpochs,
+            exact: bool,
         ) -> bool {
             match e {
                 Expr::False => true,
                 Expr::Atom(BoardOp::Material(m, slot)) => cache[*slot].hopeless(m, board, epochs),
-                Expr::Atom(BoardOp::Exact(p)) => p.impossible(board, true),
-                Expr::All(v) => v.iter().any(|x| prove(x, board, cache, epochs)),
-                Expr::Any(v) => v.iter().all(|x| prove(x, board, cache, epochs)),
+                Expr::Atom(BoardOp::Exact(p)) => exact && p.impossible(board),
+                Expr::All(v) => v.iter().any(|x| prove(x, board, cache, epochs, exact)),
+                Expr::Any(v) => v.iter().all(|x| prove(x, board, cache, epochs, exact)),
                 _ => false,
             }
         }
-        prove(&self.0, board, cache, epochs)
+        prove(&self.0, board, cache, epochs, exact)
     }
     pub fn holds(&self, board: &Board) -> bool {
         self.0
@@ -476,6 +486,7 @@ impl<'a> ExactExistence<'a> {
             found: false,
             done: false,
             full_recheck: true,
+            last_rights: start.castling_rights(),
         }
     }
 }
@@ -487,6 +498,7 @@ pub struct ExactExistenceState<'a> {
     found: bool,
     done: bool,
     full_recheck: bool,
+    last_rights: u8,
 }
 impl ExactExistenceState<'_> {
     #[inline]
@@ -519,21 +531,23 @@ impl ExactExistenceState<'_> {
         if hit {
             self.found = true;
             self.done = true;
-        } else if !matched && self.target.impossible(b, self.full_recheck) {
+        } else if !matched
+            && (self.full_recheck || self.last_rights != b.castling_rights())
+            && self.target.impossible(b)
+        {
             self.done = true;
         }
+        self.last_rights = b.castling_rights();
         // A board-only caller that does not supply the transition gets a
         // full proof on the next observation; no stale cache is assumed.
         self.full_recheck = true;
     }
-    /// Skip the full count/promotion proof after a quiet non-pawn move.
-    /// Home-pawn and rights proofs are still evaluated at the next board.
+    /// Skip the whole invariant proof after a quiet non-pawn move unless
+    /// castling rights change. A board-only caller still gets a full check.
     #[inline]
     pub fn advance_move(&mut self, before: &Board, word: u16) {
         if !self.done {
-            let mut epochs = MaterialEpochs::default();
-            epochs.advance(before, word);
-            self.full_recheck = epochs.pawns != 0;
+            self.full_recheck = reach_transition_changes(before, word);
         }
     }
     #[inline]
@@ -1240,6 +1254,7 @@ pub struct ReplayPlan {
     needs_variation_checkers: bool,
     needs_variations: bool,
     has_material_bounds: bool,
+    has_exact_bounds: bool,
     has_non_board_ops: bool,
     annotation_demand: Option<chessdb::annotation::Demand>,
     bool_program: Vec<BoolInstr>,
@@ -1361,6 +1376,7 @@ impl ReplayPlan {
             .iter()
             .any(|c| c.window.scope() == VariationScope::AllVariations);
         let has_material_bounds = clauses.iter().any(|c| c.board.2);
+        let has_exact_bounds = clauses.iter().any(|c| c.board.4);
         let mut bool_program = Vec::new();
         compile_bool_program(&expression, &mut bool_program);
         let metadata_prefix_count = if let Expr::All(v) = &expression {
@@ -1382,6 +1398,7 @@ impl ReplayPlan {
             needs_variation_checkers,
             needs_variations,
             has_material_bounds,
+            has_exact_bounds,
             has_non_board_ops,
             annotation_demand,
             bool_program,
@@ -1734,6 +1751,8 @@ impl ReplayPlan {
                 .map(|c| vec![MaterialCache::default(); c.board.3])
                 .collect(),
             material_epochs: MaterialEpochs::default(),
+            exact_recheck: true,
+            exact_rights: 0,
             runs: vec![Persistence::default(); self.clauses.len()],
             witnesses: Vec::new(),
             witness_bytes: 0,
@@ -1750,6 +1769,8 @@ pub struct ReplayState<'a> {
     variations: bool,
     material_cache: Vec<Vec<MaterialCache>>,
     material_epochs: MaterialEpochs,
+    exact_recheck: bool,
+    exact_rights: u8,
     runs: Vec<Persistence>,
     witnesses: Vec<Witness>,
     witness_bytes: usize,
@@ -1883,6 +1904,8 @@ impl ReplayState<'_> {
     }
     fn clear_material_cache(&mut self) {
         self.material_epochs = MaterialEpochs::default();
+        self.exact_recheck = true;
+        self.exact_rights = 0;
         for cache in &mut self.material_cache {
             cache.fill(MaterialCache::default());
         }
@@ -1908,8 +1931,10 @@ impl ReplayState<'_> {
     ) -> Result<()> {
         let reuse = !self.variations && self.plan.has_material_bounds();
         self.observe_impl(board, labels, endpoint, reuse, true)?;
-        if reuse && let Some(word) = endpoint.next {
-            self.material_epochs.advance(board, word);
+        if (reuse || (!self.variations && self.plan.has_exact_bounds))
+            && let Some(word) = endpoint.next
+        {
+            self.advance_move(board, word);
         }
         Ok(())
     }
@@ -1940,12 +1965,17 @@ impl ReplayState<'_> {
             true,
         )
     }
-    /// Advance material transition epochs from the pre-move board and move word
-    /// when driving [`Self::observe_mainline_id_board`].
+    /// Advance material and exact reachability epochs from the pre-move board
+    /// and move word when driving [`Self::observe_mainline_id_board`].
     #[inline]
     pub fn advance_move(&mut self, before: &Board, word: u16) {
-        if !self.variations && self.plan.has_material_bounds() {
-            self.material_epochs.advance(before, word);
+        if !self.variations {
+            if self.plan.has_material_bounds() {
+                self.material_epochs.advance(before, word);
+            }
+            if self.plan.has_exact_bounds {
+                self.exact_recheck = reach_transition_changes(before, word);
+            }
         }
     }
     fn observe_impl(
@@ -1968,6 +1998,17 @@ impl ReplayState<'_> {
                 (false, false) => Ending::Other,
             });
         }
+        let check_exact = if native && !self.variations && self.plan.has_exact_bounds {
+            let rights = board.castling_rights();
+            let check = self.exact_recheck || self.exact_rights != rights;
+            self.exact_rights = rights;
+            // If there is no subsequent advance_move call, the next
+            // board-only observation cannot assume an unchanged epoch.
+            self.exact_recheck = true;
+            check
+        } else {
+            false
+        };
         for i in 0..self.plan.clauses.len() {
             let clause = &self.plan.clauses[i];
             if !endpoint.variation.is_empty() && clause.window.scope() == VariationScope::Mainline {
@@ -1998,9 +2039,10 @@ impl ReplayState<'_> {
                         board,
                         &mut self.material_cache[i],
                         self.material_epochs,
+                        check_exact,
                     )
                 } else {
-                    clause.board.future_impossible_impl(board, native)
+                    clause.board.future_impossible_impl(board, check_exact)
                 }
             {
                 self.impossible[i] = true;
@@ -2989,6 +3031,62 @@ mod tests {
     }
 
     #[test]
+    fn exact_reachability_rechecks_quiet_rights_changes_and_preserves_board_only() {
+        let start = gigachess::fen::parse_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1").unwrap();
+        let mut target = start;
+        exact_play(&mut target, 0, 8); // target still needs white kingside rights
+        let mut other = start;
+        let word = exact_play(&mut other, 7, 15); // quiet move loses kingside rights
+        assert!(!reach_transition_changes(&start, word));
+        let w = Window::new(1, 100, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
+        let q = Query::new(Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(exact_atom(&target), w).unwrap(),
+        )));
+        let plan = ReplayPlan::new(&q, &Caps).unwrap();
+        let mut k = plan.exact_existence().unwrap().state(&start);
+        k.observe(&start, 0, Some(word));
+        assert!(!k.done());
+        k.observe_board(&other, 1);
+        assert!(k.done() && !k.found());
+        let labels = MoveLabels::new(&start);
+        let mut state = plan.state();
+        state
+            .observe_native(
+                &start,
+                labels,
+                OccurrenceRef {
+                    game: GameId(1),
+                    variation: &[],
+                    ply: 0,
+                    next: Some(word),
+                },
+            )
+            .unwrap();
+        assert!(!state.decided());
+        state
+            .observe_native(
+                &other,
+                labels,
+                OccurrenceRef {
+                    game: GameId(1),
+                    variation: &[],
+                    ply: 1,
+                    next: None,
+                },
+            )
+            .unwrap();
+        assert!(state.decided());
+        state.reset();
+        state
+            .observe_mainline_id_board(&start, labels, GameId(1), 0)
+            .unwrap();
+        state
+            .observe_mainline_id_board(&other, labels, GameId(1), 1)
+            .unwrap();
+        assert!(state.decided());
+    }
+
+    #[test]
     fn cached_material_leaves_match_uncached_special_transitions() {
         let m = |condition| Expr::atom(BoardAtom::Material(condition));
         let count = m(MaterialCondition {
@@ -3043,7 +3141,7 @@ mod tests {
                     compiled.holds(&b)
                 );
                 assert_eq!(
-                    compiled.future_impossible_cached(&b, &mut cache, epochs),
+                    compiled.future_impossible_cached(&b, &mut cache, epochs, true),
                     compiled.future_impossible(&b)
                 );
                 let mv = b
