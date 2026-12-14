@@ -1,7 +1,7 @@
-name: ChessDB real-game downstream dependency isolation
+name: ChessDB official SCID native count-page comparison
 on:
   push:
-    branches: [research/paired-downstream-execution]
+    branches: [research/official-scid-query-comparator]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,11 +13,11 @@ env:
 jobs:
   downstream:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        games: [100000, 1000000]
+        games: [25000, 100000]
     env:
       GAMES: ${{ matrix.games }}
     steps:
@@ -82,23 +82,30 @@ jobs:
           git init -q "$s"; git -C "$s" fetch --depth=1 https://github.com/benini/scid.git "$rev"; git -C "$s" checkout --detach FETCH_HEAD
           test "$(git -C "$s" rev-parse HEAD)" = "$rev"
           echo "$rev" > evidence/official-revision.txt
+          cp plybyte/research/current-driver-bench/external/scid.cpp "$s/plybyte_external_bench.cpp"
+          python3 ci/official-scid-adapter.py "$s/plybyte_external_bench.cpp"
+          sha256sum "$s/plybyte_external_bench.cpp" > evidence/official-adapter.sha256
+          cat >> "$s/CMakeLists.txt" <<'CMAKE'
+          add_executable(plybyte_external_bench ${SCID_SRC} plybyte_external_bench.cpp)
+          target_compile_definitions(plybyte_external_bench PRIVATE main=scid_application_main)
+          target_include_directories(plybyte_external_bench PRIVATE ${TCL_INCLUDE_PATH} "${CMAKE_CURRENT_SOURCE_DIR}/src")
+          target_link_libraries(plybyte_external_bench PRIVATE polyglot ${CMAKE_THREAD_LIBS_INIT} ${TCL_LIBRARY})
+          set_property(TARGET plybyte_external_bench PROPERTY INTERPROCEDURAL_OPTIMIZATION_RELEASE True)
+          CMAKE
           cmake -S "$s" -B "$RUNNER_TEMP/official-build" -DCMAKE_BUILD_TYPE=Release
-          cmake --build "$RUNNER_TEMP/official-build" --target scid --parallel 2
+          cmake --build "$RUNNER_TEMP/official-build" --target scid plybyte_external_bench --parallel 2
           "$RUNNER_TEMP/official-build/scid" "$GITHUB_WORKSPACE/scidvault/scripts/conformance/oracle.tcl" create "$dir/common.pgn" "$dir/corpus.si5" SCID5 > evidence/scid-import.txt
           test "$(tail -1 evidence/scid-import.txt)" = "$GAMES"
           # Only durable payloads and common input; LMDB reader lock files are mutable runtime state.
           (cd "$dir"; sha256sum common.pgn compact.pb reference.pb corpus.si5 corpus.sn5 corpus.sg5) > evidence/physical-before.sha256
           du -ab "$dir" > evidence/physical-sizes.txt
-      - name: Same-runner paired public contract benchmark
+      - name: Paired native count and first page against official SCID
         run: |
           set -euo pipefail
-          samples=10
-          [[ "$GAMES" = 100000 ]] && samples=5
-          [[ "$GAMES" = 1000000 ]] && samples=5
-          python3 ci/downstream-execution-screen.py --a "$RUNNER_TEMP/target-a/release/exec_research" --a2 "$RUNNER_TEMP/target-a2/release/exec_research" --b "$RUNNER_TEMP/target-b/release/exec_research" --root "$RUNNER_TEMP/corpus" --samples "$samples" --out evidence
+          python3 ci/official-scid-query-screen.py --a "$RUNNER_TEMP/target-a/release/exec_research" --a2 "$RUNNER_TEMP/target-a2/release/exec_research" --b "$RUNNER_TEMP/target-b/release/exec_research" --official "$RUNNER_TEMP/official-build/plybyte_external_bench" --root "$RUNNER_TEMP/corpus" --samples 15 --out evidence
           (cd "$RUNNER_TEMP/corpus"; sha256sum -c "$GITHUB_WORKSPACE/evidence/physical-before.sha256")
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: paired-downstream-${{ matrix.games }}
+          name: official-scid-${{ matrix.games }}
           path: evidence/

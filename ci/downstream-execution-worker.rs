@@ -205,13 +205,17 @@ fn main() {
     let audit = a.get(4).is_some_and(|x| x == "audit");
     if mode == "scid" || mode == "scid-certified" {
         let db = scidvault::Database::open(path, Default::default(), &c).unwrap();
+        let t = Instant::now();
         if mode == "scid-certified" {
             db.read(&c, |s| {
                 s.prepare_reachability_with_workers(64 * 1024 * 1024, 4)
             })
             .unwrap();
         }
-        println!("{}", run(&db, 1, &a[3], audit));
+        let admission_ns = t.elapsed().as_nanos();
+        let mut row = run(&db, 1, &a[3], audit);
+        row["admission_ns"] = json!(admission_ns);
+        println!("{}", row);
     } else {
         assert!(mode == "compact" || mode == "reference");
         let db = plybyte::NativeDatabase::open(path, Default::default()).unwrap();
