@@ -10,6 +10,7 @@ e56f05eea11f1ede61f6d0575a7ab68e97c06bd86bc5fa5214e749b8d1215dc8  ./consolidated
 dbebd1cfe3bc48fd29dd831201961db4f433bccf4c71cb1b9e366ac574e06ea0  ./downstream-100k-preliminary.json
 8bf8015ddaebfc18f4f07dd1817c4e6800ac2bdce25ead009ad2e01c2e278c58  ./downstream-1m-custody-pass.json
 5faca6dc13c9e3ca8fc4b22a4b941345c4bc4d5f1cac154dea46fabfbd19ae94  ./downstream-25k-preliminary.json
+e2f23f2630fe557908f48101b2fc1dc2f7d50bcf046e7dfa4db1166684a475a5  ./driver-local-observer-error-contract.rs
 96e8596fbb7831d9dc9f2688160bbbdad621e446ccf76129749e860ff13cb503  ./driver-local-observer-patch.py
 2a4106bfd1ef34c73822721a448760a74281cf553fd857ac33fef3619d13fcbb  ./event-checked-25k.json
 f15a32e7b5ed870a2e468eea2492049d7a2992d5a1f99b54a34acadb9eaeb6f3  ./event-spi-native-100k.json
@@ -29,6 +30,7 @@ da2142f9582dfeccdca95de54ac3fcd6b00f431fc55b47c6771ae811b3f649d1  ./native-25k.j
 1c777417e9e26fc5a0684d42c4d5f1692572e2350d51bb59d39e885932c58512  ./NATIVE-CONSUMER-FOLLOWUP.md
 6c0d993dfc8d7f00b724707c083f57691dd6768bffdd117168f1176311076129  ./native-cost-100k.json
 540fcfd108dc726737fb46f1147b7a83d0d94dcd5c888feeb1291a7f581591a4  ./native-cost-1m.json
+01168edec1f675613a418ceceb9726b0c95ffc89778f3482fae6c24ed2c79738  ./OBSERVER-ERROR-CONTRACT.md
 c28c5b0a1ee8e2bc899c4b0d255750b6ea0fa224ef71f8ae73f1d770ab22f3af  ./official-scid-100k.json
 b46f6f61eb9ca7716a9caac99017d6792ba7b900e2d4b11800bd502112a4c4ec  ./official-scid-25k.json
 f2619129dfe2e0fb138af6f73539c97aaffa7e84f439f99af575f67b2d25b2c8  ./PLATFORM-AND-OBSERVER-CLOSURE.md
