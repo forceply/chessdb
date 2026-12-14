@@ -1,0 +1,61 @@
+name: ChessDB variation scratch allocation isolation
+on:
+  push:
+    branches: [research/variation-allocation-attribution]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+jobs:
+  cbvault:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [rich, standard]
+    env:
+      TIER: ${{ matrix.tier }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: itshak/cbvault
+          ref: 1833ee88e2c6ceab53e8ad470e2fe2abadc0e4a9
+          path: driver
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Verify public corpus archive and members
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          { rustc +1.97.1 -vV; uname -a; lscpu; git rev-parse HEAD; git -C driver rev-parse HEAD; } > evidence/environment.txt
+          read -r stem sha url < <(python3 -c 'import json,os; m=json.load(open("driver/scripts/bench-corpus/native-manifest.json"))["tiers"][os.environ["TIER"]]; print(m["stem"],m["sha256"],m["url"])')
+          curl --fail --location --retry 3 "$url" -o "$RUNNER_TEMP/fixture.tar.zst"
+          python3 driver/scripts/bench-corpus/native-fixtures.py "$RUNNER_TEMP/fixture.tar.zst" "$sha" "$stem" "$RUNNER_TEMP/native" > evidence/member-hashes.json
+          python3 -c 'import json,os; assert json.load(open("evidence/member-hashes.json")) == json.load(open("driver/scripts/bench-corpus/native-manifest.json"))["tiers"][os.environ["TIER"]]["members"]'
+          rm "$RUNNER_TEMP/fixture.tar.zst"
+      - name: Compile independently pinned native driver arms
+        run: |
+          set -euo pipefail
+          python3 ci/native-cost-instrument.py driver
+          git -C driver diff -- crates/cbvault/src/query > evidence/diagnostic.patch
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> driver/Cargo.toml
+          cargo +1.97.1 build --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-a"
+          cp driver/Cargo.lock evidence/A.lock
+          python3 ci/cbvault-variation-scratch-patch.py driver
+          git -C driver diff -- crates/cbvault/src/query > evidence/diagnostic-plus-adapter.patch
+          cargo +1.97.1 build --locked --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-b"
+          cmp driver/Cargo.lock evidence/A.lock
+      - name: Capture native callback and allocation costs (not timings)
+        run: |
+          python3 ci/native-cost-screen.py --a "$RUNNER_TEMP/target-a/release/examples/chessdb_exec_research" --b "$RUNNER_TEMP/target-b/release/examples/chessdb_exec_research" --fixtures "$RUNNER_TEMP/native" --manifest driver/scripts/bench-corpus/native-manifest.json --tier "$TIER" --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: variation-cost-${{ matrix.tier }}
+          path: evidence/
