@@ -25,7 +25,7 @@ with (out/'raw.jsonl').open('w',buffering=1) as f:
   samples={k+'-'+m:[] for k,m in items}
   audit={}
   for k,m in items:
-   r=run(k,m,case);audit[k+'-'+m]=r['signature'];f.write(json.dumps(dict(arm=k,mode=m,case=case,audit=True,**r))+'\n')
+   r=run(k,m,case);audit[k+'-'+m]=r['signature'];f.write(json.dumps(dict(arm=k,mode=m,case=case,audit_run=True,**r))+'\n')
   for m in modes:assert audit['A-'+m]==audit['A2-'+m]==audit['B-'+m],(case,m,audit)
   # Admission is result parity, never force equivalence by discarding differing IDs.
   admitted={m:audit['B-'+m]==audit['S-official'] for m in modes}
