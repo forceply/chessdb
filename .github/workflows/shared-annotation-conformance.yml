@@ -1,7 +1,5 @@
 name: Shared annotation notation and golden query conformance
 on:
-  push:
-    branches: [research/shared-annotation-conformance]
   workflow_dispatch:
 permissions:
   contents: read
