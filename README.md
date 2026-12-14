@@ -9,7 +9,7 @@
 [![docs.rs](https://docs.rs/chessdb/badge.svg)](https://docs.rs/chessdb)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Native chess database search semantics, without a storage-engine dependency.**
+**The storage-independent Rust chess database API for the ForcePly ecosystem.**
 
 ChessDB is the common Rust foundation for interoperable chess database
 readers and search engines. It defines typed queries, precise occurrence
@@ -17,7 +17,7 @@ and annotation semantics, reusable matchers and bounded execution primitives.
 Native backends can retain their own storage, indexes, replay and scheduling
 while accepting the very same Rust query types.
 
-## The chess framework
+## ForcePly ecosystem
 
 | Project | Responsibility |
 | --- | --- |
@@ -27,7 +27,7 @@ while accepting the very same Rust query types.
 | [PlyByte](https://github.com/forceply/plybyte) | Native transactional and reference database storage and search |
 | [ScidVault](https://github.com/forceply/scidvault) | Native SCID database driver (development; publication status is independent) |
 
-ChessDB depends on GigaChess, not on either database backend. Native backends can use ChessDB and GigaChess directly. There is no mandatory
+ChessDB depends on GigaChess, not on any database backend. Native backends can use ChessDB and GigaChess directly. There is no mandatory
 wrapper layer, dynamic dispatch, intermediate game conversion or database
 engine bundled into the crate.
 
@@ -35,16 +35,18 @@ engine bundled into the crate.
 
 The 0.4 architecture separates three independently selectable crates:
 
-- `chessdb`: portable contracts, logical records and lightweight semantic primitives.
-- `chessdb-exec`: optional compiled matching, replay, ranking, prepared opening rows and aggregation.
-- `chessdb-conformance`: independent golden-fixture checks for driver tests.
+| Crate | Responsibility | Documentation |
+| --- | --- | --- |
+| [`chessdb`](https://crates.io/crates/chessdb) | Portable contracts, logical records, typed queries and lightweight semantics | [API](https://docs.rs/chessdb) |
+| [`chessdb-exec`](https://crates.io/crates/chessdb-exec) | Optional compiled matching, replay, ranking, prepared opening rows and aggregation | [API](https://docs.rs/chessdb-exec) |
+| [`chessdb-conformance`](https://crates.io/crates/chessdb-conformance) | Independent golden-fixture checks for driver tests | [API](https://docs.rs/chessdb-conformance) |
 
 Core does not depend on either other crate. Native consumers use their own
 execution or opt into the reusable algorithms. Existing 0.2.0 and 0.3.0 users must use their version-matched documentation.
 
 ## Installation (0.4)
 
-Install the 0.4 contract family from crates.io once its release is available:
+Use the version-matched 0.4 contract family from crates.io (see [releases](https://github.com/forceply/chessdb/releases) for availability):
 
 ```toml
 [dependencies]
@@ -127,8 +129,9 @@ and proprietary classifiers require separately qualified definitions.
 
 The original common implementation was qualified with both native backends
 and adopted experimentally in BlindBase. See [provenance and compatibility](docs/compatibility.md)
-for exact source pins and limitations. Earlier standalone CI also exercised native consumers. Final 0.3 driver
-adoption remains a separate qualification; see the compatibility matrix.
+for exact source pins and limitations. The 0.4 foundation is qualified across Linux, macOS and Windows (x64 and ARM64), including Rust 1.88 and actual registry archive consumers. Native driver adoption and performance qualification remain separate; see the compatibility matrix and each driver's releases.
+
+For existing applications, see the [0.4 migration guide](docs/migration-v04.md) and [changelog](CHANGELOG.md). The prepared explorer is optional: callers can reuse an owned, resource-bounded snapshot-bound preparation across read sessions, without replacing ordinary opening operations.
 
 ## Development
 
@@ -158,4 +161,4 @@ MIT — see [LICENSE](LICENSE) and [NOTICE](NOTICE). We preserve the
 original CBVault and PlyByte contribution history.
 
 
-See the [0.4 migration guide](docs/migration-v04.md) and [0.3 migration guide](docs/migration-v03.md) for version-specific changes.
+See the [0.3 migration guide](docs/migration-v03.md) for earlier version-specific changes.
