@@ -31,11 +31,14 @@ da2142f9582dfeccdca95de54ac3fcd6b00f431fc55b47c6771ae811b3f649d1  ./native-25k.j
 6c0d993dfc8d7f00b724707c083f57691dd6768bffdd117168f1176311076129  ./native-cost-100k.json
 540fcfd108dc726737fb46f1147b7a83d0d94dcd5c888feeb1291a7f581591a4  ./native-cost-1m.json
 01168edec1f675613a418ceceb9726b0c95ffc89778f3482fae6c24ed2c79738  ./OBSERVER-ERROR-CONTRACT.md
+882cfdccc45141fab63779e446dcd9c2f880f88ff7cf21fb9b21557bdb131a8a  ./observer-error-contract-receipt.txt
+6563290392a31d79f4ca522fcfd085f906514473a7c89c91f5080a215c175f01  ./OBSERVER-SAFETY-AND-MATERIAL-INTERIM.md
 c28c5b0a1ee8e2bc899c4b0d255750b6ea0fa224ef71f8ae73f1d770ab22f3af  ./official-scid-100k.json
 b46f6f61eb9ca7716a9caac99017d6792ba7b900e2d4b11800bd502112a4c4ec  ./official-scid-25k.json
 f2619129dfe2e0fb138af6f73539c97aaffa7e84f439f99af575f67b2d25b2c8  ./PLATFORM-AND-OBSERVER-CLOSURE.md
 c7515f5d235c0e5883ba597e162a5b856ab92a656923db7f2d7d77a97a2e4e08  ./README.md
 29145e7defb3a511ac9b2c3406bb2453047feea61cd1ee1a46cc06782b78f992  ./REMAINING-QUALIFICATION.md
+ce1c815fdae41df831336f6bd87e2611980961093e90ee25469f9d77a574987d  ./scid-material-dispatch-100k.json
 a960c61f57a80c170690fd143b0868d3d3064b12fa5b215bce953488401e61e4  ./selective-native-event-consumer-100k.json
 5e3c712e245e1f18998dd4452e6fcaf2072d326c9e1de3273e450221785d61a0  ./selective-native-event-consumer-25k.json
 6556c808bbe62dc51aa1dfe9ff7eaa5a2a3f251fb198a54f7819cf9370d1ff5d  ./selective-shared-gate-regression-25k.json

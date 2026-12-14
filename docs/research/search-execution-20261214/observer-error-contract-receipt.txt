@@ -1,0 +1,5 @@
+2026-12-14T18:46:57.3339644Z test unified_api::research_local_observer_policy_tests::policy_is_narrow_and_keeps_shared_validation ... ok
+2026-12-14T18:46:57.3365076Z test unified_api::research_local_observer_error_contract::reached_corruption_stop_and_cancel_match_native_contract ... ok
+2026-12-14T18:46:57.3366305Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
+2026-12-14T18:46:57.3467994Z test unified_api::research_local_observer_error_contract::reached_corruption_stop_and_cancel_match_native_contract ... ok
+2026-12-14T18:46:58.6520748Z Artifact driver-local-observer-error-contract has been successfully uploaded! Final size is 16287 bytes. Artifact ID is 16794804757
