@@ -1,7 +1,7 @@
-name: ChessDB consolidated real-corpus regression matrix
+name: ChessDB additive event SPI native regression
 on:
   push:
-    branches: [research/qualified-execution-consolidation]
+    branches: [research/event-spi-native-regression]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,13 +15,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tier: [smoke, rich, standard]
+        tier: [rich]
     env:
       TIER: ${{ matrix.tier }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: itshak/cbvault
@@ -43,12 +44,16 @@ jobs:
         run: |
           set -euo pipefail
           cp ci/cbvault-execution-worker.rs driver/crates/cbvault/examples/chessdb_exec_research.rs
+          git worktree add --detach "$RUNNER_TEMP/shared-baseline" a5bde9e41d421e2302649bc95043bb60bfd3a5a3
+          git -C "$RUNNER_TEMP/shared-baseline" rev-parse HEAD >> evidence/environment.txt
+          cp driver/Cargo.toml "$RUNNER_TEMP/driver-original.toml"
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$RUNNER_TEMP/shared-baseline" "$RUNNER_TEMP/shared-baseline" >> driver/Cargo.toml
+          cargo +1.97.1 build --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-a"
           cp driver/Cargo.lock evidence/A.lock
-          for arm in a a2; do
-            cargo +1.97.1 build --locked --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-$arm"
-          done
+          cargo +1.97.1 build --locked --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-a2"
+          cp "$RUNNER_TEMP/driver-original.toml" driver/Cargo.toml
           printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> driver/Cargo.toml
-          cargo +1.97.1 build --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-b"
+          cargo +1.97.1 build --locked --release --manifest-path driver/Cargo.toml -p cbvault --example chessdb_exec_research --target-dir "$RUNNER_TEMP/target-b"
           cp driver/Cargo.lock evidence/B.lock
           python3 - <<'PY'
           import tomllib
@@ -61,7 +66,7 @@ jobs:
           assert a==b, 'unexpected dependency lock change'
           PY
       - name: Candidate native query conformance
-        if: matrix.tier == 'smoke'
+        if: matrix.tier == 'rich'
         run: cargo +1.97.1 test --locked --manifest-path driver/Cargo.toml -p cbvault --test query_position --test query_material_shared --test query_annotations_shared --target-dir "$RUNNER_TEMP/target-b"
       - name: Paired screen
         run: |
@@ -72,5 +77,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: cbvault-execution-${{ matrix.tier }}
+          name: event-spi-native-${{ matrix.tier }}
           path: evidence/
