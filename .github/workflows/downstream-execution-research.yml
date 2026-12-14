@@ -61,6 +61,10 @@ jobs:
                       p.pop('source',None);p.pop('checksum',None)
           assert a==b,'unrelated dependency lock change'
           PY
+      - name: Install official SCID producer build prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y tcl-dev tk-dev
       - name: Produce one exact public real-game corpus and physical databases
         run: |
           set -euo pipefail
