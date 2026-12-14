@@ -2803,11 +2803,7 @@ mod tests {
                     rng ^= rng << 13;
                     rng ^= rng >> 7;
                     rng ^= rng << 17;
-                    let mv = moves
-                        .iter()
-                        .nth(rng as usize % moves.len())
-                        .copied()
-                        .unwrap();
+                    let mv = moves.get(rng as usize % moves.len()).copied().unwrap();
                     line.last_mut().unwrap().1 = Some(mv.word());
                     board.play_checkered(mv).unwrap();
                     line.push((board, None));

@@ -64,11 +64,7 @@ fn generated(n: usize) -> Vec<Vec<u16>> {
                 seed ^= seed << 13;
                 seed ^= seed >> 7;
                 seed ^= seed << 17;
-                let mv = moves
-                    .iter()
-                    .nth((seed as usize) % moves.len())
-                    .copied()
-                    .unwrap();
+                let mv = moves.get((seed as usize) % moves.len()).copied().unwrap();
                 board.play_checkered(mv).unwrap();
                 words.push(mv.word());
             }
