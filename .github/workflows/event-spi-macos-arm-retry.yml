@@ -10,7 +10,7 @@ env:
   CARGO_INCREMENTAL: 0
 jobs:
   mac-arm:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -39,5 +39,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: event-spi-macos-arm
+          name: minimal-event-spi-macos-arm
           path: evidence/
