@@ -1,7 +1,7 @@
-name: ChessDB consolidated execution research screen
+name: ChessDB exact first-occurrence research screen
 on:
   push:
-    branches: [research/specialized-query-consolidated]
+    branches: [research/explorer-exact-first-hit]
   workflow_dispatch:
 permissions:
   contents: read

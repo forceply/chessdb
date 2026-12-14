@@ -111,6 +111,68 @@ fn reach_transition_changes(board: &Board, word: u16) -> bool {
     board.piece_bb(us, Role::Pawn) & (1u64 << mv.from().index()) != 0
         || board.occ_color(us.other()) & (1u64 << mv.to().index()) != 0
 }
+/// Compiled, reusable exact-position probe for a native first-occurrence scan.
+/// Equality is always canonical; an impossibility proof is sufficient, never
+/// necessary. The caller owns continuation identity, cancellation and stream
+/// validation. In particular, an uncertified decoder may not skip a suffix
+/// whose corruption would otherwise be observable.
+#[derive(Clone, Debug)]
+pub struct ExactPositionProbe(CompiledExact);
+
+/// Observation result for a single forward line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExactProbeResult {
+    Match,
+    Continue,
+    Impossible,
+}
+
+impl ExactPositionProbe {
+    pub fn new(target: &ExactPosition) -> Self {
+        Self(CompiledExact::new(target))
+    }
+    pub fn state(&self) -> ExactPositionProbeState<'_> {
+        ExactPositionProbeState {
+            target: &self.0,
+            recheck: true,
+            rights: 0,
+        }
+    }
+}
+
+/// Borrowed per-line state. Start a fresh state for each record or sibling.
+/// No move-number or persistence counters are needed for first occurrence.
+pub struct ExactPositionProbeState<'a> {
+    target: &'a CompiledExact,
+    recheck: bool,
+    rights: u8,
+}
+impl ExactPositionProbeState<'_> {
+    /// Observe the next board in a contiguous validated forward line.
+    /// Board-only callers may omit advance_move; that merely forces a
+    /// complete proof at the next observation.
+    #[inline]
+    pub fn observe_board(&mut self, board: &Board) -> ExactProbeResult {
+        let rights = board.castling_rights();
+        let check = self.recheck || self.rights != rights;
+        self.rights = rights;
+        self.recheck = true;
+        if self.target.holds(board) {
+            ExactProbeResult::Match
+        } else if check && self.target.impossible(board) {
+            ExactProbeResult::Impossible
+        } else {
+            ExactProbeResult::Continue
+        }
+    }
+    /// Optional transition hint. The supplied word must be applied to this
+    /// board before the next observation. A fresh branch must use a new state.
+    #[inline]
+    pub fn advance_move(&mut self, before: &Board, word: u16) {
+        self.recheck = reach_transition_changes(before, word);
+    }
+}
+
 pub struct CompiledBoard(Expr<BoardOp>, bool, bool, usize, bool);
 impl CompiledBoard {
     pub fn new(expr: &Expr<BoardAtom>) -> Result<Self> {
@@ -2909,6 +2971,30 @@ mod tests {
             .unwrap();
         board.play_checkered(mv).unwrap();
         mv.word()
+    }
+
+    #[test]
+    fn first_occurrence_probe_preserves_root_terminal_and_irreversible_suffixes() {
+        use ExactProbeResult::*;
+        let start = Board::startpos();
+        let mut e4 = start;
+        let e4_word = exact_play(&mut e4, 12, 28);
+        let mut d4 = start;
+        let d4_word = exact_play(&mut d4, 11, 27);
+        let target = ExactPositionProbe::new(&ExactPosition::from_board(&e4));
+        let mut s = target.state();
+        assert_eq!(s.observe_board(&start), Continue);
+        s.advance_move(&start, e4_word);
+        assert_eq!(s.observe_board(&e4), Match);
+        let mut s = target.state();
+        assert_eq!(s.observe_board(&start), Continue);
+        s.advance_move(&start, d4_word);
+        assert_eq!(s.observe_board(&d4), Impossible);
+        let mut s = target.state();
+        assert_eq!(s.observe_board(&start), Continue);
+        assert_eq!(s.observe_board(&d4), Impossible);
+        let root = ExactPositionProbe::new(&ExactPosition::from_board(&start));
+        assert_eq!(root.state().observe_board(&start), Match);
     }
 
     #[test]
