@@ -1,0 +1,58 @@
+name: ChessDB exact reachability research screen
+on:
+  push:
+    branches: [research/specialized-query-and-reachability]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_BUILD_JOBS: 2
+  CARGO_TERM_COLOR: always
+concurrency:
+  group: reachability-research-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  correctness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo +1.97.1 fmt --all --check
+      - run: cargo +1.97.1 test --locked --workspace --all-features
+      - run: cargo +1.97.1 clippy --locked --workspace --all-features --all-targets -- -D warnings
+  paired-screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    needs: correctness
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Build independent baseline and candidate binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arm in a a2; do
+            git worktree add --detach "$RUNNER_TEMP/$arm" 86bdaeb75f037595f6a580a410e8b636ea8bb2b3
+            mkdir -p "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples"
+            cp crates/chessdb-exec/examples/reachability_screen.rs "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples/"
+            CARGO_TARGET_DIR="$RUNNER_TEMP/target-$arm" cargo +1.97.1 build --manifest-path "$RUNNER_TEMP/$arm/Cargo.toml" --locked -p chessdb-exec --release --example reachability_screen
+          done
+          CARGO_TARGET_DIR="$RUNNER_TEMP/target-b" cargo +1.97.1 build --locked -p chessdb-exec --release --example reachability_screen
+      - name: Run paired screen
+        run: |
+          python3 ci/reachability-screen.py --a "$RUNNER_TEMP/target-a/release/examples/reachability_screen" --a2 "$RUNNER_TEMP/target-a2/release/examples/reachability_screen" --b "$RUNNER_TEMP/target-b/release/examples/reachability_screen" --out "$RUNNER_TEMP/reachability" --samples 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: reachability-screen
+          path: |
+            ${{ runner.temp }}/reachability/identities.json
+            ${{ runner.temp }}/reachability/raw.jsonl
+            ${{ runner.temp }}/reachability/summary.json

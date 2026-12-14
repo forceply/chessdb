@@ -3,7 +3,7 @@ use crate::matcher;
 use chessdb::query::*;
 use chessdb::text::{Needle, fold_into};
 use chessdb::{GameId, MoveNumbering, OccurrenceRef};
-use gigachess::{Board, Color, Role};
+use gigachess::{Board, Color, ReachSignature, Role, Variant};
 use std::collections::BTreeMap;
 /// Optional annotation evaluator for reference replay, not part of metadata views.
 pub trait EvaluationView: MetadataView {
@@ -22,22 +22,101 @@ fn add(v: &mut u64, n: u64) -> Result<()> {
 }
 #[derive(Clone, Debug)]
 enum BoardOp {
-    Exact(ExactPosition),
+    Exact(Box<CompiledExact>),
     Material(Box<crate::material::Material>, usize),
     Fragment(matcher::Pattern),
     RoleCount(Color, Role, u8, u8),
     PawnMask(Color, u64),
 }
-pub struct CompiledBoard(Expr<BoardOp>, bool, bool, usize);
+// An exact atom's immutable forward proof. The logical target remains the
+// authority for equality; the signature can only reject.
+#[derive(Clone, Debug)]
+struct CompiledExact {
+    target: ExactPosition,
+    reach: ReachSignature,
+}
+impl CompiledExact {
+    fn new(target: &ExactPosition) -> Self {
+        let pieces = |color| {
+            [Role::Knight, Role::Bishop, Role::Rook, Role::Queen]
+                .map(|role| target.piece_bb(color, role).count_ones() as u8)
+        };
+        let men = |color| {
+            [
+                Role::Pawn,
+                Role::Knight,
+                Role::Bishop,
+                Role::Rook,
+                Role::Queen,
+                Role::King,
+            ]
+            .iter()
+            .map(|&role| target.piece_bb(color, role).count_ones() as u8)
+            .sum()
+        };
+        let wp = target.piece_bb(Color::White, Role::Pawn);
+        let bp = target.piece_bb(Color::Black, Role::Pawn);
+        Self {
+            target: target.clone(),
+            reach: ReachSignature {
+                white_home_pawns: wp & 0x0000_0000_0000_ff00,
+                black_home_pawns: bp & 0x00ff_0000_0000_0000,
+                white_men: men(Color::White),
+                black_men: men(Color::Black),
+                white_pawns: wp.count_ones() as u8,
+                black_pawns: bp.count_ones() as u8,
+                white_pieces: pieces(Color::White),
+                black_pieces: pieces(Color::Black),
+            },
+        }
+    }
+    #[inline]
+    fn holds(&self, board: &Board) -> bool {
+        self.target.holds(board)
+    }
+    #[inline]
+    fn impossible(&self, board: &Board, full: bool) -> bool {
+        // Forward moves (including null and Chess960 castling) cannot
+        // change the ruleset or recreate a lost castling right.
+        if self.target.variant()
+            != if board.is_chess960() {
+                Variant::Chess960
+            } else {
+                Variant::Standard
+            }
+            || self.target.castling_rights() & !board.castling_rights() != 0
+        {
+            return true;
+        }
+        let wp = board.piece_bb(Color::White, Role::Pawn);
+        let bp = board.piece_bb(Color::Black, Role::Pawn);
+        // Be conservative for a custom/analysis board with a pawn on its
+        // own back rank: that pawn could reach its nominal home rank.
+        if wp & 0xff != 0 || bp & 0xff00_0000_0000_0000 != 0 {
+            return false;
+        }
+        if full {
+            self.reach.unreachable_from(board)
+        } else {
+            wp & self.reach.white_home_pawns != self.reach.white_home_pawns
+                || bp & self.reach.black_home_pawns != self.reach.black_home_pawns
+        }
+    }
+}
+pub struct CompiledBoard(Expr<BoardOp>, bool, bool, usize, bool);
 impl CompiledBoard {
     pub fn new(expr: &Expr<BoardAtom>) -> Result<Self> {
         expr.validate(BoardAtom::validate)?;
         let checkers = false;
         let mut material_bounds = false;
         let mut material_slots = 0;
+        let mut exact_bounds = false;
         let compiled = expr.compile(&mut |a| {
             Ok(match a {
-                BoardAtom::Exact(p) => BoardOp::Exact(p.clone()),
+                BoardAtom::Exact(p) => {
+                    exact_bounds = true;
+                    BoardOp::Exact(Box::new(CompiledExact::new(p)))
+                }
                 BoardAtom::Fragment(f) => BoardOp::Fragment(matcher::Pattern::new(f)?),
                 BoardAtom::Material(m) => {
                     material_bounds = true;
@@ -55,7 +134,13 @@ impl CompiledBoard {
                 _ => return Err(QueryError::Unsupported("board atom")),
             })
         })?;
-        Ok(Self(compiled, checkers, material_bounds, material_slots))
+        Ok(Self(
+            compiled,
+            checkers,
+            material_bounds,
+            material_slots,
+            exact_bounds,
+        ))
     }
     pub fn needs_checkers(&self) -> bool {
         self.1
@@ -82,19 +167,23 @@ impl CompiledBoard {
     /// inherits a positive impossibility proof. The bound is valid only
     /// within the current line/subtree, not an unvisited sibling.
     pub fn future_impossible(&self, board: &Board) -> bool {
-        if !self.2 {
+        self.future_impossible_impl(board, true)
+    }
+    fn future_impossible_impl(&self, board: &Board, exact: bool) -> bool {
+        if !(self.2 || exact && self.4) {
             return false;
         }
-        fn prove(expr: &Expr<BoardOp>, board: &Board) -> bool {
+        fn prove(expr: &Expr<BoardOp>, board: &Board, exact: bool) -> bool {
             match expr {
                 Expr::False => true,
                 Expr::Atom(BoardOp::Material(m, _)) => m.hopeless(board),
-                Expr::All(v) => v.iter().any(|x| prove(x, board)),
-                Expr::Any(v) => v.iter().all(|x| prove(x, board)),
+                Expr::Atom(BoardOp::Exact(p)) => exact && p.impossible(board, true),
+                Expr::All(v) => v.iter().any(|x| prove(x, board, exact)),
+                Expr::Any(v) => v.iter().all(|x| prove(x, board, exact)),
                 _ => false,
             }
         }
-        prove(&self.0, board)
+        prove(&self.0, board, exact)
     }
     fn holds_cached(
         &self,
@@ -123,7 +212,7 @@ impl CompiledBoard {
         cache: &mut [MaterialCache],
         epochs: MaterialEpochs,
     ) -> bool {
-        if !self.2 {
+        if !(self.2 || self.4) {
             return false;
         }
         fn prove(
@@ -135,6 +224,7 @@ impl CompiledBoard {
             match e {
                 Expr::False => true,
                 Expr::Atom(BoardOp::Material(m, slot)) => cache[*slot].hopeless(m, board, epochs),
+                Expr::Atom(BoardOp::Exact(p)) => p.impossible(board, true),
                 Expr::All(v) => v.iter().any(|x| prove(x, board, cache, epochs)),
                 Expr::Any(v) => v.iter().all(|x| prove(x, board, cache, epochs)),
                 _ => false,
@@ -373,7 +463,7 @@ impl FragmentExistenceState<'_> {
 /// exact-position existential.
 #[derive(Clone, Copy)]
 pub struct ExactExistence<'a> {
-    target: &'a ExactPosition,
+    target: &'a CompiledExact,
     window: Window,
 }
 impl<'a> ExactExistence<'a> {
@@ -385,16 +475,18 @@ impl<'a> ExactExistence<'a> {
             persistence: Persistence::default(),
             found: false,
             done: false,
+            full_recheck: true,
         }
     }
 }
 pub struct ExactExistenceState<'a> {
-    target: &'a ExactPosition,
+    target: &'a CompiledExact,
     window: Window,
     labels: MoveLabels,
     persistence: Persistence,
     found: bool,
     done: bool,
+    full_recheck: bool,
 }
 impl ExactExistenceState<'_> {
     #[inline]
@@ -405,6 +497,7 @@ impl ExactExistenceState<'_> {
     pub fn done(&self) -> bool {
         self.done
     }
+    /// Observe the next endpoint of a contiguous forward mainline.
     #[inline]
     pub fn observe_board(&mut self, b: &Board, ply: u32) {
         if self.done {
@@ -416,18 +509,39 @@ impl ExactExistenceState<'_> {
             return;
         }
         let matched = label >= u32::from(self.window.first()) && self.target.holds(b);
-        if self
-            .persistence
-            .observe(self.window, ply, label, matched)
-            .is_some()
-        {
+        let hit = if self.window.length() == 1 {
+            matched
+        } else {
+            self.persistence
+                .observe(self.window, ply, label, matched)
+                .is_some()
+        };
+        if hit {
             self.found = true;
             self.done = true;
+        } else if !matched && self.target.impossible(b, self.full_recheck) {
+            self.done = true;
+        }
+        // A board-only caller that does not supply the transition gets a
+        // full proof on the next observation; no stale cache is assumed.
+        self.full_recheck = true;
+    }
+    /// Skip the full count/promotion proof after a quiet non-pawn move.
+    /// Home-pawn and rights proofs are still evaluated at the next board.
+    #[inline]
+    pub fn advance_move(&mut self, before: &Board, word: u16) {
+        if !self.done {
+            let mut epochs = MaterialEpochs::default();
+            epochs.advance(before, word);
+            self.full_recheck = epochs.pawns != 0;
         }
     }
     #[inline]
-    pub fn observe(&mut self, b: &Board, ply: u32, _next: Option<u16>) {
+    pub fn observe(&mut self, b: &Board, ply: u32, next: Option<u16>) {
         self.observe_board(b, ply);
+        if let Some(word) = next {
+            self.advance_move(b, word);
+        }
     }
 }
 
@@ -604,7 +718,8 @@ impl MainlineKernelState<'_> {
         match self {
             Self::Material(s) => s.advance_move(before, word),
             Self::CombinedFragmentMaterial(s) => s.advance_move(before, word),
-            Self::Fragment(_) | Self::Exact(_) => {}
+            Self::Exact(s) => s.advance_move(before, word),
+            Self::Fragment(_) => {}
         }
     }
     #[inline]
@@ -1780,7 +1895,7 @@ impl ReplayState<'_> {
         endpoint: OccurrenceRef<'_>,
     ) -> Result<()> {
         self.clear_material_cache();
-        self.observe_impl(board, labels, endpoint, false)
+        self.observe_impl(board, labels, endpoint, false, false)
     }
     /// Native validated contiguous replay only: each next word must be
     /// applied to this board before the next call. Cache reuse is initially
@@ -1792,7 +1907,7 @@ impl ReplayState<'_> {
         endpoint: OccurrenceRef<'_>,
     ) -> Result<()> {
         let reuse = !self.variations && self.plan.has_material_bounds();
-        self.observe_impl(board, labels, endpoint, reuse)?;
+        self.observe_impl(board, labels, endpoint, reuse, true)?;
         if reuse && let Some(word) = endpoint.next {
             self.material_epochs.advance(board, word);
         }
@@ -1822,6 +1937,7 @@ impl ReplayState<'_> {
                 next: None,
             },
             reuse,
+            true,
         )
     }
     /// Advance material transition epochs from the pre-move board and move word
@@ -1838,6 +1954,7 @@ impl ReplayState<'_> {
         labels: MoveLabels,
         endpoint: OccurrenceRef<'_>,
         reuse: bool,
+        native: bool,
     ) -> Result<()> {
         if !endpoint.well_formed() || endpoint.variation.len() > 256 {
             return Err(QueryError::Invalid("occurrence identity"));
@@ -1883,7 +2000,7 @@ impl ReplayState<'_> {
                         self.material_epochs,
                     )
                 } else {
-                    clause.board.future_impossible(board)
+                    clause.board.future_impossible_impl(board, native)
                 }
             {
                 self.impossible[i] = true;
@@ -2612,6 +2729,269 @@ mod tests {
     fn missing(f: Field) -> Expr<RecordAtom> {
         Expr::atom(RecordAtom::Metadata(MetadataAtom::Missing(f)))
     }
+    fn exact_atom(board: &Board) -> Expr<BoardAtom> {
+        Expr::atom(BoardAtom::Exact(ExactPosition::from_board(board)))
+    }
+
+    fn exact_play(board: &mut Board, from: u8, to: u8) -> u16 {
+        let mv = board
+            .legal_moves()
+            .into_iter()
+            .find(|m| m.from().index() as u8 == from && m.to().index() as u8 == to)
+            .unwrap();
+        board.play_checkered(mv).unwrap();
+        mv.word()
+    }
+
+    #[test]
+    fn exact_reachability_rejects_d4_after_e4_target_and_preserves_boolean_semantics() {
+        let start = Board::startpos();
+        let mut e4 = start;
+        exact_play(&mut e4, 12, 28);
+        let mut d4 = start;
+        let d4_word = exact_play(&mut d4, 11, 27);
+        let a = exact_atom(&e4);
+        let b = exact_atom(&d4);
+        assert!(!CompiledBoard::new(&a).unwrap().future_impossible(&start));
+        assert!(CompiledBoard::new(&a).unwrap().future_impossible(&d4));
+        assert!(
+            !CompiledBoard::new(&a.clone().negate())
+                .unwrap()
+                .future_impossible(&d4)
+        );
+        assert!(
+            !CompiledBoard::new(&a.clone().or(b.clone()))
+                .unwrap()
+                .future_impossible(&d4)
+        );
+        assert!(
+            CompiledBoard::new(&a.clone().and(b))
+                .unwrap()
+                .future_impossible(&d4)
+        );
+        let w = Window::new(1, 40, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
+        let q = Query::new(Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(a, w).unwrap(),
+        )));
+        let plan = ReplayPlan::new(&q, &Caps).unwrap();
+        let mut fast = plan.exact_existence().unwrap().state(&start);
+        fast.observe(&start, 0, Some(d4_word));
+        assert!(!fast.done());
+        fast.observe_board(&d4, 1);
+        assert!(fast.done());
+        assert!(!fast.found());
+    }
+
+    #[test]
+    fn exact_reachability_never_prunes_observed_legal_suffixes() {
+        let starts = [
+            Board::startpos(),
+            gigachess::fen::parse_fen("4k3/P7/8/3pP3/8/8/8/4K3 w - d6 0 22").unwrap(),
+            gigachess::fen::parse_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 17").unwrap(),
+            gigachess::fen::parse_fen("r1k2r2/8/8/8/8/8/8/R1K2R2 w AFaf - 2 20").unwrap(),
+        ];
+        let mut rng = 0x9e3779b97f4a7c15u64;
+        for start in starts {
+            for _ in 0..12 {
+                let mut board = start;
+                let mut line = vec![(board, None)];
+                for _ in 0..40 {
+                    let moves = board.legal_moves();
+                    if moves.is_empty() {
+                        break;
+                    }
+                    rng ^= rng << 13;
+                    rng ^= rng >> 7;
+                    rng ^= rng << 17;
+                    let mv = moves
+                        .iter()
+                        .nth(rng as usize % moves.len())
+                        .copied()
+                        .unwrap();
+                    line.last_mut().unwrap().1 = Some(mv.word());
+                    board.play_checkered(mv).unwrap();
+                    line.push((board, None));
+                }
+                for (target_ply, (target, _)) in line.iter().enumerate() {
+                    let atom = exact_atom(target);
+                    let compiled = CompiledBoard::new(&atom).unwrap();
+                    for (prefix, _) in &line[..=target_ply] {
+                        assert!(!compiled.future_impossible(prefix));
+                    }
+                    for numbering in [MoveNumbering::Relative, MoveNumbering::Fen] {
+                        for length in [1, 2] {
+                            let w =
+                                Window::new(1, 100, length, numbering, VariationScope::Mainline)
+                                    .unwrap();
+                            let q = Query::new(Expr::atom(RecordAtom::Exists(
+                                PositionSearch::new(atom.clone(), w).unwrap(),
+                            )));
+                            let plan = ReplayPlan::new(&q, &Caps).unwrap();
+                            let mut fast = plan.exact_existence().unwrap().state(&start);
+                            let labels = MoveLabels::new(&start);
+                            let mut reference = Persistence::default();
+                            let identity = ExactPosition::from_board(target);
+                            let mut expected = false;
+                            for (ply, (b, next)) in line.iter().enumerate() {
+                                let ply = ply as u32;
+                                let label = labels.at(ply, numbering);
+                                expected |= reference
+                                    .observe(w, ply, label, identity.holds(b))
+                                    .is_some();
+                                fast.observe(b, ply, *next);
+                            }
+                            assert_eq!(fast.found(), expected);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn exact_reachability_preserves_sibling_and_witness_identity() {
+        let start = Board::startpos();
+        let mut e4 = start;
+        let e4_word = exact_play(&mut e4, 12, 28);
+        let mut d4 = start;
+        let d4_word = exact_play(&mut d4, 11, 27);
+        let w = Window::new(
+            1,
+            40,
+            1,
+            MoveNumbering::Relative,
+            VariationScope::AllVariations,
+        )
+        .unwrap();
+        let q = Query::new(Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(exact_atom(&e4), w).unwrap(),
+        )))
+        .with_projection(Projection::AllWitnesses);
+        let plan = ReplayPlan::new(&q, &Caps).unwrap();
+        let labels = MoveLabels::new(&start);
+        let mut state = plan.state();
+        state
+            .observe_native(
+                &start,
+                labels,
+                OccurrenceRef {
+                    game: GameId(1),
+                    variation: &[],
+                    ply: 0,
+                    next: Some(d4_word),
+                },
+            )
+            .unwrap();
+        let mut prefix = Vec::new();
+        state.save_prefix(&mut prefix);
+        state
+            .observe_native(
+                &d4,
+                labels,
+                OccurrenceRef {
+                    game: GameId(1),
+                    variation: &[],
+                    ply: 1,
+                    next: None,
+                },
+            )
+            .unwrap();
+        assert!(!state.decided());
+        state.restore_prefix(&prefix).unwrap();
+        state
+            .branch_root(OccurrenceRef {
+                game: GameId(1),
+                variation: &[0, 0],
+                ply: 0,
+                next: Some(e4_word),
+            })
+            .unwrap();
+        state
+            .observe_native(
+                &e4,
+                labels,
+                OccurrenceRef {
+                    game: GameId(1),
+                    variation: &[0, 0],
+                    ply: 1,
+                    next: None,
+                },
+            )
+            .unwrap();
+        let view = View {
+            event: Fact::Missing,
+            site: Fact::Missing,
+            year: Fact::Missing,
+        };
+        let (truth, hits) = state.finish(&view, &mut String::new()).unwrap();
+        assert_eq!(truth, Truth::Yes);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].variation, vec![0, 0]);
+        assert_eq!(hits[0].ply, 1);
+    }
+
+    #[test]
+    fn exact_reachability_special_moves_are_conservative() {
+        let ep = gigachess::fen::parse_fen("4k3/P7/8/3pP3/8/8/8/4K3 w - d6 0 22").unwrap();
+        let mut after_ep = ep;
+        exact_play(&mut after_ep, 36, 43);
+        assert!(
+            !CompiledBoard::new(&exact_atom(&after_ep))
+                .unwrap()
+                .future_impossible(&ep)
+        );
+        assert!(
+            CompiledBoard::new(&exact_atom(&ep))
+                .unwrap()
+                .future_impossible(&after_ep)
+        );
+        let promo = gigachess::fen::parse_fen("4k3/P7/8/8/8/8/8/4K3 w - - 0 1").unwrap();
+        for mv in promo
+            .legal_moves()
+            .into_iter()
+            .filter(|m| m.promotion().is_some())
+        {
+            let mut target = promo;
+            target.play_checkered(mv).unwrap();
+            assert!(
+                !CompiledBoard::new(&exact_atom(&target))
+                    .unwrap()
+                    .future_impossible(&promo)
+            );
+            assert!(
+                CompiledBoard::new(&exact_atom(&promo))
+                    .unwrap()
+                    .future_impossible(&target)
+            );
+        }
+        let start = Board::startpos();
+        let mut pass = start;
+        pass.play_checkered(gigachess::Move::NULL).unwrap();
+        assert!(
+            !CompiledBoard::new(&exact_atom(&pass))
+                .unwrap()
+                .future_impossible(&start)
+        );
+        assert!(
+            !CompiledBoard::new(&exact_atom(&start))
+                .unwrap()
+                .future_impossible(&pass)
+        );
+        let castle = gigachess::fen::parse_fen("r1k2r2/8/8/8/8/8/8/R1K2R2 w AFaf - 2 20").unwrap();
+        let mut next = castle;
+        exact_play(&mut next, 2, 1);
+        assert!(
+            !CompiledBoard::new(&exact_atom(&next))
+                .unwrap()
+                .future_impossible(&castle)
+        );
+        assert!(
+            CompiledBoard::new(&exact_atom(&castle))
+                .unwrap()
+                .future_impossible(&next)
+        );
+    }
+
     #[test]
     fn cached_material_leaves_match_uncached_special_transitions() {
         let m = |condition| Expr::atom(BoardAtom::Material(condition));
@@ -3773,7 +4153,7 @@ mod tests {
                 let mut full_state = plan.state();
                 for (ply, (board, next)) in line.iter().enumerate() {
                     full_state
-                        .observe_native(
+                        .observe(
                             board,
                             labels,
                             OccurrenceRef {
