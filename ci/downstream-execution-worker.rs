@@ -83,10 +83,12 @@ fn query(case: &str) -> q::Query {
         _ => panic!("unknown query"),
     })
 }
-fn run<D>(db: &D, offset: u64, case: &str, audit: bool) -> Value
+fn run<D, P>(db: &D, offset: u64, case: &str, audit: bool) -> Value
 where
-    D: Database,
-    for<'a> D::Session<'a>: QueryPages + QueryWitnesses + SearchCount + PreparedOpeningExplorer,
+    D: Database + 'static,
+    P: PreparedOpening + Send + Sync + 'static,
+    for<'a> D::Session<'a>:
+        QueryPages + QueryWitnesses + SearchCount + PreparedOpeningExplorer<Prepared = P>,
 {
     let cancel = Cancel::default();
     let c = q::Cancellation::default();
