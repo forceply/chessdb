@@ -127,7 +127,7 @@ fn main() {
     let mut target = start;
     match case.as_str() {
         "root" => {}
-        "opening" => {
+        "opening" | "boolean" => {
             word(&mut target, 12, 28);
         }
         "late" => {
@@ -144,13 +144,26 @@ fn main() {
     }
     let identity = ExactPosition::from_board(&target);
     let window = Window::new(1, 100, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap();
+    let mut d4 = start;
+    word(&mut d4, 11, 27);
+    let d4 = ExactPosition::from_board(&d4);
+    let mut nf3 = start;
+    word(&mut nf3, 6, 21);
+    let nf3 = ExactPosition::from_board(&nf3);
     let compile_start = Instant::now();
-    let query = Query::new(Expr::atom(RecordAtom::Exists(
-        PositionSearch::new(Expr::atom(BoardAtom::Exact(identity.clone())), window).unwrap(),
-    )));
+    let exists = |position: &ExactPosition| {
+        Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(Expr::atom(BoardAtom::Exact(position.clone())), window).unwrap(),
+        ))
+    };
+    let query = Query::new(if case == "boolean" {
+        exists(&identity).or(exists(&d4).and(exists(&nf3).negate()))
+    } else {
+        exists(&identity)
+    });
     let plan = ReplayPlan::new(&query, &Caps).unwrap();
     let compile_ns = compile_start.elapsed().as_nanos();
-    let kernel = plan.mainline_kernel().unwrap();
+    let kernel = plan.mainline_kernel();
     let mut generic = plan.state();
     let labels = MoveLabels::new(&start);
     let mut scratch = String::new();
@@ -162,7 +175,7 @@ fn main() {
         let mut b = start;
         let found = match args[1].as_str() {
             "kernel" => {
-                let mut state = kernel.state(&start);
+                let mut state = kernel.as_ref().unwrap().state(&start);
                 for ply in 0..=moves.len() {
                     visited += 1;
                     state.observe_board(&b, ply as u32);
@@ -203,15 +216,19 @@ fn main() {
                 generic.finish(&Empty, &mut scratch).unwrap().0 == Truth::Yes
             }
             "oracle" => {
-                let mut found = false;
+                let (mut found, mut d4_found, mut nf3_found) = (false, false, false);
                 for ply in 0..=moves.len() {
                     visited += 1;
                     found |= identity.holds(&b);
+                    if case == "boolean" {
+                        d4_found |= d4.holds(&b);
+                        nf3_found |= nf3.holds(&b);
+                    }
                     if let Some(&w) = moves.get(ply) {
                         b.play_checkered(Move::from_word(w)).unwrap();
                     }
                 }
-                found
+                found || (case == "boolean" && d4_found && !nf3_found)
             }
             _ => panic!("unknown mode"),
         };

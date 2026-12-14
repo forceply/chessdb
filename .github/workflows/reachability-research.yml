@@ -1,7 +1,7 @@
-name: ChessDB exact reachability research screen
+name: ChessDB consolidated execution research screen
 on:
   push:
-    branches: [research/specialized-query-and-reachability]
+    branches: [research/specialized-query-consolidated]
   workflow_dispatch:
 permissions:
   contents: read

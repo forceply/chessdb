@@ -1259,6 +1259,10 @@ pub struct ReplayPlan {
     annotation_demand: Option<chessdb::annotation::Demand>,
     bool_program: Vec<BoolInstr>,
     metadata_prefix_count: Option<usize>,
+    clause_mask: u64,
+    positive_mask: u64,
+    all_variation_mask: u64,
+    more_witness_mask: u64,
 }
 impl ReplayPlan {
     pub fn new(query: &Query, caps: &impl Capabilities) -> Result<Self> {
@@ -1377,6 +1381,26 @@ impl ReplayPlan {
             .any(|c| c.window.scope() == VariationScope::AllVariations);
         let has_material_bounds = clauses.iter().any(|c| c.board.2);
         let has_exact_bounds = clauses.iter().any(|c| c.board.4);
+        // Compilation caps the lane count at 64; every mask bit is a
+        // clause index, not a reordered evaluation slot.
+        let clause_mask = u64::MAX
+            .checked_shr((64 - clauses.len()) as u32)
+            .unwrap_or(0);
+        let mut positive_mask = 0;
+        let mut all_variation_mask = 0;
+        for (i, c) in clauses.iter().enumerate() {
+            if c.positive {
+                positive_mask |= 1u64 << i;
+            }
+            if c.window.scope() == VariationScope::AllVariations {
+                all_variation_mask |= 1u64 << i;
+            }
+        }
+        let more_witness_mask = match query.projection() {
+            Projection::AllWitnesses => positive_mask,
+            Projection::FirstWitnessPerClause => positive_mask & all_variation_mask,
+            _ => 0,
+        };
         let mut bool_program = Vec::new();
         compile_bool_program(&expression, &mut bool_program);
         let metadata_prefix_count = if let Expr::All(v) = &expression {
@@ -1403,6 +1427,10 @@ impl ReplayPlan {
             annotation_demand,
             bool_program,
             metadata_prefix_count,
+            clause_mask,
+            positive_mask,
+            all_variation_mask,
+            more_witness_mask,
         })
     }
     fn single_clause_kernel(&self, idx: usize) -> Option<MainlineKernel<'_>> {
@@ -1742,8 +1770,8 @@ impl ReplayPlan {
     pub fn state(&self) -> ReplayState<'_> {
         ReplayState {
             plan: self,
-            found: vec![false; self.clauses.len()],
-            impossible: vec![false; self.clauses.len()],
+            found: 0,
+            impossible: 0,
             variations: self.needs_variations(),
             material_cache: self
                 .clauses
@@ -1764,8 +1792,8 @@ impl ReplayPlan {
 /// survives branch changes, so separate predicates may match on siblings.
 pub struct ReplayState<'a> {
     plan: &'a ReplayPlan,
-    found: Vec<bool>,
-    impossible: Vec<bool>,
+    found: u64,
+    impossible: u64,
     variations: bool,
     material_cache: Vec<Vec<MaterialCache>>,
     material_epochs: MaterialEpochs,
@@ -1780,13 +1808,11 @@ impl ReplayState<'_> {
     /// Seed only globally proven false existential lanes after reset.
     /// These bounds apply to all eligible branches, not a sibling checkpoint.
     pub fn exclude_material(&mut self, excluded: u64) {
-        for (i, v) in self.impossible.iter_mut().enumerate() {
-            *v |= excluded & (1u64 << i) != 0;
-        }
+        self.impossible |= excluded & self.plan.clause_mask;
     }
     pub fn reset(&mut self) {
-        self.found.fill(false);
-        self.impossible.fill(false);
+        self.found = 0;
+        self.impossible = 0;
         self.clear_material_cache();
         self.runs.fill(Persistence::default());
         self.witnesses.clear();
@@ -1804,91 +1830,99 @@ impl ReplayState<'_> {
     pub fn needs_variation_checkers(&self) -> bool {
         self.plan.needs_variation_checkers()
     }
-    fn needs_more_witnesses(&self, i: usize) -> bool {
-        let c = &self.plan.clauses[i];
-        c.positive
-            && (self.plan.projection == Projection::AllWitnesses
-                || (self.plan.projection == Projection::FirstWitnessPerClause
-                    && c.window.scope() == VariationScope::AllVariations))
+    #[inline]
+    fn active_mask(&self) -> u64 {
+        self.plan.clause_mask & !self.impossible & (!self.found | self.plan.more_witness_mask)
     }
     #[inline]
-    fn root_can_stop(&self, root: u8, mut witness_settled: impl FnMut(usize) -> bool) -> bool {
+    fn root_can_stop(&self, root: u8, active: u64) -> bool {
         match root {
             bstate::NO | bstate::NO_ERR => true,
             bstate::YES | bstate::YES_ERR | bstate::EXT_CONST => {
-                if self.plan.projection == Projection::Ids {
-                    true
-                } else {
-                    self.plan
-                        .clauses
-                        .iter()
-                        .enumerate()
-                        .all(|(i, c)| !c.positive || witness_settled(i))
-                }
+                self.plan.projection == Projection::Ids || active & self.plan.positive_mask == 0
             }
             _ => false,
         }
+    }
+    #[inline]
+    fn eval_root(&self, false_mask: u64) -> u8 {
+        self.plan.eval_bool_program(self.ending, |i| {
+            let bit = 1u64 << i;
+            if self.found & bit != 0 {
+                bstate::YES
+            } else if false_mask & bit != 0 {
+                bstate::NO
+            } else {
+                bstate::PEND_PURE
+            }
+        })
     }
     pub fn decided(&self) -> bool {
         if self.plan.terminal && self.ending.is_none() {
             return false;
         }
-        let root = self.plan.eval_bool_program(self.ending, |i| {
-            if self.found[i] {
-                bstate::YES
-            } else if self.impossible[i] {
-                bstate::NO
-            } else {
-                bstate::PEND_PURE
+        let active = self.active_mask();
+        active == 0 || self.root_can_stop(self.eval_root(self.impossible), active)
+    }
+    // Remove only still-active lanes. Found/impossible lanes have their
+    // own record truth and never need an additional window calculation.
+    #[inline]
+    fn unexpired(&self, active: u64, labels: MoveLabels, ply: u32) -> u64 {
+        let mut pending = active;
+        let mut remaining = active;
+        while pending != 0 {
+            let i = pending.trailing_zeros() as usize;
+            let bit = 1u64 << i;
+            pending &= pending - 1;
+            let w = self.plan.clauses[i].window;
+            if labels.at(ply, w.numbering()) > u32::from(w.last()) {
+                remaining &= !bit;
             }
-        });
-        if self.root_can_stop(root, |i| {
-            self.impossible[i] || (self.found[i] && !self.needs_more_witnesses(i))
-        }) {
-            return true;
         }
-        self.found
-            .iter()
-            .enumerate()
-            .all(|(i, v)| self.impossible[i] || (*v && !self.needs_more_witnesses(i)))
+        remaining
     }
     /// No later endpoint on this line or a descendant anchored here can
     /// supply new requested evidence. A native backend may skip the suffix
     /// only when it has already visited all earlier branch anchors.
     pub fn line_exhausted(&self, labels: MoveLabels, ply: u32, variation: bool) -> bool {
-        if !variation && self.plan.terminal && self.ending.is_none() {
+        let active = self.active_mask();
+        if variation {
+            return self.decided()
+                || self.unexpired(active & self.plan.all_variation_mask, labels, ply) == 0;
+        }
+        if self.plan.terminal && self.ending.is_none() {
             return false;
         }
-        if !variation {
-            let root = self.plan.eval_bool_program(self.ending, |i| {
-                if self.found[i] {
-                    bstate::YES
-                } else if self.impossible[i]
-                    || labels.at(ply, self.plan.clauses[i].window.numbering())
-                        > u32::from(self.plan.clauses[i].window.last())
-                {
-                    bstate::NO
-                } else {
-                    bstate::PEND_PURE
-                }
-            });
-            if self.root_can_stop(root, |i| {
-                self.impossible[i]
-                    || (self.found[i] && !self.needs_more_witnesses(i))
-                    || labels.at(ply, self.plan.clauses[i].window.numbering())
-                        > u32::from(self.plan.clauses[i].window.last())
-            }) {
-                return true;
-            }
-        } else if self.decided() {
+        let remaining = self.unexpired(active, labels, ply);
+        remaining == 0
+            || self.root_can_stop(
+                self.eval_root(self.impossible | (active & !remaining)),
+                remaining,
+            )
+    }
+    // Preserve the exact historical decided() || line_exhausted() result,
+    // including conservative abstract error states. When no active window
+    // expires, a second Boolean-program evaluation cannot change anything.
+    fn stop_after_observe(&self, labels: MoveLabels, ply: u32, variation: bool) -> bool {
+        if variation {
+            return self.line_exhausted(labels, ply, true);
+        }
+        if self.plan.terminal && self.ending.is_none() {
+            return false;
+        }
+        let active = self.active_mask();
+        if active == 0 || self.root_can_stop(self.eval_root(self.impossible), active) {
             return true;
         }
-        self.plan.clauses.iter().enumerate().all(|(i, c)| {
-            (variation && c.window.scope() == VariationScope::Mainline)
-                || self.impossible[i]
-                || (self.found[i] && !self.needs_more_witnesses(i))
-                || labels.at(ply, c.window.numbering()) > u32::from(c.window.last())
-        })
+        let remaining = self.unexpired(active, labels, ply);
+        if remaining == active {
+            return false;
+        }
+        remaining == 0
+            || self.root_can_stop(
+                self.eval_root(self.impossible | (active & !remaining)),
+                remaining,
+            )
     }
     /// A backend may reuse its own branch stack and these buffers.
     pub fn save_prefix(&self, out: &mut Vec<Persistence>) {
@@ -1938,6 +1972,22 @@ impl ReplayState<'_> {
         }
         Ok(())
     }
+    /// Observe and test the same stopping condition as `decided() ||
+    /// line_exhausted(labels, endpoint.ply, !endpoint.variation.is_empty())`.
+    /// Like those methods, the caller must respect validated-stream and
+    /// branch-anchor requirements before skipping a suffix.
+    #[inline]
+    pub fn observe_native_and_stop(
+        &mut self,
+        board: &Board,
+        labels: MoveLabels,
+        endpoint: OccurrenceRef<'_>,
+    ) -> Result<bool> {
+        let ply = endpoint.ply;
+        let variation = !endpoint.variation.is_empty();
+        self.observe_native(board, labels, endpoint)?;
+        Ok(self.stop_after_observe(labels, ply, variation))
+    }
     /// Zero-copy mainline `Projection::Ids` observation without buffering a
     /// 96-byte `Board` to pair with the next move word. Call [`Self::advance_move`]
     /// when applying the outgoing move. Requires `!self.plan.is_terminal()` and
@@ -1952,6 +2002,10 @@ impl ReplayState<'_> {
     ) -> Result<()> {
         debug_assert!(!self.plan.terminal && self.plan.projection == Projection::Ids);
         let reuse = !self.variations && self.plan.has_material_bounds();
+        if !self.variations && !self.plan.terminal && self.plan.projection == Projection::Ids {
+            self.observe_id_board(board, labels, ply, reuse);
+            return Ok(());
+        }
         self.observe_impl(
             board,
             labels,
@@ -1965,6 +2019,19 @@ impl ReplayState<'_> {
             true,
         )
     }
+    /// Mainline ID observation with a fused stop decision. The result
+    /// corresponds to the current endpoint, not a look-ahead ply.
+    #[inline]
+    pub fn observe_mainline_id_board_and_stop(
+        &mut self,
+        board: &Board,
+        labels: MoveLabels,
+        game: GameId,
+        ply: u32,
+    ) -> Result<bool> {
+        self.observe_mainline_id_board(board, labels, game, ply)?;
+        Ok(self.stop_after_observe(labels, ply, false))
+    }
     /// Advance material and exact reachability epochs from the pre-move board
     /// and move word when driving [`Self::observe_mainline_id_board`].
     #[inline]
@@ -1975,6 +2042,63 @@ impl ReplayState<'_> {
             }
             if self.plan.has_exact_bounds {
                 self.exact_recheck = reach_transition_changes(before, word);
+            }
+        }
+    }
+    #[inline]
+    fn check_exact_epoch(&mut self, board: &Board, native: bool) -> bool {
+        if native && !self.variations && self.plan.has_exact_bounds {
+            let rights = board.castling_rights();
+            let check = self.exact_recheck || self.exact_rights != rights;
+            self.exact_rights = rights;
+            // Without a subsequent advance_move, no unchanged epoch is assumed.
+            self.exact_recheck = true;
+            check
+        } else {
+            false
+        }
+    }
+    #[inline]
+    fn observe_id_board(&mut self, board: &Board, labels: MoveLabels, ply: u32, reuse: bool) {
+        let check_exact = self.check_exact_epoch(board, true);
+        let mut active = self.active_mask();
+        while active != 0 {
+            let i = active.trailing_zeros() as usize;
+            let bit = 1u64 << i;
+            active &= active - 1;
+            let c = &self.plan.clauses[i];
+            let label = labels.at(ply, c.window.numbering());
+            let matched = label >= u32::from(c.window.first())
+                && label <= u32::from(c.window.last())
+                && if reuse {
+                    c.board
+                        .holds_cached(board, &mut self.material_cache[i], self.material_epochs)
+                } else {
+                    c.board.holds(board)
+                };
+            if !matched
+                && if reuse {
+                    c.board.future_impossible_cached(
+                        board,
+                        &mut self.material_cache[i],
+                        self.material_epochs,
+                        check_exact,
+                    )
+                } else {
+                    c.board.future_impossible_impl(board, check_exact)
+                }
+            {
+                self.impossible |= bit;
+            }
+            let hit = if c.window.length() == 1 {
+                matched
+            } else {
+                self.runs[i]
+                    .observe(c.window, ply, label, matched)
+                    .is_some()
+            };
+            if hit {
+                self.found |= bit;
             }
         }
     }
@@ -1998,25 +2122,25 @@ impl ReplayState<'_> {
                 (false, false) => Ending::Other,
             });
         }
-        let check_exact = if native && !self.variations && self.plan.has_exact_bounds {
-            let rights = board.castling_rights();
-            let check = self.exact_recheck || self.exact_rights != rights;
-            self.exact_rights = rights;
-            // If there is no subsequent advance_move call, the next
-            // board-only observation cannot assume an unchanged epoch.
-            self.exact_recheck = true;
-            check
-        } else {
-            false
-        };
-        for i in 0..self.plan.clauses.len() {
+        if native
+            && !self.variations
+            && !self.plan.terminal
+            && self.plan.projection == Projection::Ids
+            && endpoint.variation.is_empty()
+        {
+            self.observe_id_board(board, labels, endpoint.ply, reuse);
+            return Ok(());
+        }
+        let check_exact = self.check_exact_epoch(board, native);
+        let mut active = self.active_mask();
+        if !endpoint.variation.is_empty() {
+            active &= self.plan.all_variation_mask;
+        }
+        while active != 0 {
+            let i = active.trailing_zeros() as usize;
+            let bit = 1u64 << i;
+            active &= active - 1;
             let clause = &self.plan.clauses[i];
-            if !endpoint.variation.is_empty() && clause.window.scope() == VariationScope::Mainline {
-                continue;
-            }
-            if self.impossible[i] || (self.found[i] && !self.needs_more_witnesses(i)) {
-                continue;
-            }
             let label = labels.at(endpoint.ply, clause.window.numbering());
             let matched = label >= u32::from(clause.window.first())
                 && label <= u32::from(clause.window.last())
@@ -2045,7 +2169,7 @@ impl ReplayState<'_> {
                     clause.board.future_impossible_impl(board, check_exact)
                 }
             {
-                self.impossible[i] = true;
+                self.impossible |= bit;
             }
             if let Some(start) = self.runs[i].observe(clause.window, endpoint.ply, label, matched) {
                 self.hit(i, endpoint, start)?;
@@ -2079,7 +2203,7 @@ impl ReplayState<'_> {
         let positive = self.plan.clauses[i].positive;
         let old = if positive
             && self.plan.projection == Projection::FirstWitnessPerClause
-            && self.found[i]
+            && self.found & (1u64 << i) != 0
         {
             self.witnesses.iter().position(|w| w.clause == i as u32)
         } else {
@@ -2093,7 +2217,9 @@ impl ReplayState<'_> {
         let save = positive
             && match self.plan.projection {
                 Projection::Ids => false,
-                Projection::FirstWitnessPerClause => !self.found[i] || replace.is_some(),
+                Projection::FirstWitnessPerClause => {
+                    self.found & (1u64 << i) == 0 || replace.is_some()
+                }
                 Projection::AllWitnesses => true,
                 _ => return Err(QueryError::Unsupported("witness projection")),
             };
@@ -2119,7 +2245,7 @@ impl ReplayState<'_> {
                 start_ply: start,
             });
         }
-        self.found[i] = true;
+        self.found |= 1u64 << i;
         Ok(())
     }
     /// Call only after traversing all eligible branches or proving
@@ -2134,7 +2260,7 @@ impl ReplayState<'_> {
         let value = self.plan.expression.evaluate(&mut |op| match op {
             ReplayOp::Metadata(m) => m.evaluate(view, scratch),
             ReplayOp::Annotation(a) => view.annotation(a, scratch),
-            ReplayOp::Exists(i) => Ok(Truth::known(self.found[*i])),
+            ReplayOp::Exists(i) => Ok(Truth::known(self.found & (1u64 << *i) != 0)),
             ReplayOp::Terminal(e) => {
                 self.ending
                     .map(|v| Truth::known(v == *e))
@@ -4293,6 +4419,56 @@ mod tests {
                     .map(|(t, w)| (t, w.to_vec()));
                 assert_eq!(fast_res, full_res);
 
+                let mut fused = plan.state();
+                for (ply, (board, next)) in line.iter().enumerate() {
+                    if fused
+                        .observe_native_and_stop(
+                            board,
+                            labels,
+                            OccurrenceRef {
+                                game: GameId(7),
+                                variation: &[],
+                                ply: ply as u32,
+                                next: *next,
+                            },
+                        )
+                        .unwrap()
+                    {
+                        break;
+                    }
+                }
+                assert_eq!(
+                    fused
+                        .finish(view, &mut String::new())
+                        .map(|(t, w)| (t, w.to_vec())),
+                    full_res
+                );
+                if projection == Projection::Ids {
+                    let mut direct = plan.state();
+                    for (ply, (board, next)) in line.iter().enumerate() {
+                        if direct
+                            .observe_mainline_id_board_and_stop(
+                                board,
+                                labels,
+                                GameId(7),
+                                ply as u32,
+                            )
+                            .unwrap()
+                        {
+                            break;
+                        }
+                        if let Some(word) = *next {
+                            direct.advance_move(board, word);
+                        }
+                    }
+                    assert_eq!(
+                        direct
+                            .finish(view, &mut String::new())
+                            .map(|(t, w)| (t, w.to_vec())),
+                        full_res
+                    );
+                }
+
                 // Specialized kernel check (when applicable)
                 if projection == Projection::Ids
                     && let Ok(Truth::Yes) = plan.evaluate_metadata_prefix(view, &mut String::new())
@@ -4315,6 +4491,137 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn active_lane_stop_matches_legacy_clause_walk() {
+        use chessdb::metadata::Ending;
+        let board = Board::startpos();
+        let labels = MoveLabels::new(&board);
+        let clause = |last, scope| {
+            Expr::atom(RecordAtom::Exists(
+                PositionSearch::new(
+                    exact_atom(&board),
+                    Window::new(1, last, 1, MoveNumbering::Relative, scope).unwrap(),
+                )
+                .unwrap(),
+            ))
+        };
+        let a = clause(2, VariationScope::Mainline);
+        let b = clause(4, VariationScope::AllVariations);
+        let c = clause(6, VariationScope::AllVariations);
+        let shapes = [
+            a.clone().and(b.clone()).or(c.clone().negate()),
+            a.clone().or(b.clone().negate().and(c.clone())),
+            Expr::All(vec![
+                text(TextField::Event, "X"),
+                a.clone(),
+                b.clone().or(c.clone().negate()),
+            ]),
+            Expr::All(vec![
+                a.clone(),
+                b.clone(),
+                c.clone(),
+                Expr::atom(RecordAtom::Terminal(Ending::Other)),
+            ]),
+        ];
+        for expr in shapes {
+            for projection in [
+                Projection::Ids,
+                Projection::FirstWitnessPerClause,
+                Projection::AllWitnesses,
+            ] {
+                let query = Query::new(expr.clone()).with_projection(projection);
+                let plan = ReplayPlan::new(&query, &Caps).unwrap();
+                for found in 0u64..8 {
+                    for impossible in 0u64..8 {
+                        for ending in [None, Some(Ending::Other)] {
+                            let mut state = plan.state();
+                            state.found = found;
+                            state.impossible = impossible;
+                            state.ending = ending;
+                            let seen = |i: usize| found & (1 << i) != 0;
+                            let excluded = |i: usize| impossible & (1 << i) != 0;
+                            let settled = |i: usize| {
+                                let c = &plan.clauses[i];
+                                let more = c.positive
+                                    && (projection == Projection::AllWitnesses
+                                        || (projection == Projection::FirstWitnessPerClause
+                                            && c.window.scope() == VariationScope::AllVariations));
+                                excluded(i) || (seen(i) && !more)
+                            };
+                            let root_stop =
+                                |root, expired: &dyn Fn(usize) -> bool| match root {
+                                    bstate::NO | bstate::NO_ERR => true,
+                                    bstate::YES | bstate::YES_ERR | bstate::EXT_CONST => {
+                                        projection == Projection::Ids
+                                            || plan.clauses.iter().enumerate().all(|(i, c)| {
+                                                !c.positive || settled(i) || expired(i)
+                                            })
+                                    }
+                                    _ => false,
+                                };
+                            let root = plan.eval_bool_program(ending, |i| {
+                                if seen(i) {
+                                    bstate::YES
+                                } else if excluded(i) {
+                                    bstate::NO
+                                } else {
+                                    bstate::PEND_PURE
+                                }
+                            });
+                            let decided = !(plan.terminal && ending.is_none())
+                                && (root_stop(root, &|_| false)
+                                    || (0..plan.clauses.len()).all(settled));
+                            assert_eq!(state.decided(), decided);
+                            for ply in 0..16 {
+                                let expired = |i: usize| {
+                                    labels.at(ply, plan.clauses[i].window.numbering())
+                                        > u32::from(plan.clauses[i].window.last())
+                                };
+                                for variation in [false, true] {
+                                    let line = if !variation && plan.terminal && ending.is_none() {
+                                        false
+                                    } else {
+                                        let root = plan.eval_bool_program(ending, |i| {
+                                            if seen(i) {
+                                                bstate::YES
+                                            } else if excluded(i) || expired(i) {
+                                                bstate::NO
+                                            } else {
+                                                bstate::PEND_PURE
+                                            }
+                                        });
+                                        (if variation {
+                                            decided
+                                        } else {
+                                            root_stop(root, &expired)
+                                        }) || plan.clauses.iter().enumerate().all(|(i, c)| {
+                                            (variation
+                                                && c.window.scope() == VariationScope::Mainline)
+                                                || settled(i)
+                                                || expired(i)
+                                        })
+                                    };
+                                    assert_eq!(state.line_exhausted(labels, ply, variation), line);
+                                    assert_eq!(
+                                        state.stop_after_observe(labels, ply, variation),
+                                        decided || line
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let query = Query::new(Expr::All(vec![a; 64]));
+        let plan = ReplayPlan::new(&query, &Caps).unwrap();
+        let mut state = plan.state();
+        assert_eq!(state.active_mask(), u64::MAX);
+        state.exclude_material(1 << 63);
+        assert_eq!(state.active_mask(), u64::MAX >> 1);
+        assert!(state.decided());
     }
 
     #[test]
