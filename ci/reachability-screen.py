@@ -27,10 +27,10 @@ def ci_ratio(x,y):
 rng=random.Random(391)
 results=[]
 with (out/"raw.jsonl").open("w", buffering=1) as log:
-    for case in ("root","opening","late","quiet"):
+    for case in ("root","opening","late","quiet","boolean"):
         oracle=run(a.a,"oracle",case)
         log.write(json.dumps({"arm":"oracle",**oracle})+"\n")
-        for mode in ("kernel","generic"):
+        for mode in (("generic",) if case == "boolean" else ("kernel","generic")):
             for binary in binaries.values():
                 warm=run(binary,mode,case)
                 assert (warm["matches"],warm["digest"])==(oracle["matches"],oracle["digest"]),warm
