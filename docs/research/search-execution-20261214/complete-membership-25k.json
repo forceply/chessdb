@@ -1,0 +1,294 @@
+{
+  "job_id": 151764625814,
+  "source": "GitHub Actions job log summaries; raw artifacts remain in original run",
+  "rows": [
+    {
+      "case": "all",
+      "mode": "compact",
+      "count": 25000,
+      "digest": "c11f54599f7a80b9a7f4ce1769738c65892583406d71349050a0ed92a88a9d37",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "all",
+      "mode": "reference",
+      "count": 25000,
+      "digest": "c11f54599f7a80b9a7f4ce1769738c65892583406d71349050a0ed92a88a9d37",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "all",
+      "mode": "scid",
+      "count": 25000,
+      "digest": "c11f54599f7a80b9a7f4ce1769738c65892583406d71349050a0ed92a88a9d37",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "all",
+      "mode": "scid-certified",
+      "count": 25000,
+      "digest": "c11f54599f7a80b9a7f4ce1769738c65892583406d71349050a0ed92a88a9d37",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "root",
+      "mode": "compact",
+      "count": 25000,
+      "digest": "c11f54599f7a80b9a7f4ce1769738c65892583406d71349050a0ed92a88a9d37",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "root",
+      "mode": "reference",
+      "count": 25000,
+      "digest": "c11f54599f7a80b9a7f4ce1769738c65892583406d71349050a0ed92a88a9d37",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "root",
+      "mode": "scid",
+      "count": 25000,
+      "digest": "c11f54599f7a80b9a7f4ce1769738c65892583406d71349050a0ed92a88a9d37",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "root",
+      "mode": "scid-certified",
+      "count": 25000,
+      "digest": "c11f54599f7a80b9a7f4ce1769738c65892583406d71349050a0ed92a88a9d37",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "e4",
+      "mode": "compact",
+      "count": 14219,
+      "digest": "f1fb91f75413f983abc6338cce72dbd551cfe7947b8775d25e62039202215edb",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "e4",
+      "mode": "reference",
+      "count": 14219,
+      "digest": "f1fb91f75413f983abc6338cce72dbd551cfe7947b8775d25e62039202215edb",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "e4",
+      "mode": "scid",
+      "count": 14219,
+      "digest": "f1fb91f75413f983abc6338cce72dbd551cfe7947b8775d25e62039202215edb",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "e4",
+      "mode": "scid-certified",
+      "count": 14219,
+      "digest": "f1fb91f75413f983abc6338cce72dbd551cfe7947b8775d25e62039202215edb",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "sicilian",
+      "mode": "compact",
+      "count": 534,
+      "digest": "33d186f85dffc70c4bd2af7bc0f06a319aa3e1b8a3ea377e9bc567f16c5fd89f",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "sicilian",
+      "mode": "reference",
+      "count": 534,
+      "digest": "33d186f85dffc70c4bd2af7bc0f06a319aa3e1b8a3ea377e9bc567f16c5fd89f",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "sicilian",
+      "mode": "scid",
+      "count": 534,
+      "digest": "33d186f85dffc70c4bd2af7bc0f06a319aa3e1b8a3ea377e9bc567f16c5fd89f",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "sicilian",
+      "mode": "scid-certified",
+      "count": 534,
+      "digest": "33d186f85dffc70c4bd2af7bc0f06a319aa3e1b8a3ea377e9bc567f16c5fd89f",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "boolean",
+      "mode": "compact",
+      "count": 20321,
+      "digest": "f3f528c44a2449e0cce4f842dd6958cb87d7e7071e800ec185f6fefe883a8e87",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "boolean",
+      "mode": "reference",
+      "count": 20321,
+      "digest": "f3f528c44a2449e0cce4f842dd6958cb87d7e7071e800ec185f6fefe883a8e87",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "boolean",
+      "mode": "scid",
+      "count": 20321,
+      "digest": "f3f528c44a2449e0cce4f842dd6958cb87d7e7071e800ec185f6fefe883a8e87",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "boolean",
+      "mode": "scid-certified",
+      "count": 20321,
+      "digest": "f3f528c44a2449e0cce4f842dd6958cb87d7e7071e800ec185f6fefe883a8e87",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "rated",
+      "mode": "compact",
+      "count": 21,
+      "digest": "8129d829aada9151d6a6734d247ffda39871ecdc37a69cad67dc7be96c29614a",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "rated",
+      "mode": "reference",
+      "count": 21,
+      "digest": "8129d829aada9151d6a6734d247ffda39871ecdc37a69cad67dc7be96c29614a",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "rated",
+      "mode": "scid",
+      "count": 21,
+      "digest": "8129d829aada9151d6a6734d247ffda39871ecdc37a69cad67dc7be96c29614a",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "rated",
+      "mode": "scid-certified",
+      "count": 21,
+      "digest": "8129d829aada9151d6a6734d247ffda39871ecdc37a69cad67dc7be96c29614a",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "material",
+      "mode": "compact",
+      "count": 10794,
+      "digest": "da1e85140d335a105ddc1042714ee51464374b10d6f3db8b8bb2c95244dc0613",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "material",
+      "mode": "reference",
+      "count": 10794,
+      "digest": "da1e85140d335a105ddc1042714ee51464374b10d6f3db8b8bb2c95244dc0613",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "material",
+      "mode": "scid",
+      "count": 10794,
+      "digest": "da1e85140d335a105ddc1042714ee51464374b10d6f3db8b8bb2c95244dc0613",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "material",
+      "mode": "scid-certified",
+      "count": 10794,
+      "digest": "da1e85140d335a105ddc1042714ee51464374b10d6f3db8b8bb2c95244dc0613",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "fragment",
+      "mode": "compact",
+      "count": 21442,
+      "digest": "15a40e34c3d5ed6b84d2f44bb6ab399e603395689fcdcd1cafa93d40d3bf5c1e",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "fragment",
+      "mode": "reference",
+      "count": 21442,
+      "digest": "15a40e34c3d5ed6b84d2f44bb6ab399e603395689fcdcd1cafa93d40d3bf5c1e",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "fragment",
+      "mode": "scid",
+      "count": 21442,
+      "digest": "15a40e34c3d5ed6b84d2f44bb6ab399e603395689fcdcd1cafa93d40d3bf5c1e",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "fragment",
+      "mode": "scid-certified",
+      "count": 21442,
+      "digest": "15a40e34c3d5ed6b84d2f44bb6ab399e603395689fcdcd1cafa93d40d3bf5c1e",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "mirror",
+      "mode": "compact",
+      "count": 68,
+      "digest": "9c296ca731ff89ce0fe9f9bcdb6663e2bfe8f8c49b7e190acfe188b0273e9d6f",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "mirror",
+      "mode": "reference",
+      "count": 68,
+      "digest": "9c296ca731ff89ce0fe9f9bcdb6663e2bfe8f8c49b7e190acfe188b0273e9d6f",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "mirror",
+      "mode": "scid",
+      "count": 68,
+      "digest": "9c296ca731ff89ce0fe9f9bcdb6663e2bfe8f8c49b7e190acfe188b0273e9d6f",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    },
+    {
+      "case": "mirror",
+      "mode": "scid-certified",
+      "count": 68,
+      "digest": "9c296ca731ff89ce0fe9f9bcdb6663e2bfe8f8c49b7e190acfe188b0273e9d6f",
+      "full_ordered_parity": true,
+      "cross_driver_ordered_parity": true
+    }
+  ]
+}
