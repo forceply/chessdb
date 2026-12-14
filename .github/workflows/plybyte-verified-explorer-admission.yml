@@ -1,0 +1,47 @@
+name: PlyByte verified explorer admission and error semantics
+on:
+  push:
+    branches: [research/plybyte-verified-explorer-admission]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: forceply/plybyte
+          ref: 144ceb4d46cb33a58144737b9460dc2b31a4d612
+          path: plybyte
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Test disposable exact-pin adapter
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 ci/plybyte-verified-explorer-patch.py plybyte
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('plybyte/crates/plybyte-native/src/unified_api.rs')
+          s=p.read_text()
+          marker='mod tests {\n    use super::*;'
+          assert s.count(marker)==1
+          s=s.replace(marker,marker+'\n'+Path('ci/plybyte-verified-explorer-admission.rs').read_text())
+          p.write_text(s)
+          PY
+          git -C plybyte diff -- crates/plybyte-native/src/unified_api.rs > evidence/adapter-and-tests.patch
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> plybyte/Cargo.toml
+          cargo +1.97.1 test --manifest-path plybyte/Cargo.toml -p plybyte-native --lib research_verified_explorer_is_bound_to_exact_read_transaction 2>&1 | tee evidence/admission.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: verified-explorer-admission
+          path: evidence/
