@@ -1,7 +1,7 @@
-name: ChessDB certified event consumer research
+name: ChessDB checked single-pass event consumer research
 on:
   push:
-    branches: [research/post-move-event-execution]
+    branches: [research/checked-event-consumer]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ env:
 jobs:
   event-consumer:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: itshak/gigachess-rs
-          ref: 7de4c1703befeb6c92853ac1ccddc7d6c0912214
+          ref: 2832fde9b2ee1fbe79014e60dda9765c57d36660
           path: upstream
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal

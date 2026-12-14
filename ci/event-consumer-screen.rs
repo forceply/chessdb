@@ -152,7 +152,8 @@ fn main() {
     let start = Board::startpos();
     let mut target = start;
     match case.as_str() {
-        "root" | "fragment_root" | "fragment_rare" | "fragment_mirror" | "fragment_dense" => {}
+        "root" | "fragment_root" | "fragment_rare" | "fragment_mirror" | "fragment_dense"
+        | "material" | "combined" => {}
         "opening" | "boolean" => {
             word(&mut target, 12, 28);
         }
@@ -181,6 +182,7 @@ fn main() {
     let pattern = match case.as_str() {
         "fragment_root" => Some(FragmentCondition::new(frag("Pe2"))),
         "fragment_rare" => Some(FragmentCondition::new(frag("Bh7"))),
+        "combined" => Some(FragmentCondition::new(frag("Nf3"))),
         "fragment_mirror" => {
             let mut p = FragmentCondition::new(frag("Bh7"));
             p.alternatives = frag("Nf5 Ng5");
@@ -209,7 +211,26 @@ fn main() {
             PositionSearch::new(Expr::atom(BoardAtom::Exact(position.clone())), window).unwrap(),
         ))
     };
-    let query = Query::new(if case == "boolean" {
+    let mut material = MaterialCondition::default();
+    material.white.queens = Some(Count::exactly(0));
+    material.black.queens = Some(Count::exactly(0));
+    let no_queens = || {
+        Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(Expr::atom(BoardAtom::Material(material.clone())), window).unwrap(),
+        ))
+    };
+    let query = Query::new(if case == "material" {
+        no_queens()
+    } else if case == "combined" {
+        Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(
+                Expr::atom(BoardAtom::Fragment(pattern.as_ref().unwrap().clone())),
+                window,
+            )
+            .unwrap(),
+        ))
+        .and(no_queens())
+    } else if case == "boolean" {
         exists(&identity).or(exists(&d4).and(exists(&nf3).negate()))
     } else if let Some(pattern) = &pattern {
         Expr::atom(RecordAtom::Exists(
@@ -238,6 +259,20 @@ fn main() {
             .collect::<Vec<_>>();
         eprintln!("certification_ns={}", t.elapsed().as_nanos());
         records
+    } else {
+        Vec::new()
+    };
+    // Conversion is fixture preparation, not charged to warm/native replay.
+    // The real native driver already supplies borrowed little-endian bytes.
+    #[cfg(feature = "replay-research")]
+    let byte_records = if args[1] == "checked_event" {
+        let t = Instant::now();
+        let v = records
+            .iter()
+            .map(|m| m.iter().flat_map(|w| w.to_le_bytes()).collect::<Vec<_>>())
+            .collect::<Vec<_>>();
+        eprintln!("fixture_conversion_ns={}", t.elapsed().as_nanos());
+        v
     } else {
         Vec::new()
     };
@@ -287,9 +322,9 @@ fn main() {
                 generic.finish(&Empty, &mut scratch).unwrap().0 == Truth::Yes
             }
             #[cfg(feature = "replay-research")]
-            "event" | "event_ref" => {
+            "event" | "event_ref" | "checked_event" => {
                 use gigachess::replay::Flow;
-                let token = &certificates[idx];
+
                 if let Some(k) = &kernel {
                     let mut state = k.state(&start);
                     visited += 1;
@@ -305,10 +340,18 @@ fn main() {
                                 Flow::Continue
                             }
                         };
-                        if args[1] == "event" {
-                            token.replay_fast_events_minimal(callback);
+                        if args[1] == "checked_event" {
+                            gigachess::replay::research::replay_checked_prefix(
+                                &start,
+                                &byte_records[idx],
+                                false,
+                                callback,
+                            )
+                            .unwrap();
+                        } else if args[1] == "event" {
+                            certificates[idx].replay_fast_events_minimal(callback);
                         } else {
-                            token.replay_fast_events_reference(callback);
+                            certificates[idx].replay_fast_events_reference(callback);
                         }
                     }
                     state.found()
@@ -332,10 +375,18 @@ fn main() {
                                 Flow::Continue
                             }
                         };
-                        if args[1] == "event" {
-                            token.replay_fast_events_minimal(callback);
+                        if args[1] == "checked_event" {
+                            gigachess::replay::research::replay_checked_prefix(
+                                &start,
+                                &byte_records[idx],
+                                false,
+                                callback,
+                            )
+                            .unwrap();
+                        } else if args[1] == "event" {
+                            certificates[idx].replay_fast_events_minimal(callback);
                         } else {
-                            token.replay_fast_events_reference(callback);
+                            certificates[idx].replay_fast_events_reference(callback);
                         }
                     }
                     generic.finish(&Empty, &mut scratch).unwrap().0 == Truth::Yes
@@ -344,8 +395,12 @@ fn main() {
             "oracle" => {
                 let (mut found, mut d4_found, mut nf3_found) = (false, false, false);
                 let mut consecutive = 0;
+                let mut material_found = false;
                 for ply in 0..=moves.len() {
                     visited += 1;
+                    material_found |= b.piece_bb(gigachess::Color::White, gigachess::Role::Queen)
+                        == 0
+                        && b.piece_bb(gigachess::Color::Black, gigachess::Role::Queen) == 0;
                     if let Some(pattern) = &pattern {
                         consecutive = if fragment_reference(pattern, &b) {
                             consecutive + 1
@@ -364,7 +419,11 @@ fn main() {
                         b.play_checkered(Move::from_word(w)).unwrap();
                     }
                 }
-                found || (case == "boolean" && d4_found && !nf3_found)
+                match case.as_str() {
+                    "material" => material_found,
+                    "combined" => material_found && found,
+                    _ => found || (case == "boolean" && d4_found && !nf3_found),
+                }
             }
             _ => panic!("unknown mode"),
         };
