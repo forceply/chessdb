@@ -31,6 +31,9 @@ da2142f9582dfeccdca95de54ac3fcd6b00f431fc55b47c6771ae811b3f649d1  ./native-25k.j
 c28c5b0a1ee8e2bc899c4b0d255750b6ea0fa224ef71f8ae73f1d770ab22f3af  ./official-scid-100k.json
 b46f6f61eb9ca7716a9caac99017d6792ba7b900e2d4b11800bd502112a4c4ec  ./official-scid-25k.json
 c7515f5d235c0e5883ba597e162a5b856ab92a656923db7f2d7d77a97a2e4e08  ./README.md
+29145e7defb3a511ac9b2c3406bb2453047feea61cd1ee1a46cc06782b78f992  ./REMAINING-QUALIFICATION.md
+5e3c712e245e1f18998dd4452e6fcaf2072d326c9e1de3273e450221785d61a0  ./selective-native-event-consumer-25k.json
+6556c808bbe62dc51aa1dfe9ff7eaa5a2a3f251fb198a54f7819cf9370d1ff5d  ./selective-shared-gate-regression-25k.json
 e37394a67a3d06de94375a6a85cfd0b1092c4de147bdb8859d157262fb13d9df  ./sparse-100k.json
 0471b4f05d6a6e24c22b16dfb3ac985231ed645f6c8e6dbb84498b8c4fd67674  ./sparse-1m.json
 272ad9c38a16822e925df39f90a3bcd99a0a03292a58c5a39d4a55d9fd4ecc17  ./stronger-proof-ablation-25k.json
