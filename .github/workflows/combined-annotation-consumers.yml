@@ -1,0 +1,58 @@
+name: Accepted execution and annotation consumer qualification
+on:
+  push:
+    branches: [research/accepted-annotation-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  consumer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: cbvault, repo: itshak/cbvault, rev: 66ed324cc30b13e0bf7957367e140acb0ac007f0}
+          - {name: plybyte, repo: forceply/plybyte, rev: 144ceb4d46cb33a58144737b9460dc2b31a4d612}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.rev }}
+          path: consumer
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Combined source, exact adoption, independently authored native queries
+        env:
+          RUSTUP_TOOLCHAIN: 1.97.1
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          { git rev-parse HEAD; git -C consumer rev-parse HEAD; rustc -vV; } > evidence/identity.txt
+          cp consumer/Cargo.lock evidence/original.lock
+          python3 ci/qualify-combined-annotation.py "${{ matrix.name }}" consumer
+          git -C consumer diff > evidence/consumer.patch
+          cd consumer
+          cargo update --workspace
+          cargo metadata --locked --all-features --format-version 1 > ../evidence/metadata.json
+          python3 ../ci/verify-combined-annotation-lock.py ../evidence/original.lock Cargo.lock ../evidence/metadata.json
+          cp Cargo.lock ../evidence/consumer.lock
+          if [ "${{ matrix.name }}" = cbvault ]; then
+            cargo test --locked -p cbvault-cli annotations::tests 2>&1 | tee ../evidence/notation.log
+            cargo test --locked -p cbvault --test query_annotations_shared --test query_position --test query_material_shared 2>&1 | tee ../evidence/native.log
+          else
+            cargo test --locked -p plybyte-core shared_symbol_adoption 2>&1 | tee ../evidence/notation.log
+            cargo test --locked -p plybyte --features native,cbvault,research --test canonical_native 2>&1 | tee ../evidence/native.log
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: combined-annotation-${{ matrix.name }}
+          path: evidence/

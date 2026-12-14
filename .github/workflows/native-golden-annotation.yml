@@ -1,0 +1,51 @@
+name: Native golden annotation query consumers
+on:
+  push:
+    branches: [research/shared-annotation-conformance]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: plybyte, repo: forceply/plybyte, rev: 144ceb4d46cb33a58144737b9460dc2b31a4d612, package: plybyte, test: canonical_native}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.rev }}
+          path: consumer
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Run independent authored native fixtures via public QueryPages
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          { git rev-parse HEAD; git -C consumer rev-parse HEAD; rustc +1.97.1 -vV; } > evidence/identity.txt
+          cp consumer/Cargo.lock evidence/original.lock
+          python3 ci/shared-annotation-consumer-patch.py "${{ matrix.name }}" consumer
+          cat "ci/golden-annotation-${{ matrix.name }}.rs" >> "consumer/crates/${{ matrix.package }}/tests/${{ matrix.test }}.rs"
+          if [ "${{ matrix.name }}" = plybyte ]; then
+            sed -i '/^\[dev-dependencies\]/a chessdb-conformance = "=0.4.0"' consumer/crates/plybyte/Cargo.toml
+          fi
+          git -C consumer diff > evidence/consumer.patch
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\nchessdb-conformance = { path = "%s/crates/chessdb-conformance" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> consumer/Cargo.toml
+          cd consumer
+          cargo +1.97.1 test -p "${{ matrix.package }}" --test "${{ matrix.test }}" shared_golden_annotation_query_pages_native -- --nocapture 2>&1 | tee ../evidence/test.log
+          cp Cargo.lock ../evidence/consumer.lock
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: golden-annotation-${{ matrix.name }}
+          path: evidence/
