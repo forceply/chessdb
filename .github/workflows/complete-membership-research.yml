@@ -1,7 +1,7 @@
-name: ChessDB real-game downstream dependency isolation
+name: ChessDB complete native membership qualification
 on:
   push:
-    branches: [research/paired-downstream-execution]
+    branches: [research/downstream-complete-membership]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,11 +13,11 @@ env:
 jobs:
   downstream:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        games: [100000, 1000000]
+        games: [25000, 100000]
     env:
       GAMES: ${{ matrix.games }}
     steps:
@@ -89,16 +89,13 @@ jobs:
           # Only durable payloads and common input; LMDB reader lock files are mutable runtime state.
           (cd "$dir"; sha256sum common.pgn compact.pb reference.pb corpus.si5 corpus.sn5 corpus.sg5) > evidence/physical-before.sha256
           du -ab "$dir" > evidence/physical-sizes.txt
-      - name: Same-runner paired public contract benchmark
+      - name: Walk complete ordered membership and compare every ID (untimed audit)
         run: |
           set -euo pipefail
-          samples=10
-          [[ "$GAMES" = 100000 ]] && samples=5
-          [[ "$GAMES" = 1000000 ]] && samples=5
-          python3 ci/downstream-execution-screen.py --a "$RUNNER_TEMP/target-a/release/exec_research" --a2 "$RUNNER_TEMP/target-a2/release/exec_research" --b "$RUNNER_TEMP/target-b/release/exec_research" --root "$RUNNER_TEMP/corpus" --samples "$samples" --out evidence
+          python3 ci/downstream-complete-membership.py --a "$RUNNER_TEMP/target-a/release/exec_research" --a2 "$RUNNER_TEMP/target-a2/release/exec_research" --b "$RUNNER_TEMP/target-b/release/exec_research" --root "$RUNNER_TEMP/corpus" --out evidence
           (cd "$RUNNER_TEMP/corpus"; sha256sum -c "$GITHUB_WORKSPACE/evidence/physical-before.sha256")
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: paired-downstream-${{ matrix.games }}
+          name: complete-membership-${{ matrix.games }}
           path: evidence/

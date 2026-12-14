@@ -140,6 +140,34 @@ where
         .unwrap();
     let count = page.exact_total.unwrap();
     let ids = page.ids.iter().map(|id| id.0 + offset).collect::<Vec<_>>();
+    let complete = if audit {
+        db.read(&cancel, |s| {
+            let mut ordered = Vec::new();
+            let mut request = q::PageRequest::new(1000).unwrap();
+            loop {
+                let part = s.page(&query, &request, c)?;
+                for id in part.ids {
+                    let id = id.0 + offset;
+                    assert!(
+                        ordered.last().is_none_or(|old| *old < id),
+                        "ordered page repeated or reversed ID"
+                    );
+                    ordered.push(id);
+                }
+                assert!(ordered.len() as u64 <= count, "page exceeds count");
+                match part.next {
+                    Some(cursor) => request = q::PageRequest::new(1000).unwrap().after(cursor),
+                    None => break,
+                }
+            }
+            assert_eq!(ordered.len() as u64, count);
+            assert_eq!(&ordered[..ids.len()], ids.as_slice());
+            Ok(ordered)
+        })
+        .unwrap()
+    } else {
+        Vec::new()
+    };
     let details = if audit {
         db.read(&cancel, |s| {
             assert_eq!(s.query_count(&query)?, count);
@@ -171,7 +199,7 @@ where
     } else {
         Value::Null
     };
-    json!({"elapsed_ns":ns,"signature":[count,ids],"audit":details})
+    json!({"elapsed_ns":ns,"signature":[count,ids],"audit":details,"complete_ids":complete})
 }
 fn main() {
     let a: Vec<_> = std::env::args().collect();
