@@ -10,6 +10,7 @@ e56f05eea11f1ede61f6d0575a7ab68e97c06bd86bc5fa5214e749b8d1215dc8  ./consolidated
 dbebd1cfe3bc48fd29dd831201961db4f433bccf4c71cb1b9e366ac574e06ea0  ./downstream-100k-preliminary.json
 8bf8015ddaebfc18f4f07dd1817c4e6800ac2bdce25ead009ad2e01c2e278c58  ./downstream-1m-custody-pass.json
 5faca6dc13c9e3ca8fc4b22a4b941345c4bc4d5f1cac154dea46fabfbd19ae94  ./downstream-25k-preliminary.json
+aa535c1c3cb74acc7ecdccd98c6e673f4b15a7d8217ea481cfee54d3856dc51c  ./driver-local-observer-100k.json
 e2f23f2630fe557908f48101b2fc1dc2f7d50bcf046e7dfa4db1166684a475a5  ./driver-local-observer-error-contract.rs
 96e8596fbb7831d9dc9f2688160bbbdad621e446ccf76129749e860ff13cb503  ./driver-local-observer-patch.py
 2a4106bfd1ef34c73822721a448760a74281cf553fd857ac33fef3619d13fcbb  ./event-checked-25k.json
@@ -24,6 +25,7 @@ ca5fe694924a6f41ab920c4a14862eb9a0dc4db58975555cefb9b23f7e1d330b  ./explorer-1m.
 21bca63b90bd051cb3c747f944b317c8b956b29be205413fd59dbb4cf5cc5998  ./FOLLOWUP.md
 92c52cd62f2798c225be32b82d79676c30d8069401575f513689fbe4a1f8ac6b  ./INTEGRATION-HANDOFF.md
 c61679ba62ef40ffad0aa2682d5f4b4fb3561b1fe7b2639d947b32f364ff104a  ./ISSUE-4-CONSOLIDATION.md
+70877ff7091c6541264e2e1bdf5dc7c87e8625368a1a6076d73493495aa332b2  ./MINIMAL-SHARED-CANDIDATE-SELECTION.md
 19d7dc7760280675fae8794e637a46b73ce39501923913fff5e9f3521f1e91df  ./native-100k.json
 7014b50aa479844596529475af09984a5789cb672a5517ad3eaf30ff484fad72  ./native-1m.json
 da2142f9582dfeccdca95de54ac3fcd6b00f431fc55b47c6771ae811b3f649d1  ./native-25k.json
@@ -39,6 +41,7 @@ f2619129dfe2e0fb138af6f73539c97aaffa7e84f439f99af575f67b2d25b2c8  ./PLATFORM-AND
 c7515f5d235c0e5883ba597e162a5b856ab92a656923db7f2d7d77a97a2e4e08  ./README.md
 29145e7defb3a511ac9b2c3406bb2453047feea61cd1ee1a46cc06782b78f992  ./REMAINING-QUALIFICATION.md
 ce1c815fdae41df831336f6bd87e2611980961093e90ee25469f9d77a574987d  ./scid-material-dispatch-100k.json
+842f24d27c1d6af4147d014d6e5a056f38e147d99e8c1e86bc94da518843bb68  ./scid-material-recovery-1m.json
 a960c61f57a80c170690fd143b0868d3d3064b12fa5b215bce953488401e61e4  ./selective-native-event-consumer-100k.json
 5e3c712e245e1f18998dd4452e6fcaf2072d326c9e1de3273e450221785d61a0  ./selective-native-event-consumer-25k.json
 6556c808bbe62dc51aa1dfe9ff7eaa5a2a3f251fb198a54f7819cf9370d1ff5d  ./selective-shared-gate-regression-25k.json
