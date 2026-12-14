@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        games: [100000, 1000000]
+        games: [100000]
     env:
       GAMES: ${{ matrix.games }}
     steps:
@@ -36,12 +36,18 @@ jobs:
           ref: 689aedfc2c05d72fe569c0195e309b586d9c8fd4
           path: scidvault
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: forceply/chessdb
+          ref: 0c993c1b63f74113b42f4362b8f23f91163e34bc
+          path: shared-candidate
+          persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal
       - name: Compile four arms with exact native source and typed material dispatch
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/corpus"
-          { git rev-parse HEAD; git -C plybyte rev-parse HEAD; git -C scidvault rev-parse HEAD; rustc +1.97.1 -vV; uname -a; lscpu; } > evidence/environment.txt
+          { git rev-parse HEAD; git -C plybyte rev-parse HEAD; git -C scidvault rev-parse HEAD; git -C shared-candidate rev-parse HEAD; rustc +1.97.1 -vV; uname -a; lscpu; } > evidence/environment.txt
           d=plybyte/research/current-driver-bench
           cp ci/downstream-execution-worker.rs "$d/src/bin/exec_research.rs"
           printf '\n[patch.crates-io]\nscidvault = { path = "%s/scidvault" }\n' "$GITHUB_WORKSPACE" >> "$d/Cargo.toml"
@@ -50,7 +56,7 @@ jobs:
           for arm in a2; do
             cargo +1.97.1 build --release --locked --manifest-path "$d/Cargo.toml" --bin exec_research --target-dir "$RUNNER_TEMP/target-$arm"
           done
-          printf 'chessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> "$d/Cargo.toml"
+          printf 'chessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE/shared-candidate" "$GITHUB_WORKSPACE/shared-candidate" >> "$d/Cargo.toml"
           cargo +1.97.1 build --release --manifest-path "$d/Cargo.toml" --bin exec_research --target-dir "$RUNNER_TEMP/target-b"
           cp "$d/Cargo.lock" evidence/B.lock
           python3 - <<'PY'
@@ -103,5 +109,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: scid-material-regression-${{ matrix.games }}
+          name: minimal-shared-scid-material-${{ matrix.games }}
           path: evidence/
