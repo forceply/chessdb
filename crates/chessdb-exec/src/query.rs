@@ -548,7 +548,6 @@ impl<'a> ExactExistence<'a> {
             found: false,
             done: false,
             full_recheck: true,
-            last_rights: start.castling_rights(),
         }
     }
 }
@@ -560,7 +559,6 @@ pub struct ExactExistenceState<'a> {
     found: bool,
     done: bool,
     full_recheck: bool,
-    last_rights: u8,
 }
 impl ExactExistenceState<'_> {
     #[inline]
@@ -594,12 +592,11 @@ impl ExactExistenceState<'_> {
             self.found = true;
             self.done = true;
         } else if !matched
-            && (self.full_recheck || self.last_rights != b.castling_rights())
-            && self.target.impossible(b)
+            && (self.target.target.castling_rights() & !b.castling_rights() != 0
+                || (self.full_recheck && self.target.impossible(b)))
         {
             self.done = true;
         }
-        self.last_rights = b.castling_rights();
         // A board-only caller that does not supply the transition gets a
         // full proof on the next observation; no stale cache is assumed.
         self.full_recheck = true;
@@ -608,9 +605,9 @@ impl ExactExistenceState<'_> {
     /// castling rights change. A board-only caller still gets a full check.
     #[inline]
     pub fn advance_move(&mut self, before: &Board, word: u16) {
-        if !self.done {
-            self.full_recheck = reach_transition_changes(before, word);
-        }
+        // Updating a stopped state cannot affect found/done; a new line
+        // constructs a fresh state. Avoid the duplicate done guard here.
+        self.full_recheck = reach_transition_changes(before, word);
     }
     #[inline]
     pub fn observe(&mut self, b: &Board, ply: u32, next: Option<u16>) {

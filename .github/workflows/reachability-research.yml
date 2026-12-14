@@ -1,7 +1,7 @@
-name: ChessDB consolidated execution research screen
+name: ChessDB specialized checked rights epoch screen
 on:
   push:
-    branches: [research/qualified-execution-consolidation]
+    branches: [research/checked-exact-rights-epoch]
   workflow_dispatch:
 permissions:
   contents: read
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           for arm in a a2; do
-            git worktree add --detach "$RUNNER_TEMP/$arm" 86bdaeb75f037595f6a580a410e8b636ea8bb2b3
+            git worktree add --detach "$RUNNER_TEMP/$arm" a5bde9e41d421e2302649bc95043bb60bfd3a5a3
             mkdir -p "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples"
             cp crates/chessdb-exec/examples/reachability_screen.rs "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples/"
             CARGO_TARGET_DIR="$RUNNER_TEMP/target-$arm" cargo +1.97.1 build --manifest-path "$RUNNER_TEMP/$arm/Cargo.toml" --locked -p chessdb-exec --release --example reachability_screen
