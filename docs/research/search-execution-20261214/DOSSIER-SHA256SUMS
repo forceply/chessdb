@@ -8,6 +8,7 @@ e56f05eea11f1ede61f6d0575a7ab68e97c06bd86bc5fa5214e749b8d1215dc8  ./consolidated
 67ed133608db62aff201794a21437c0853498a328cb8e0181a14345a46f7927a  ./consolidated-synthetic.json
 9afe06b9253f4bbcf7c09f6b97e7c42adc76aac8f8a1d365b74960ee7bdb24db  ./downstream-100k-custody-pass.json
 dbebd1cfe3bc48fd29dd831201961db4f433bccf4c71cb1b9e366ac574e06ea0  ./downstream-100k-preliminary.json
+8bf8015ddaebfc18f4f07dd1817c4e6800ac2bdce25ead009ad2e01c2e278c58  ./downstream-1m-custody-pass.json
 5faca6dc13c9e3ca8fc4b22a4b941345c4bc4d5f1cac154dea46fabfbd19ae94  ./downstream-25k-preliminary.json
 2a4106bfd1ef34c73822721a448760a74281cf553fd857ac33fef3619d13fcbb  ./event-checked-25k.json
 f15a32e7b5ed870a2e468eea2492049d7a2992d5a1f99b54a34acadb9eaeb6f3  ./event-spi-native-100k.json
@@ -20,6 +21,7 @@ ca5fe694924a6f41ab920c4a14862eb9a0dc4db58975555cefb9b23f7e1d330b  ./explorer-1m.
 12f7d971b7a959922dc38c919a1ad91027d56ac4db4a03796c7e3ee0795d089b  ./explorer-25k.json
 21bca63b90bd051cb3c747f944b317c8b956b29be205413fd59dbb4cf5cc5998  ./FOLLOWUP.md
 92c52cd62f2798c225be32b82d79676c30d8069401575f513689fbe4a1f8ac6b  ./INTEGRATION-HANDOFF.md
+c61679ba62ef40ffad0aa2682d5f4b4fb3561b1fe7b2639d947b32f364ff104a  ./ISSUE-4-CONSOLIDATION.md
 19d7dc7760280675fae8794e637a46b73ce39501923913fff5e9f3521f1e91df  ./native-100k.json
 7014b50aa479844596529475af09984a5789cb672a5517ad3eaf30ff484fad72  ./native-1m.json
 da2142f9582dfeccdca95de54ac3fcd6b00f431fc55b47c6771ae811b3f649d1  ./native-25k.json
@@ -36,6 +38,7 @@ fbabbe4676fbe9d8c7f5f86ff5814811f00f76ddd0174bd5b5f4d1e87db14fba  ./stronger-sha
 62810a3f86d216488f7c386da379781f1109010a9c2ab4f86d1be3415fcef72e  ./UNIFORM-MEMBERSHIP-QUALIFICATION.md
 99694edd76242d8673e3cb7a9e8035af246b9460b1858eef739f1523ca70fff6  ./uniform-page-100k.json
 dd85c6e3be070a1cbf3b98b1d2151b40a38541ccae38375994cdf6230489e9c1  ./uniform-page-25k.json
+656b861c945653e7e3a46f9a17410bd84afb220e9ff536432820c3b00df22265  ./uniform-page-fallback-ablation-25k.json
 11c1f9f59f20a7a4a31478cf577fa696118bf24c1c8a51d48d0dda795f4ae254  ./variation-cost-100k.json
 7769481af130acbd2805d137fb71bbe4755660b9c0bae6b232128c59bf99c44b  ./variation-cost-1m.json
 5adf97d4cd3d898527664110d1d711b4142f0d221effee9124b27f61e026225c  ./variation-scratch-100k.json
