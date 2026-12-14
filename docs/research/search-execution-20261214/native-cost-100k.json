@@ -1,0 +1,1110 @@
+{
+  "job_id": 151520794137,
+  "source": "GitHub Actions job log summaries; raw artifacts remain in original run",
+  "rows": [
+    {
+      "A": {
+        "compile_alloc": [
+          7,
+          9392
+        ],
+        "query_alloc": [
+          403,
+          2078066
+        ],
+        "callbacks": [
+          100000,
+          0
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          5,
+          4224
+        ],
+        "query_alloc": [
+          403,
+          2074136
+        ],
+        "callbacks": [
+          100000,
+          0
+        ]
+      },
+      "format": "cbh",
+      "case": "root",
+      "signature": [
+        100000,
+        "37c6e9056d5ac045"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          2,
+          552
+        ],
+        "query_alloc": [
+          550,
+          2479474
+        ],
+        "callbacks": [
+          100000,
+          2837013
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          5,
+          4224
+        ],
+        "query_alloc": [
+          403,
+          1070616
+        ],
+        "callbacks": [
+          100000,
+          107683
+        ]
+      },
+      "format": "cbh",
+      "case": "opening",
+      "signature": [
+        59449,
+        "883566f2d84124b9"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          8,
+          10912
+        ],
+        "query_alloc": [
+          390,
+          1733936
+        ],
+        "callbacks": [
+          100000,
+          6638789
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          8,
+          9240
+        ],
+        "query_alloc": [
+          272,
+          147352
+        ],
+        "callbacks": [
+          100000,
+          216351
+        ]
+      },
+      "format": "cbh",
+      "case": "late",
+      "signature": [
+        1211,
+        "35b9bff9ac2c9abe"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          6,
+          1216
+        ],
+        "query_alloc": [
+          713,
+          3512584
+        ],
+        "callbacks": [
+          100000,
+          2837013
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          9,
+          1336
+        ],
+        "query_alloc": [
+          505,
+          2107584
+        ],
+        "callbacks": [
+          100000,
+          108434
+        ]
+      },
+      "format": "cbh",
+      "case": "boolean",
+      "signature": [
+        83568,
+        "a56d3181179161b3"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          8,
+          10912
+        ],
+        "query_alloc": [
+          466,
+          1241520
+        ],
+        "callbacks": [
+          100000,
+          420625
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          4,
+          2704
+        ],
+        "query_alloc": [
+          403,
+          1070616
+        ],
+        "callbacks": [
+          100000,
+          107682
+        ]
+      },
+      "format": "cbh",
+      "case": "window",
+      "signature": [
+        59449,
+        "883566f2d84124b9"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          5,
+          4664
+        ],
+        "query_alloc": [
+          155,
+          375436
+        ],
+        "callbacks": [
+          191,
+          12249
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          6,
+          4512
+        ],
+        "query_alloc": [
+          68,
+          29382
+        ],
+        "callbacks": [
+          191,
+          363
+        ]
+      },
+      "format": "cbh",
+      "case": "metadata",
+      "signature": [
+        1,
+        "afa13c4c866a36ac"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          3,
+          661
+        ],
+        "query_alloc": [
+          541,
+          2217757
+        ],
+        "callbacks": [
+          100000,
+          4748122
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          9,
+          10733
+        ],
+        "query_alloc": [
+          541,
+          2217469
+        ],
+        "callbacks": [
+          100000,
+          4748122
+        ]
+      },
+      "format": "cbh",
+      "case": "material",
+      "signature": [
+        42885,
+        "4bf793313240d5d2"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          11,
+          16112
+        ],
+        "query_alloc": [
+          571,
+          3247392
+        ],
+        "callbacks": [
+          100000,
+          1684074
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          9,
+          7056
+        ],
+        "query_alloc": [
+          578,
+          3257410
+        ],
+        "callbacks": [
+          100000,
+          1684074
+        ]
+      },
+      "format": "cbh",
+      "case": "fragment",
+      "signature": [
+        82996,
+        "61cabe44ee3ef419"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          10,
+          11293
+        ],
+        "query_alloc": [
+          656,
+          1909791
+        ],
+        "callbacks": [
+          100000,
+          6135928
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          7,
+          757
+        ],
+        "query_alloc": [
+          593,
+          1904253
+        ],
+        "callbacks": [
+          100000,
+          6135928
+        ]
+      },
+      "format": "cbh",
+      "case": "combined",
+      "signature": [
+        11232,
+        "005f874c55f36ed2"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          6,
+          8056
+        ],
+        "query_alloc": [
+          314,
+          1709744
+        ],
+        "callbacks": [
+          100000,
+          6708971
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          13,
+          4200
+        ],
+        "query_alloc": [
+          326,
+          1716720
+        ],
+        "callbacks": [
+          100000,
+          6708971
+        ]
+      },
+      "format": "cbh",
+      "case": "mirror",
+      "signature": [
+        264,
+        "09aa9e3c3fca9d3d"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          2,
+          552
+        ],
+        "query_alloc": [
+          1491285,
+          85242098
+        ],
+        "callbacks": [
+          100000,
+          7185972
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          5,
+          4224
+        ],
+        "query_alloc": [
+          1491223,
+          85241928
+        ],
+        "callbacks": [
+          100000,
+          7185972
+        ]
+      },
+      "format": "cbh",
+      "case": "variation",
+      "signature": [
+        60042,
+        "c54cb7df1cbefe13"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          5,
+          4664
+        ],
+        "query_alloc": [
+          882,
+          2504732
+        ],
+        "callbacks": [
+          100000,
+          2837013
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          6,
+          4512
+        ],
+        "query_alloc": [
+          703,
+          1102112
+        ],
+        "callbacks": [
+          100000,
+          107683
+        ]
+      },
+      "format": "cbh",
+      "case": "annotation",
+      "signature": [
+        59449,
+        "883566f2d84124b9"
+      ],
+      "annotation": {
+        "A": [
+          100000,
+          0
+        ],
+        "B": [
+          100000,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          2,
+          552
+        ],
+        "query_alloc": [
+          412,
+          2078352
+        ],
+        "callbacks": [
+          100000,
+          0
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          8,
+          9240
+        ],
+        "query_alloc": [
+          411,
+          2076680
+        ],
+        "callbacks": [
+          100000,
+          0
+        ]
+      },
+      "format": "2cbh",
+      "case": "root",
+      "signature": [
+        100000,
+        "37c6e9056d5ac045"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          2,
+          552
+        ],
+        "query_alloc": [
+          557,
+          1838164
+        ],
+        "callbacks": [
+          100000,
+          2837013
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          5,
+          4224
+        ],
+        "query_alloc": [
+          408,
+          1234274
+        ],
+        "callbacks": [
+          100000,
+          107683
+        ]
+      },
+      "format": "2cbh",
+      "case": "opening",
+      "signature": [
+        59449,
+        "883566f2d84124b9"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          4,
+          4376
+        ],
+        "query_alloc": [
+          396,
+          946538
+        ],
+        "callbacks": [
+          100000,
+          6638789
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          4,
+          2704
+        ],
+        "query_alloc": [
+          274,
+          258364
+        ],
+        "callbacks": [
+          100000,
+          216351
+        ]
+      },
+      "format": "2cbh",
+      "case": "late",
+      "signature": [
+        1211,
+        "35b9bff9ac2c9abe"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          8,
+          5040
+        ],
+        "query_alloc": [
+          722,
+          2875052
+        ],
+        "callbacks": [
+          100000,
+          2837013
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          13,
+          7872
+        ],
+        "query_alloc": [
+          514,
+          2272868
+        ],
+        "callbacks": [
+          100000,
+          108434
+        ]
+      },
+      "format": "2cbh",
+      "case": "boolean",
+      "signature": [
+        83568,
+        "a56d3181179161b3"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          2,
+          552
+        ],
+        "query_alloc": [
+          443,
+          1260628
+        ],
+        "callbacks": [
+          100000,
+          420625
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          5,
+          4224
+        ],
+        "query_alloc": [
+          411,
+          1239618
+        ],
+        "callbacks": [
+          100000,
+          107682
+        ]
+      },
+      "format": "2cbh",
+      "case": "window",
+      "signature": [
+        59449,
+        "883566f2d84124b9"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          5,
+          4664
+        ],
+        "query_alloc": [
+          157,
+          348494
+        ],
+        "callbacks": [
+          191,
+          12249
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          8,
+          7224
+        ],
+        "query_alloc": [
+          67,
+          202512
+        ],
+        "callbacks": [
+          191,
+          363
+        ]
+      },
+      "format": "2cbh",
+      "case": "metadata",
+      "signature": [
+        1,
+        "afa13c4c866a36ac"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          6,
+          6789
+        ],
+        "query_alloc": [
+          547,
+          1727575
+        ],
+        "callbacks": [
+          100000,
+          4748122
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          9,
+          11845
+        ],
+        "query_alloc": [
+          548,
+          1725555
+        ],
+        "callbacks": [
+          100000,
+          4748122
+        ]
+      },
+      "format": "2cbh",
+      "case": "material",
+      "signature": [
+        42885,
+        "4bf793313240d5d2"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          5,
+          5752
+        ],
+        "query_alloc": [
+          582,
+          2761140
+        ],
+        "callbacks": [
+          100000,
+          1684074
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          5,
+          520
+        ],
+        "query_alloc": [
+          584,
+          2759732
+        ],
+        "callbacks": [
+          100000,
+          1684074
+        ]
+      },
+      "format": "2cbh",
+      "case": "fragment",
+      "signature": [
+        82996,
+        "61cabe44ee3ef419"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          7,
+          6277
+        ],
+        "query_alloc": [
+          664,
+          1153793
+        ],
+        "callbacks": [
+          100000,
+          6135928
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          7,
+          757
+        ],
+        "query_alloc": [
+          602,
+          1152033
+        ],
+        "callbacks": [
+          100000,
+          6135928
+        ]
+      },
+      "format": "2cbh",
+      "case": "combined",
+      "signature": [
+        11232,
+        "005f874c55f36ed2"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          7,
+          8464
+        ],
+        "query_alloc": [
+          322,
+          932086
+        ],
+        "callbacks": [
+          100000,
+          6708971
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          13,
+          5080
+        ],
+        "query_alloc": [
+          331,
+          924084
+        ],
+        "callbacks": [
+          100000,
+          6708971
+        ]
+      },
+      "format": "2cbh",
+      "case": "mirror",
+      "signature": [
+        264,
+        "09aa9e3c3fca9d3d"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          4,
+          4376
+        ],
+        "query_alloc": [
+          1462576,
+          82738268
+        ],
+        "callbacks": [
+          100000,
+          7185972
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          11,
+          14584
+        ],
+        "query_alloc": [
+          1462513,
+          82738052
+        ],
+        "callbacks": [
+          100000,
+          7185972
+        ]
+      },
+      "format": "2cbh",
+      "case": "variation",
+      "signature": [
+        60042,
+        "c54cb7df1cbefe13"
+      ],
+      "annotation": {
+        "A": [
+          0,
+          0
+        ],
+        "B": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "A": {
+        "compile_alloc": [
+          11,
+          15024
+        ],
+        "query_alloc": [
+          883,
+          1870260
+        ],
+        "callbacks": [
+          100000,
+          2837013
+        ]
+      },
+      "B": {
+        "compile_alloc": [
+          6,
+          4512
+        ],
+        "query_alloc": [
+          705,
+          1259456
+        ],
+        "callbacks": [
+          100000,
+          107683
+        ]
+      },
+      "format": "2cbh",
+      "case": "annotation",
+      "signature": [
+        59449,
+        "883566f2d84124b9"
+      ],
+      "annotation": {
+        "A": [
+          100000,
+          0
+        ],
+        "B": [
+          100000,
+          0
+        ]
+      }
+    }
+  ]
+}
