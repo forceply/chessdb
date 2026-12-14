@@ -1,0 +1,56 @@
+name: ChessDB certified event consumer research
+on:
+  push:
+    branches: [research/post-move-event-execution]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: 2
+  CARGO_INCREMENTAL: 0
+jobs:
+  event-consumer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: itshak/gigachess-rs
+          ref: 7de4c1703befeb6c92853ac1ccddc7d6c0912214
+          path: upstream
+          persist-credentials: false
+      - run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Independent published dependency controls and certified candidate
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          { git rev-parse HEAD; git -C upstream rev-parse HEAD; rustc +1.97.1 -vV; uname -a; lscpu; } > evidence/environment.txt
+          cp ci/event-consumer-screen.rs crates/chessdb-exec/examples/event_consumer_screen.rs
+          cp Cargo.lock evidence/A.lock
+          for arm in a a2; do
+            cargo +1.97.1 build --locked -p chessdb-exec --release --example event_consumer_screen --target-dir "$RUNNER_TEMP/target-$arm"
+          done
+          printf '\n[patch.crates-io]\ngigachess = { path = "%s/upstream" }\n' "$GITHUB_WORKSPACE" >> Cargo.toml
+          printf '\n[features]\nreplay-research = ["gigachess/replay-research"]\n' >> crates/chessdb-exec/Cargo.toml
+          cargo +1.97.1 build -p chessdb-exec --release --example event_consumer_screen --features replay-research --target-dir "$RUNNER_TEMP/target-b"
+          cp Cargo.lock evidence/B.lock
+          python3 - <<'PY'
+          import tomllib
+          a=tomllib.load(open('evidence/A.lock','rb')); b=tomllib.load(open('evidence/B.lock','rb'))
+          for x in (a,b):
+              for p in x['package']:
+                  if p['name']=='gigachess':
+                      assert p['version']=='0.5.1'
+                      p.pop('source',None);p.pop('checksum',None)
+          assert a==b
+          PY
+      - name: Paired consumer replay and explicit certification cost
+        run: python3 ci/event-consumer-screen.py --a "$RUNNER_TEMP/target-a/release/examples/event_consumer_screen" --a2 "$RUNNER_TEMP/target-a2/release/examples/event_consumer_screen" --b "$RUNNER_TEMP/target-b/release/examples/event_consumer_screen" --out evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: event-consumer-screen
+          path: evidence/
