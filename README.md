@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/logo.png" width="220" alt="ChessDB logo — layered chess-data architecture" />
+</p>
+
 # ChessDB
 
 [![CI](https://github.com/forceply/chessdb/actions/workflows/ci.yml/badge.svg)](https://github.com/forceply/chessdb/actions/workflows/ci.yml)
