@@ -1,7 +1,7 @@
-name: PlyByte verified uniform membership page research
+name: PlyByte uniform page fallback isolation
 on:
   push:
-    branches: [research/verified-uniform-page]
+    branches: [research/uniform-page-fallback-isolation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tier: [smoke, rich]
+        tier: [smoke]
     env:
       TIER: ${{ matrix.tier }}
     steps:
@@ -57,9 +57,14 @@ jobs:
           cargo +1.97.1 build --release --manifest-path "$d/Cargo.toml" --bin uniform_page --target-dir "$RUNNER_TEMP/target-a"
           cp "$d/Cargo.lock" evidence/A.lock
           cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin uniform_page --target-dir "$RUNNER_TEMP/target-a2"
+          cp plybyte/crates/plybyte-native/src/unified_api.rs "$RUNNER_TEMP/pin-only.rs"
           python3 ci/plybyte-uniform-page-patch.py plybyte
           git -C plybyte diff -- crates/plybyte-native/src/unified_api.rs > evidence/adapter.patch
           cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin uniform_page --target-dir "$RUNNER_TEMP/target-b"
+          cp "$RUNNER_TEMP/pin-only.rs" plybyte/crates/plybyte-native/src/unified_api.rs
+          python3 ci/plybyte-uniform-page-refined.py plybyte
+          git -C plybyte diff -- crates/plybyte-native/src/unified_api.rs > evidence/refined.patch
+          cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin uniform_page --target-dir "$RUNNER_TEMP/target-r"
           cmp "$d/Cargo.lock" evidence/A.lock
       - name: Import one native Compact fixture, all arms share exact physical payload
         run: |
@@ -70,10 +75,10 @@ jobs:
       - name: Verified and unverified parity, separate verification cost and pinned wall time
         run: |
           set -euo pipefail
-          python3 ci/plybyte-uniform-page-screen.py --a "$RUNNER_TEMP/target-a/release/uniform_page" --a2 "$RUNNER_TEMP/target-a2/release/uniform_page" --b "$RUNNER_TEMP/target-b/release/uniform_page" --db "$RUNNER_TEMP/compact.pb" --samples 10 --out evidence
+          python3 ci/plybyte-uniform-page-screen.py --a "$RUNNER_TEMP/target-a/release/uniform_page" --a2 "$RUNNER_TEMP/target-a2/release/uniform_page" --b "$RUNNER_TEMP/target-b/release/uniform_page" --r "$RUNNER_TEMP/target-r/release/uniform_page" --db "$RUNNER_TEMP/compact.pb" --samples 15 --out evidence
           sha256sum -c evidence/physical-before.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: verified-uniform-page-${{ matrix.tier }}
+          name: uniform-page-fallback-${{ matrix.tier }}
           path: evidence/
