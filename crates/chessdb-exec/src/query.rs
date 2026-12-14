@@ -34,6 +34,8 @@ enum BoardOp {
 struct CompiledExact {
     target: ExactPosition,
     reach: ReachSignature,
+    white_occupancy: u64,
+    black_occupancy: u64,
 }
 impl CompiledExact {
     fn new(target: &ExactPosition) -> Self {
@@ -54,10 +56,24 @@ impl CompiledExact {
             .map(|&role| target.piece_bb(color, role).count_ones() as u8)
             .sum()
         };
+        let occupancy = |color| {
+            [
+                Role::Pawn,
+                Role::Knight,
+                Role::Bishop,
+                Role::Rook,
+                Role::Queen,
+                Role::King,
+            ]
+            .into_iter()
+            .fold(0u64, |all, role| all | target.piece_bb(color, role))
+        };
         let wp = target.piece_bb(Color::White, Role::Pawn);
         let bp = target.piece_bb(Color::Black, Role::Pawn);
         Self {
             target: target.clone(),
+            white_occupancy: occupancy(Color::White),
+            black_occupancy: occupancy(Color::Black),
             reach: ReachSignature {
                 white_home_pawns: wp & 0x0000_0000_0000_ff00,
                 black_home_pawns: bp & 0x00ff_0000_0000_0000,
@@ -72,7 +88,9 @@ impl CompiledExact {
     }
     #[inline]
     fn holds(&self, board: &Board) -> bool {
-        self.target.holds(board)
+        self.white_occupancy == board.occ_color(Color::White)
+            && self.black_occupancy == board.occ_color(Color::Black)
+            && self.target.holds(board)
     }
     #[inline]
     fn impossible(&self, board: &Board) -> bool {
@@ -2971,6 +2989,52 @@ mod tests {
             .unwrap();
         board.play_checkered(mv).unwrap();
         mv.word()
+    }
+
+    #[test]
+    fn exact_occupancy_rejection_never_replaces_canonical_identity() {
+        // Same occupancy, different roles, turn, rights and legal EP
+        // must still be distinguished by the original identity check.
+        let boards = [
+            gigachess::fen::parse_fen("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1").unwrap(),
+            gigachess::fen::parse_fen("4k3/8/8/3pP3/8/8/8/4K3 w - - 0 1").unwrap(),
+            gigachess::fen::parse_fen("4k3/8/8/3pP3/8/8/8/4K3 b - - 0 1").unwrap(),
+            gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1").unwrap(),
+            gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/R3K2R w - - 0 1").unwrap(),
+            gigachess::fen::parse_fen("4k3/8/8/8/8/8/8/N3K2N w - - 0 1").unwrap(),
+        ];
+        for target in &boards {
+            let exact = ExactPosition::from_board(target);
+            let compiled = CompiledExact::new(&exact);
+            for candidate in &boards {
+                assert_eq!(compiled.holds(candidate), exact.holds(candidate));
+            }
+        }
+        let mut rng = 0x184cfb980a243edeu64;
+        for _ in 0..32 {
+            let mut board = Board::startpos();
+            let mut line = vec![board];
+            for _ in 0..64 {
+                let moves = board.legal_moves();
+                if moves.is_empty() {
+                    break;
+                }
+                rng ^= rng << 13;
+                rng ^= rng >> 7;
+                rng ^= rng << 17;
+                board
+                    .play_checkered(moves[rng as usize % moves.len()])
+                    .unwrap();
+                line.push(board);
+            }
+            for target in &line {
+                let exact = ExactPosition::from_board(target);
+                let compiled = CompiledExact::new(&exact);
+                for candidate in &line {
+                    assert_eq!(compiled.holds(candidate), exact.holds(candidate));
+                }
+            }
+        }
     }
 
     #[test]
