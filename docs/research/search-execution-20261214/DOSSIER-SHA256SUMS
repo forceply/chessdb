@@ -10,6 +10,7 @@ e56f05eea11f1ede61f6d0575a7ab68e97c06bd86bc5fa5214e749b8d1215dc8  ./consolidated
 dbebd1cfe3bc48fd29dd831201961db4f433bccf4c71cb1b9e366ac574e06ea0  ./downstream-100k-preliminary.json
 5faca6dc13c9e3ca8fc4b22a4b941345c4bc4d5f1cac154dea46fabfbd19ae94  ./downstream-25k-preliminary.json
 2a4106bfd1ef34c73822721a448760a74281cf553fd857ac33fef3619d13fcbb  ./event-checked-25k.json
+f15a32e7b5ed870a2e468eea2492049d7a2992d5a1f99b54a34acadb9eaeb6f3  ./event-spi-native-100k.json
 40b2b7333ffd04ac6c68e526841a25747ef739002d77e002c2397e52e94fbb4a  ./event-spi-regression-25k.json
 283e545d148e2c203971dd18baf7cdc96ea69de716e170ed28475c34d426d30c  ./event-warm-25k.json
 0f8ed6b49db9b48da1aa0ad2b4311f24cf53e0ad5f99606753c384368b518f41  ./exact-occupancy-prefilter-25k.json
@@ -32,6 +33,9 @@ e37394a67a3d06de94375a6a85cfd0b1092c4de147bdb8859d157262fb13d9df  ./sparse-100k.
 0471b4f05d6a6e24c22b16dfb3ac985231ed645f6c8e6dbb84498b8c4fd67674  ./sparse-1m.json
 272ad9c38a16822e925df39f90a3bcd99a0a03292a58c5a39d4a55d9fd4ecc17  ./stronger-proof-ablation-25k.json
 fbabbe4676fbe9d8c7f5f86ff5814811f00f76ddd0174bd5b5f4d1e87db14fba  ./stronger-shared-proof-25k.json
+62810a3f86d216488f7c386da379781f1109010a9c2ab4f86d1be3415fcef72e  ./UNIFORM-MEMBERSHIP-QUALIFICATION.md
+99694edd76242d8673e3cb7a9e8035af246b9460b1858eef739f1523ca70fff6  ./uniform-page-100k.json
+dd85c6e3be070a1cbf3b98b1d2151b40a38541ccae38375994cdf6230489e9c1  ./uniform-page-25k.json
 11c1f9f59f20a7a4a31478cf577fa696118bf24c1c8a51d48d0dda795f4ae254  ./variation-cost-100k.json
 7769481af130acbd2805d137fb71bbe4755660b9c0bae6b232128c59bf99c44b  ./variation-cost-1m.json
 5adf97d4cd3d898527664110d1d711b4142f0d221effee9124b27f61e026225c  ./variation-scratch-100k.json
