@@ -49,6 +49,7 @@ if mode=='selective':
             c.check()?;
             if state.observe_mainline_id_board_and_stop(&board, labels, id, 0)
                 .map_err(shared_query_error)? {
+                c.check()?;
                 return Ok(observed);
             }
             for (i, bytes) in words.chunks_exact(2).enumerate() {
