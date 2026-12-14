@@ -1,4 +1,4 @@
-name: ChessDB million-game complete membership on exact candidate
+name: ChessDB million-game complete membership on exact minimal candidate
 on:
   push:
     branches: [research/downstream-complete-membership]
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: forceply/chessdb
-          ref: 827672554c46df2da1b967b107f2c70c6e13e6f3
+          ref: 0c993c1b63f74113b42f4362b8f23f91163e34bc
           path: shared-candidate
           persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal
@@ -103,5 +103,5 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: complete-membership-${{ matrix.games }}
+          name: minimal-complete-membership-${{ matrix.games }}
           path: evidence/
