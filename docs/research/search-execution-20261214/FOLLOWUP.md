@@ -1,0 +1,30 @@
+# Consolidated follow-up checkpoint (2026-12-14)
+
+Disposition: HOLD publication and independent final acceptance; no source branches merged or packages released.
+
+## New accepted experiment evidence
+
+- Sparse native isolation run 49247471628 completed both tiers, 32/32 cells exact membership and sampled witness parity. 1M artifact 16733380347, summary sparse-1m.json. Classic CBH fragment -15.7%, combined -9.1%, mirror -21.4%, material -3.1%; 2CBH -14.6%, -9.2%, -23.4%, -1.5%. CBH root +2.2%, paired CI [1.006,1.037], A2/A control [0.974,1.063], thus not confidently attributable. Small 100K annotation adverse results preserved.
+- First-occurrence probe adapter run 49247805362 completed all three tiers, 24/24 format/scenario parity cells, 1M artifact 16731504550, summary explorer-1m.json. Same shared dependency and physical driver baseline for A/A2/B, only disposable CBVault adapter changes. 1M CBH ordinary Sicilian count + statistics + ranked page 8924.935 -> 502.485 ms; 2CBH 7832.612 -> 595.951 ms. Preparation 2979.461 -> 173.564 and 2621.946 -> 208.130 ms. Exact complete first-hit row digests (id, ply, continuation), stats and page parity. Prepared reuse generally unchanged, some inconclusive positive/negative results; 25K rated sparse reuse absolute ~2 microsecond adverse preserved. No validation-equivalence claim for uncertified SCID.
+- Corrected current-driver run 49248467245 passed every job including mac-arm64. The old failure 49248260594 was strict annotated tag object/commit identity, not a test failure. Corrected pinned source 47619f97654a85ee94c7b8b21a69e9a0cb3a3bee.
+
+## Consolidated shared candidate
+
+Immutable revision a5bde9e41d421e2302649bc95043bb60bfd3a5a3, branch research/qualified-execution-consolidation.
+Production source changes are the previously isolated A03/A04, sparse matcher and reusable ExactPositionProbe. CBVault adapter remains an experimental patch, not a native production modification. Current-driver conformance pin corrections and research harnesses included.
+
+- 49249706191: all nine jobs passed: six platform contract jobs, Rust 1.88, packaging/external archive and current pinned native integration.
+- 49249705899: 17/17 synthetic cells passed independent membership oracle, tests and Clippy. Artifact 16733905644. Quiet specialized +4.5% (paired ratio CI 1.041–1.047), generic neutral, no claim of zero regression.
+- 49249706159: complete requalification against published registry 0.4.0. 25K artifact 16733378160, 100K artifact 16734085107, both 24 cells parity. Standard 1M expanded to 12 cases per format; status outstanding when checkpoint prepared. 100K CBH material -2.7% and mirror -21.0% recovered original adverse cells. 25K CBH variation +1.2% (control overlaps). No cherry-picking; root and variation inconclusive cells remain in JSON.
+
+## Additional experiments
+
+- Paired dependency-only public native driver screen research/paired-downstream-execution. Initial cb8d537ec4bf5d6a09ff1e7fc54ebcc609c8ac23 run 49250068759 failed to compile generic prepared handle due to lifetime bound. Harness-only correction e32df0c4455436fb5e29733b9e345cd32f6cf182, run 49250534104 in progress. Current PlyByte release candidate and published ScidVault 0.2.0; Lichess 2015-11 verified source prefix, same physical databases across arms, actual counted pages, next page, sampled witnesses, count and prepared explorer. Native SCID is produced by the approved Tcl interface to official SCID at 4a0d935680980ef135db089d7292bac18f76b1ca, not a timed comparator in this run. Both Compact/Reference and certified/uncertified ScidVault are explicit modes. First screen 25K and 100K, not all-scale final qualification. Lock comparison rejects unrelated dependency changes. No benchmark claim until successful parity.
+- Work/allocator attribution research/execution-cost-attribution f698f4170383a02afdc9124723b97fa9a97a3c3b, run 49251016569. Diagnostic-only identical driver patch counts entered roots and successfully applied moves (including variations where walker visits them) in KernelSink, MainlineMembership and ReplaySink; independent allocator counts Rust alloc/alloc_zeroed/realloc calls and requested bytes during compilation and native query, excludes open and audit. These are not peak live allocations, do not include foreign allocator activity, and elapsed times from instrumented runs are deliberately discarded. Native annotation diagnostic counters may be absent. Exact membership count and digest parity required. 100K and 1M pending.
+
+## Upstream coordination update
+
+Agent 1 handoff bf70221c60505b6393fe04ad107110d934846028 docs/native-replay-research/DOWNSTREAM-HANDOFF.md. Exact integrated research pin 7de4c1703befeb6c92853ac1ccddc7d6c0912214; independent reachability branch 1a65d47740e5eb60fa82d1606f62a0edfc7921c1. Post-move fast event callback requires initial endpoint observation separately; do not rely on stale checkers/hash or infer a pre-move board from the post-board. The current common APIs use pre-move transition hints. Future diagnostic integration should consume validated MoveEvent mover, captured and resulting role for epoch updates (pawn move/capture/promotion), with rights compared from post-board. Preserve exact validation/admission cost, witness outgoing word and branch scope. Do not call the new fast admission or candidate library production-qualified.
+Agent 3 evidence d73eb007579fc2f8a9c92258dae168f17d5ff1f4, research/compact-index-audit. Adaptive memberships and cold/hot portfolio remain distinct from shared replay. Native planner should preserve exact posting and count fast paths; current shared candidate is dependency-only reference for downstream comparison, not a requirement to replace native implementations.
+
+Remaining: finish pending matrix and cost evidence; investigate quiet specialized loss; prove and measure event-driven post-move epoch consumer against checked/fused arms including certification; complete official SCID scope-matched comparison, full independent review and coordinated release. No assertion of final performance leadership.

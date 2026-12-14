@@ -1,0 +1,902 @@
+{
+  "job_id": 151508890676,
+  "source": "GitHub Actions job log summaries; raw artifacts remain in original run",
+  "rows": [
+    {
+      "format": "cbh",
+      "case": "root",
+      "signature": [
+        1000000,
+        "70eeb1e90366f6e5",
+        "ee84c614c72f801d2be6ceb19009cd7ee73a1332cd6ad5485a741c4424155a6d",
+        "1d0bfded394be5f0adec1f135d0d4a8dee93916b23285918fdf5839345775668"
+      ],
+      "median_ms": {
+        "A": 25.928466,
+        "A2": 26.192488,
+        "B": 26.488072
+      },
+      "p95_ms": {
+        "A": 26.879815,
+        "A2": 27.550922,
+        "B": 27.864835
+      },
+      "paired_A2_over_A_ci": [
+        0.974429623120546,
+        1.0625743150404656
+      ],
+      "paired_B_over_A_ci": [
+        1.0059874666776405,
+        1.0366453414950958
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 7561,
+        "A2": 7569,
+        "B": 5962
+      }
+    },
+    {
+      "format": "cbh",
+      "case": "opening",
+      "signature": [
+        559527,
+        "d69aa600a7114903",
+        "c641554f34140a2fdfc6137969fc2cc54d386858521fb7dab86f0a24fe830511",
+        "1c0e965b6084ebfaa6c470ac681dacfb8f2c2c41f05d3488867664c72a349da4"
+      ],
+      "median_ms": {
+        "A": 55.354557,
+        "A2": 55.517114,
+        "B": 55.214606
+      },
+      "p95_ms": {
+        "A": 56.005296,
+        "A2": 55.618422,
+        "B": 56.350455
+      },
+      "paired_A2_over_A_ci": [
+        0.9817471726245318,
+        1.008512967694953
+      ],
+      "paired_B_over_A_ci": [
+        0.9933411654497817,
+        1.0104841320394242
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 7113,
+        "A2": 7487,
+        "B": 7107
+      }
+    },
+    {
+      "format": "cbh",
+      "case": "material",
+      "signature": [
+        435004,
+        "7cc13081f8f1837f",
+        "0e2d31db5a2d107802381ea99a4693de1bd1d939af6f07e325d8eb2852bf9303",
+        "e88049cc7be823a4b2bda4848b6629169ae613eaa5e341b66b73629e5054ce48"
+      ],
+      "median_ms": {
+        "A": 1234.224021,
+        "A2": 1237.988488,
+        "B": 1196.230324
+      },
+      "p95_ms": {
+        "A": 1239.082568,
+        "A2": 1241.877094,
+        "B": 1201.687566
+      },
+      "paired_A2_over_A_ci": [
+        0.9993581467401391,
+        1.0062905874175623
+      ],
+      "paired_B_over_A_ci": [
+        0.9663896505559085,
+        0.9723477456315903
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 6929,
+        "A2": 7537,
+        "B": 7534
+      }
+    },
+    {
+      "format": "cbh",
+      "case": "fragment",
+      "signature": [
+        854406,
+        "0250f2c94380544f",
+        "36e180d87f895086caef3cb52f12813ebafa3259a320687cd561cac942250554",
+        "4fab9d2fe67406cd523553f0cde9f9e2e8711807e836466ff684f6f16ab6b67e"
+      ],
+      "median_ms": {
+        "A": 371.502498,
+        "A2": 372.691524,
+        "B": 313.294303
+      },
+      "p95_ms": {
+        "A": 375.528198,
+        "A2": 373.400985,
+        "B": 314.746738
+      },
+      "paired_A2_over_A_ci": [
+        0.9889270951631707,
+        1.0115930554891155
+      ],
+      "paired_B_over_A_ci": [
+        0.8328582718041324,
+        0.8492649798630746
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 9333,
+        "A2": 11029,
+        "B": 8690
+      }
+    },
+    {
+      "format": "cbh",
+      "case": "combined",
+      "signature": [
+        107462,
+        "86c385feeed0ce8a",
+        "83d683f159e34931d351e8837463eee97cf7e7cff79db6b49e17b57bcb764fd8",
+        "cfb4455339f1a8e21db599ccb7d658984e5c5ca04bfbda83fbe9c02170c39397"
+      ],
+      "median_ms": {
+        "A": 2465.483603,
+        "A2": 2469.301071,
+        "B": 2240.777892
+      },
+      "p95_ms": {
+        "A": 2472.738923,
+        "A2": 2478.000549,
+        "B": 2255.675625
+      },
+      "paired_A2_over_A_ci": [
+        0.9944963720700893,
+        1.0049285120159683
+      ],
+      "paired_B_over_A_ci": [
+        0.8981161623426267,
+        0.9147122846192708
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 9546,
+        "A2": 10969,
+        "B": 9854
+      }
+    },
+    {
+      "format": "cbh",
+      "case": "mirror",
+      "signature": [
+        2859,
+        "cd604da9a8ac3f04",
+        "915ca0b304ef836459589e76797f8cc46610c49b2be266e03b0a30a6d043f94c",
+        "6f56ef8d0b98affc09aaa27bc111e82829c9691edb8ca7352cf9efff4b614e87"
+      ],
+      "median_ms": {
+        "A": 2036.399087,
+        "A2": 2041.893794,
+        "B": 1599.978298
+      },
+      "p95_ms": {
+        "A": 2046.179697,
+        "A2": 2051.82444,
+        "B": 1608.9675
+      },
+      "paired_A2_over_A_ci": [
+        0.989471716304773,
+        1.009992842075264
+      ],
+      "paired_B_over_A_ci": [
+        0.7804530156082377,
+        0.7901042139879922
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 9628,
+        "A2": 11162,
+        "B": 9853
+      }
+    },
+    {
+      "format": "cbh",
+      "case": "variation",
+      "signature": [
+        559702,
+        "0ae827fb017fd2ce",
+        "39068708bc8566d69288423566f237afd245eb78260445d0cd1d4d079b522098",
+        "1c0e965b6084ebfaa6c470ac681dacfb8f2c2c41f05d3488867664c72a349da4"
+      ],
+      "median_ms": {
+        "A": 950.649139,
+        "A2": 952.803394,
+        "B": 949.720636
+      },
+      "p95_ms": {
+        "A": 962.309727,
+        "A2": 956.64273,
+        "B": 951.538485
+      },
+      "paired_A2_over_A_ci": [
+        0.9885785265475135,
+        1.0101795824615465
+      ],
+      "paired_B_over_A_ci": [
+        0.9888068864963266,
+        1.0013883505067678
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 6974,
+        "A2": 7918,
+        "B": 7055
+      }
+    },
+    {
+      "format": "cbh",
+      "case": "annotation",
+      "signature": [
+        537727,
+        "2d7b84b2a90f173f",
+        "e5ceab5aad37c435a824d747b1c02b16d114554220117cd4b4b8e71357d81c9f",
+        "1c0e965b6084ebfaa6c470ac681dacfb8f2c2c41f05d3488867664c72a349da4"
+      ],
+      "median_ms": {
+        "A": 139.895643,
+        "A2": 139.978517,
+        "B": 140.079656
+      },
+      "p95_ms": {
+        "A": 140.292281,
+        "A2": 140.430115,
+        "B": 141.928617
+      },
+      "paired_A2_over_A_ci": [
+        0.9983380543120044,
+        1.0085231629200766
+      ],
+      "paired_B_over_A_ci": [
+        0.9947501224180368,
+        1.0141088110987755
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 948562
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 948562
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 948562
+        }
+      },
+      "compile_median_ns": {
+        "A": 8701,
+        "A2": 8652,
+        "B": 9098
+      }
+    },
+    {
+      "format": "2cbh",
+      "case": "root",
+      "signature": [
+        1000000,
+        "70eeb1e90366f6e5",
+        "ee84c614c72f801d2be6ceb19009cd7ee73a1332cd6ad5485a741c4424155a6d",
+        "1d0bfded394be5f0adec1f135d0d4a8dee93916b23285918fdf5839345775668"
+      ],
+      "median_ms": {
+        "A": 48.31946,
+        "A2": 48.282725,
+        "B": 48.196443
+      },
+      "p95_ms": {
+        "A": 48.904564,
+        "A2": 49.798307,
+        "B": 48.943751
+      },
+      "paired_A2_over_A_ci": [
+        0.9817825182942026,
+        1.0408086304612072
+      ],
+      "paired_B_over_A_ci": [
+        0.9925806430268782,
+        1.0073289003967874
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 6815,
+        "A2": 7363,
+        "B": 8074
+      }
+    },
+    {
+      "format": "2cbh",
+      "case": "opening",
+      "signature": [
+        559527,
+        "d69aa600a7114903",
+        "c641554f34140a2fdfc6137969fc2cc54d386858521fb7dab86f0a24fe830511",
+        "1c0e965b6084ebfaa6c470ac681dacfb8f2c2c41f05d3488867664c72a349da4"
+      ],
+      "median_ms": {
+        "A": 70.775225,
+        "A2": 70.016787,
+        "B": 70.204215
+      },
+      "p95_ms": {
+        "A": 72.213509,
+        "A2": 70.687989,
+        "B": 70.722028
+      },
+      "paired_A2_over_A_ci": [
+        0.9788748667510396,
+        0.9928013980065843
+      ],
+      "paired_B_over_A_ci": [
+        0.9738000683500923,
+        0.9992483669250078
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 6843,
+        "A2": 6621,
+        "B": 7778
+      }
+    },
+    {
+      "format": "2cbh",
+      "case": "material",
+      "signature": [
+        435004,
+        "7cc13081f8f1837f",
+        "0e2d31db5a2d107802381ea99a4693de1bd1d939af6f07e325d8eb2852bf9303",
+        "e88049cc7be823a4b2bda4848b6629169ae613eaa5e341b66b73629e5054ce48"
+      ],
+      "median_ms": {
+        "A": 1101.042673,
+        "A2": 1101.867559,
+        "B": 1084.536222
+      },
+      "p95_ms": {
+        "A": 1108.1692,
+        "A2": 1106.044323,
+        "B": 1087.59855
+      },
+      "paired_A2_over_A_ci": [
+        0.9921795051912589,
+        1.0033824035221208
+      ],
+      "paired_B_over_A_ci": [
+        0.9786738541370757,
+        0.9872074949087827
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 7724,
+        "A2": 7442,
+        "B": 7571
+      }
+    },
+    {
+      "format": "2cbh",
+      "case": "fragment",
+      "signature": [
+        854406,
+        "0250f2c94380544f",
+        "36e180d87f895086caef3cb52f12813ebafa3259a320687cd561cac942250554",
+        "4fab9d2fe67406cd523553f0cde9f9e2e8711807e836466ff684f6f16ab6b67e"
+      ],
+      "median_ms": {
+        "A": 343.821984,
+        "A2": 345.810677,
+        "B": 293.718658
+      },
+      "p95_ms": {
+        "A": 347.616091,
+        "A2": 348.528844,
+        "B": 295.756733
+      },
+      "paired_A2_over_A_ci": [
+        0.9948062991134665,
+        1.0136898168791906
+      ],
+      "paired_B_over_A_ci": [
+        0.844868281983226,
+        0.8609110600529298
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 7823,
+        "A2": 7860,
+        "B": 8835
+      }
+    },
+    {
+      "format": "2cbh",
+      "case": "combined",
+      "signature": [
+        107462,
+        "86c385feeed0ce8a",
+        "83d683f159e34931d351e8837463eee97cf7e7cff79db6b49e17b57bcb764fd8",
+        "cfb4455339f1a8e21db599ccb7d658984e5c5ca04bfbda83fbe9c02170c39397"
+      ],
+      "median_ms": {
+        "A": 2238.319918,
+        "A2": 2240.161676,
+        "B": 2033.166321
+      },
+      "p95_ms": {
+        "A": 2245.106974,
+        "A2": 2258.307801,
+        "B": 2055.388526
+      },
+      "paired_A2_over_A_ci": [
+        0.9977972996132167,
+        1.0083308882032653
+      ],
+      "paired_B_over_A_ci": [
+        0.903196930759706,
+        0.9182729016844678
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 9085,
+        "A2": 9217,
+        "B": 8289
+      }
+    },
+    {
+      "format": "2cbh",
+      "case": "mirror",
+      "signature": [
+        2859,
+        "cd604da9a8ac3f04",
+        "915ca0b304ef836459589e76797f8cc46610c49b2be266e03b0a30a6d043f94c",
+        "6f56ef8d0b98affc09aaa27bc111e82829c9691edb8ca7352cf9efff4b614e87"
+      ],
+      "median_ms": {
+        "A": 1808.542255,
+        "A2": 1807.659355,
+        "B": 1385.039099
+      },
+      "p95_ms": {
+        "A": 1820.053455,
+        "A2": 1819.153522,
+        "B": 1389.637984
+      },
+      "paired_A2_over_A_ci": [
+        0.9918999631799276,
+        1.005064443191529
+      ],
+      "paired_B_over_A_ci": [
+        0.7581472525525104,
+        0.7698212503253308
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 8765,
+        "A2": 8899,
+        "B": 10015
+      }
+    },
+    {
+      "format": "2cbh",
+      "case": "variation",
+      "signature": [
+        559702,
+        "0ae827fb017fd2ce",
+        "39068708bc8566d69288423566f237afd245eb78260445d0cd1d4d079b522098",
+        "1c0e965b6084ebfaa6c470ac681dacfb8f2c2c41f05d3488867664c72a349da4"
+      ],
+      "median_ms": {
+        "A": 864.519334,
+        "A2": 866.433417,
+        "B": 856.932534
+      },
+      "p95_ms": {
+        "A": 868.321633,
+        "A2": 868.960791,
+        "B": 860.68571
+      },
+      "paired_A2_over_A_ci": [
+        0.998238234889493,
+        1.0041560863012646
+      ],
+      "paired_B_over_A_ci": [
+        0.9826173164848169,
+        0.995565600618482
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 1000000
+        }
+      },
+      "compile_median_ns": {
+        "A": 6726,
+        "A2": 6924,
+        "B": 5970
+      }
+    },
+    {
+      "format": "2cbh",
+      "case": "annotation",
+      "signature": [
+        548977,
+        "833e82c4b7e956a8",
+        "72abc9df3a20bf5fd08d597689f0ed885e4c772112b674903cd467608ff7ae65",
+        "1c0e965b6084ebfaa6c470ac681dacfb8f2c2c41f05d3488867664c72a349da4"
+      ],
+      "median_ms": {
+        "A": 170.231422,
+        "A2": 170.431646,
+        "B": 171.368425
+      },
+      "p95_ms": {
+        "A": 171.295745,
+        "A2": 171.843278,
+        "B": 172.162986
+      },
+      "paired_A2_over_A_ci": [
+        0.9969895574463918,
+        1.0073699571687174
+      ],
+      "paired_B_over_A_ci": [
+        0.9964161981956995,
+        1.0113466948540204
+      ],
+      "diagnostics": {
+        "A": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 975914
+        },
+        "A2": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 975914
+        },
+        "B": {
+          "eligible_headers": 1000000,
+          "header_accepted": 0,
+          "header_rejected": 0,
+          "summary_decided": 0,
+          "replayed_records": 975914
+        }
+      },
+      "compile_median_ns": {
+        "A": 6418,
+        "A2": 7060,
+        "B": 8378
+      }
+    }
+  ]
+}
