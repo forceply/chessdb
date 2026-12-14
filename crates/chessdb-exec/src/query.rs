@@ -3,6 +3,7 @@ use crate::matcher;
 use chessdb::query::*;
 use chessdb::text::{Needle, fold_into};
 use chessdb::{GameId, MoveNumbering, OccurrenceRef};
+use gigachess::move_event::{MoveAction, MoveEvent};
 use gigachess::{Board, Color, ReachSignature, Role, Variant};
 use std::collections::BTreeMap;
 /// Optional annotation evaluator for reference replay, not part of metadata views.
@@ -111,6 +112,22 @@ fn reach_transition_changes(board: &Board, word: u16) -> bool {
     board.piece_bb(us, Role::Pawn) & (1u64 << mv.from().index()) != 0
         || board.occ_color(us.other()) & (1u64 << mv.to().index()) != 0
 }
+// These facts are already available from the validated pre-move event.
+#[inline]
+fn event_changes(event: MoveEvent) -> (bool, bool) {
+    match event.action {
+        MoveAction::Null => (false, false),
+        MoveAction::Piece {
+            mover,
+            resulting_role,
+            captured,
+            ..
+        } => {
+            let counts = captured.is_some() || mover.role != resulting_role;
+            (counts, counts || mover.role == Role::Pawn)
+        }
+    }
+}
 /// Compiled, reusable exact-position probe for a native first-occurrence scan.
 /// Equality is always canonical; an impossibility proof is sufficient, never
 /// necessary. The caller owns continuation identity, cancellation and stream
@@ -170,6 +187,11 @@ impl ExactPositionProbeState<'_> {
     #[inline]
     pub fn advance_move(&mut self, before: &Board, word: u16) {
         self.recheck = reach_transition_changes(before, word);
+    }
+    /// Apply a validated transition event before observing its post-move board.
+    #[inline]
+    pub fn advance_event(&mut self, event: MoveEvent) {
+        self.recheck = event_changes(event).1;
     }
 }
 
@@ -329,6 +351,13 @@ struct MaterialEpochs {
     pawns: u64,
 }
 impl MaterialEpochs {
+    #[inline]
+    fn advance_event(&mut self, event: MoveEvent) {
+        let (counts, pawns) = event_changes(event);
+        self.counts += u64::from(counts);
+        self.pawns += u64::from(pawns);
+    }
+
     fn advance(&mut self, b: &Board, word: u16) {
         let m = gigachess::Move::from_word(word);
         if m.is_null() {
@@ -796,6 +825,20 @@ impl MainlineKernelState<'_> {
             Self::CombinedFragmentMaterial(s) => s.advance_move(before, word),
             Self::Exact(s) => s.advance_move(before, word),
             Self::Fragment(_) => {}
+        }
+    }
+    /// Apply exactly one validated event before observing the corresponding
+    /// post-move board. Do not also call advance_move for that transition.
+    /// The caller owns stream certification, start/branch identity and caches.
+    #[inline]
+    pub fn advance_event(&mut self, event: MoveEvent) {
+        match self {
+            Self::Material(s) if !s.done => s.epochs.advance_event(event),
+            Self::CombinedFragmentMaterial(s) if !s.done && !s.material_found => {
+                s.epochs.advance_event(event)
+            }
+            Self::Exact(s) if !s.done => s.full_recheck = event_changes(event).1,
+            _ => {}
         }
     }
     #[inline]
@@ -2107,6 +2150,21 @@ impl ReplayState<'_> {
             }
         }
     }
+    /// Post-move callback counterpart of advance_move for mainline ID
+    /// observation. The event must belong to the next contiguous transition.
+    /// Observe ply zero separately; do not use this to bypass validation,
+    /// terminal evaluation, cache requirements or variation traversal.
+    #[inline]
+    pub fn advance_event(&mut self, event: MoveEvent) {
+        if !self.variations {
+            if self.plan.has_material_bounds() {
+                self.material_epochs.advance_event(event);
+            }
+            if self.plan.has_exact_bounds {
+                self.exact_recheck = event_changes(event).1;
+            }
+        }
+    }
     #[inline]
     fn check_exact_epoch(&mut self, board: &Board, native: bool) -> bool {
         if native && !self.variations && self.plan.has_exact_bounds {
@@ -2971,6 +3029,113 @@ mod tests {
             .unwrap();
         board.play_checkered(mv).unwrap();
         mv.word()
+    }
+
+    #[test]
+    fn validated_events_match_special_move_probe_and_kernel_outcomes() {
+        use gigachess::{Move, fen::parse_fen};
+        let starts = [
+            Board::startpos(),
+            parse_fen("4k3/P7/8/3pP3/8/8/8/4K3 w - d6 0 22").unwrap(),
+            parse_fen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 17").unwrap(),
+            parse_fen("4k3/8/8/8/8/8/8/5KR1 w G - 12 40").unwrap(),
+            parse_fen("4k3/8/8/8/8/8/8/2RK4 w C - 12 40").unwrap(),
+        ];
+        let mut special = [false; 4];
+        for start in starts {
+            let mut moves = start.legal_moves().into_iter().collect::<Vec<_>>();
+            let mut passed = start;
+            if passed.play_checkered(Move::NULL).is_ok() {
+                moves.push(Move::NULL);
+            }
+            for mv in moves {
+                let mut after = start;
+                after.play_checkered(mv).unwrap();
+                let ev = MoveEvent::from_validated(&start, mv).unwrap();
+                match ev.action {
+                    MoveAction::Null => special[0] = true,
+                    MoveAction::Piece {
+                        mover,
+                        resulting_role,
+                        captured,
+                        castle_rook,
+                        ..
+                    } => {
+                        special[1] |= mover.role != resulting_role;
+                        special[2] |= captured.is_some_and(|p| mv.to().index() != p.square.index());
+                        special[3] |= castle_rook.is_some();
+                    }
+                }
+                let mut a = MaterialEpochs::default();
+                let mut b = MaterialEpochs::default();
+                a.advance(&start, mv.word());
+                b.advance_event(ev);
+                assert_eq!((a.counts, a.pawns), (b.counts, b.pawns));
+                let identity = ExactPosition::from_board(&after);
+                let probe = ExactPositionProbe::new(&identity);
+                let (mut pre, mut post) = (probe.state(), probe.state());
+                assert_eq!(pre.observe_board(&start), post.observe_board(&start));
+                pre.advance_move(&start, mv.word());
+                post.advance_event(ev);
+                assert_eq!(pre.observe_board(&after), ExactProbeResult::Match);
+                assert_eq!(post.observe_board(&after), ExactProbeResult::Match);
+                let w = Window::new(1, 100, 1, MoveNumbering::Relative, VariationScope::Mainline)
+                    .unwrap();
+                let q = Query::new(Expr::atom(RecordAtom::Exists(
+                    PositionSearch::new(Expr::atom(BoardAtom::Exact(identity)), w).unwrap(),
+                )));
+                let plan = ReplayPlan::new(&q, &Caps).unwrap();
+                let k = plan.mainline_kernel().unwrap();
+                let (mut pre, mut post) = (k.state(&start), k.state(&start));
+                pre.observe_board(&start, 0);
+                post.observe_board(&start, 0);
+                pre.advance_move(&start, mv.word());
+                post.advance_event(ev);
+                pre.observe_board(&after, 1);
+                post.observe_board(&after, 1);
+                assert_eq!((pre.done(), pre.found()), (post.done(), post.found()));
+                assert!(post.found());
+            }
+        }
+        assert_eq!(special, [true; 4], "all four special transitions exercised");
+    }
+
+    #[test]
+    fn validated_events_preserve_transition_epochs() {
+        use gigachess::Move;
+        let mut seed = 0x219cafedb991a307u64;
+        for _ in 0..64 {
+            let mut board = Board::startpos();
+            let mut a = MaterialEpochs::default();
+            let mut b = MaterialEpochs::default();
+            for _ in 0..96 {
+                let moves = board.legal_moves();
+                if moves.is_empty() {
+                    break;
+                }
+                for mv in moves.iter().copied() {
+                    let ev = MoveEvent::from_validated(&board, mv).unwrap();
+                    assert_eq!(
+                        reach_transition_changes(&board, mv.word()),
+                        event_changes(ev).1
+                    );
+                    let mut x = a;
+                    let mut y = b;
+                    x.advance(&board, mv.word());
+                    y.advance_event(ev);
+                    assert_eq!((x.counts, x.pawns), (y.counts, y.pawns));
+                }
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                let mv: Move = moves[(seed as usize) % moves.len()];
+                let ev = MoveEvent::from_validated(&board, mv).unwrap();
+                a.advance(&board, mv.word());
+                b.advance_event(ev);
+                board.play_checkered(mv).unwrap();
+                assert_eq!((a.counts, a.pawns), (b.counts, b.pawns));
+            }
+        }
     }
 
     #[test]
