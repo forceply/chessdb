@@ -1,7 +1,7 @@
-name: PlyByte verified pinned first-hit explorer isolation
+name: PlyByte verified uniform membership page research
 on:
   push:
-    branches: [research/plybyte-verified-explorer]
+    branches: [research/verified-uniform-page]
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,28 +51,29 @@ jobs:
         run: |
           set -euo pipefail
           d=plybyte/research/current-driver-bench
-          cp ci/plybyte-verified-explorer-worker.rs "$d/src/bin/verified_explorer.rs"
+          cp ci/plybyte-uniform-page-worker.rs "$d/src/bin/uniform_page.rs"
           printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> "$d/Cargo.toml"
-          cargo +1.97.1 build --release --manifest-path "$d/Cargo.toml" --bin verified_explorer --target-dir "$RUNNER_TEMP/target-a"
-          cp "$d/Cargo.lock" evidence/A.lock
-          cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin verified_explorer --target-dir "$RUNNER_TEMP/target-a2"
           python3 ci/plybyte-verified-explorer-patch.py plybyte
+          cargo +1.97.1 build --release --manifest-path "$d/Cargo.toml" --bin uniform_page --target-dir "$RUNNER_TEMP/target-a"
+          cp "$d/Cargo.lock" evidence/A.lock
+          cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin uniform_page --target-dir "$RUNNER_TEMP/target-a2"
+          python3 ci/plybyte-uniform-page-patch.py plybyte
           git -C plybyte diff -- crates/plybyte-native/src/unified_api.rs > evidence/adapter.patch
-          cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin verified_explorer --target-dir "$RUNNER_TEMP/target-b"
+          cargo +1.97.1 build --locked --release --manifest-path "$d/Cargo.toml" --bin uniform_page --target-dir "$RUNNER_TEMP/target-b"
           cmp "$d/Cargo.lock" evidence/A.lock
       - name: Import one native Compact fixture, all arms share exact physical payload
         run: |
           set -euo pipefail
           read -r stem games < <(python3 -c 'import json,os; m=json.load(open("corpus-source/scripts/bench-corpus/native-manifest.json"))["tiers"][os.environ["TIER"]]; print(m["stem"],m["games"])')
-          /usr/bin/time -v -o evidence/import-resource.txt "$RUNNER_TEMP/target-a/release/verified_explorer" build "$RUNNER_TEMP/compact.pb" "$RUNNER_TEMP/native/$stem.cbh" "$games" > evidence/import.json
+          /usr/bin/time -v -o evidence/import-resource.txt "$RUNNER_TEMP/target-a/release/uniform_page" build "$RUNNER_TEMP/compact.pb" "$RUNNER_TEMP/native/$stem.cbh" "$games" > evidence/import.json
           sha256sum "$RUNNER_TEMP/compact.pb" > evidence/physical-before.sha256
       - name: Verified and unverified parity, separate verification cost and pinned wall time
         run: |
           set -euo pipefail
-          python3 ci/plybyte-verified-explorer-screen.py --a "$RUNNER_TEMP/target-a/release/verified_explorer" --a2 "$RUNNER_TEMP/target-a2/release/verified_explorer" --b "$RUNNER_TEMP/target-b/release/verified_explorer" --db "$RUNNER_TEMP/compact.pb" --samples 5 --out evidence
+          python3 ci/plybyte-uniform-page-screen.py --a "$RUNNER_TEMP/target-a/release/uniform_page" --a2 "$RUNNER_TEMP/target-a2/release/uniform_page" --b "$RUNNER_TEMP/target-b/release/uniform_page" --db "$RUNNER_TEMP/compact.pb" --samples 10 --out evidence
           sha256sum -c evidence/physical-before.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: verified-plybyte-explorer-${{ matrix.tier }}
+          name: verified-uniform-page-${{ matrix.tier }}
           path: evidence/
