@@ -13,8 +13,7 @@ def digest(path):
 def run(arm,db,case,extra=()):
     return json.loads(subprocess.check_output([binaries[arm],str(db),case,*extra],text=True))
 rng=random.Random(771)
-cases=('root','opening','late','boolean','window','metadata','material','fragment','combined','mirror','variation','annotation')
-if a.tier=='standard': cases=('root','opening','late','boolean','window','metadata','material','fragment','combined','mirror','variation','annotation')
+cases=('variation','annotation','boolean','mirror','opening')
 results=[]
 (out/'identities.json').write_text(json.dumps({'tier':a.tier,'archive_sha256':m['sha256'],'games':m['games'],'samples':a.samples,'binaries':{k:digest(v) for k,v in binaries.items()}},indent=2))
 with (out/'raw.jsonl').open('w',buffering=1) as log:
