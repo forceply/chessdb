@@ -1,4 +1,4 @@
-name: ChessDB complete native membership qualification
+name: ChessDB million-game complete membership on exact candidate
 on:
   push:
     branches: [research/downstream-complete-membership]
@@ -13,11 +13,11 @@ env:
 jobs:
   downstream:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        games: [25000, 100000]
+        games: [1000000]
     env:
       GAMES: ${{ matrix.games }}
     steps:
@@ -36,19 +36,25 @@ jobs:
           ref: 689aedfc2c05d72fe569c0195e309b586d9c8fd4
           path: scidvault
           persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: forceply/chessdb
+          ref: 827672554c46df2da1b967b107f2c70c6e13e6f3
+          path: shared-candidate
+          persist-credentials: false
       - run: rustup toolchain install 1.97.1 --profile minimal
       - name: Compile three isolated arms from current native driver lock
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/corpus"
-          { git rev-parse HEAD; git -C plybyte rev-parse HEAD; git -C scidvault rev-parse HEAD; rustc +1.97.1 -vV; uname -a; lscpu; } > evidence/environment.txt
+          { git rev-parse HEAD; git -C plybyte rev-parse HEAD; git -C scidvault rev-parse HEAD; git -C shared-candidate rev-parse HEAD; rustc +1.97.1 -vV; uname -a; lscpu; } > evidence/environment.txt
           d=plybyte/research/current-driver-bench
           cp ci/downstream-execution-worker.rs "$d/src/bin/exec_research.rs"
           cp "$d/Cargo.lock" evidence/A.lock
           for arm in a a2; do
             cargo +1.97.1 build --release --locked --manifest-path "$d/Cargo.toml" --bin exec_research --target-dir "$RUNNER_TEMP/target-$arm"
           done
-          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" >> "$d/Cargo.toml"
+          printf '\n[patch.crates-io]\nchessdb = { path = "%s" }\nchessdb-exec = { path = "%s/crates/chessdb-exec" }\n' "$GITHUB_WORKSPACE/shared-candidate" "$GITHUB_WORKSPACE/shared-candidate" >> "$d/Cargo.toml"
           cargo +1.97.1 build --release --manifest-path "$d/Cargo.toml" --bin exec_research --target-dir "$RUNNER_TEMP/target-b"
           cp "$d/Cargo.lock" evidence/B.lock
           python3 - <<'PY'

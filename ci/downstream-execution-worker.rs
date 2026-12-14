@@ -242,7 +242,14 @@ fn main() {
         println!("{}", run(&db, 1, &a[3], audit));
     } else {
         assert!(mode == "compact" || mode == "reference");
-        let db = plybyte::NativeDatabase::open(path, Default::default()).unwrap();
+        let db = plybyte::NativeDatabase::open(
+            path,
+            plybyte::NativeOptions {
+                max_read_age: std::time::Duration::from_secs(900),
+                ..Default::default()
+            },
+        )
+        .unwrap();
         println!("{}", run(&db, 0, &a[3], audit));
     }
 }
