@@ -37,10 +37,6 @@ impl Masks {
         }
         m
     }
-
-    fn is_empty(&self) -> bool {
-        self.any == [0; 2] && self.pieces.iter().all(|p| *p == [0; 6])
-    }
 }
 
 const COLOURS: [Color; 2] = [Color::Black, Color::White];
@@ -53,48 +49,74 @@ const ROLES: [Role; 6] = [
     Role::King,
 ];
 
-/// A fragment in one orientation.
+/// Only non-empty selectors are retained. A query about one piece no
+/// longer inspects every color/role mask for every board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Check {
+    color: Color,
+    role: Option<Role>,
+    need: u64,
+    banned: u64,
+    alternatives: u64,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
 struct Oriented {
-    look_for: Masks,
-    or: Option<Masks>,
-    exclude: Masks,
+    checks: Box<[Check]>,
+    has_alternatives: bool,
 }
 
 impl Oriented {
     fn compile(look_for: Masks, or: Masks, exclude: Masks) -> Self {
+        let mut checks = Vec::new();
+        let mut add = |color, role, need, banned, alternatives| {
+            if need | banned | alternatives != 0 {
+                checks.push(Check {
+                    color,
+                    role,
+                    need,
+                    banned,
+                    alternatives,
+                });
+            }
+        };
+        for c in COLOURS {
+            let i = c.index();
+            add(c, None, look_for.any[i], exclude.any[i], or.any[i]);
+            for r in ROLES {
+                let j = r.index();
+                add(
+                    c,
+                    Some(r),
+                    look_for.pieces[i][j],
+                    exclude.pieces[i][j],
+                    or.pieces[i][j],
+                );
+            }
+        }
+        // Equality and ordering remain canonical. Put mandatory selectors
+        // first so alternative-only selectors can stop once one matches.
+        checks.sort_by_key(|c| c.need | c.banned == 0);
+        let has_alternatives = checks.iter().any(|c| c.alternatives != 0);
         Self {
-            look_for,
-            or: (!or.is_empty()).then_some(or),
-            exclude,
+            checks: checks.into_boxed_slice(),
+            has_alternatives,
         }
     }
     #[inline]
     fn holds(&self, board: &Board) -> bool {
-        let mut any_or = self.or.is_none();
-        for c in COLOURS {
-            let i = c.index();
-            let own = board.occ_color(c);
-            if own & self.look_for.any[i] != self.look_for.any[i] || own & self.exclude.any[i] != 0
-            {
+        let mut any_or = !self.has_alternatives;
+        for check in &self.checks {
+            if any_or && check.need | check.banned == 0 {
+                break;
+            }
+            let have = match check.role {
+                None => board.occ_color(check.color),
+                Some(role) => board.piece_bb(check.color, role),
+            };
+            if have & check.need != check.need || have & check.banned != 0 {
                 return false;
             }
-            if let Some(or) = &self.or {
-                any_or |= own & or.any[i] != 0;
-            }
-            for r in ROLES {
-                let j = r.index();
-                let (need, banned) = (self.look_for.pieces[i][j], self.exclude.pieces[i][j]);
-                let or_bits = self.or.as_ref().map_or(0, |o| o.pieces[i][j]);
-                if need | banned | or_bits == 0 {
-                    continue;
-                }
-                let have = board.piece_bb(c, r);
-                if have & need != need || have & banned != 0 {
-                    return false;
-                }
-                any_or |= have & or_bits != 0;
-            }
+            any_or |= have & check.alternatives != 0;
         }
         any_or
     }

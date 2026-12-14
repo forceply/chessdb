@@ -27,7 +27,7 @@ def ci_ratio(x,y):
 rng=random.Random(391)
 results=[]
 with (out/"raw.jsonl").open("w", buffering=1) as log:
-    for case in ("root","opening","late","quiet","boolean"):
+    for case in ("fragment_root","fragment_rare","fragment_mirror","fragment_dense"):
         oracle=run(a.a,"oracle",case)
         log.write(json.dumps({"arm":"oracle",**oracle})+"\n")
         for mode in (("generic",) if case == "boolean" else ("kernel","generic")):
