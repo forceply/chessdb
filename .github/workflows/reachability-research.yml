@@ -1,7 +1,7 @@
-name: ChessDB stronger shared reachability proof
+name: ChessDB reachability proof ablation
 on:
   push:
-    branches: [research/stronger-shared-reach-proof]
+    branches: [research/reach-proof-ablation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,7 +38,7 @@ jobs:
 
   paired-screen:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     needs: correctness
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -56,22 +56,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for arm in a a2; do
+          for arm in a a2 g; do
             git worktree add --detach "$RUNNER_TEMP/$arm" a5bde9e41d421e2302649bc95043bb60bfd3a5a3
             mkdir -p "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples"
             cp crates/chessdb-exec/examples/reachability_screen.rs "$RUNNER_TEMP/$arm/crates/chessdb-exec/examples/"
-            CARGO_TARGET_DIR="$RUNNER_TEMP/target-$arm" cargo +1.97.1 build --manifest-path "$RUNNER_TEMP/$arm/Cargo.toml" --locked -p chessdb-exec --release --example reachability_screen
+            if [[ "$arm" == g ]]; then
+              printf '\n[patch.crates-io]\ngigachess = { path = "%s/upstream" }\n' "$GITHUB_WORKSPACE" >> "$RUNNER_TEMP/$arm/Cargo.toml"
+              CARGO_TARGET_DIR="$RUNNER_TEMP/target-$arm" cargo +1.97.1 build --manifest-path "$RUNNER_TEMP/$arm/Cargo.toml" -p chessdb-exec --release --example reachability_screen
+            else
+              CARGO_TARGET_DIR="$RUNNER_TEMP/target-$arm" cargo +1.97.1 build --manifest-path "$RUNNER_TEMP/$arm/Cargo.toml" --locked -p chessdb-exec --release --example reachability_screen
+            fi
           done
+          CARGO_TARGET_DIR="$RUNNER_TEMP/target-r" cargo +1.97.1 build --locked -p chessdb-exec --release --example reachability_screen
           cp Cargo.lock "$RUNNER_TEMP/registry.lock"
           printf '\n[patch.crates-io]\ngigachess = { path = "%s/upstream" }\n' "$GITHUB_WORKSPACE" >> Cargo.toml
           CARGO_TARGET_DIR="$RUNNER_TEMP/target-b" cargo +1.97.1 build -p chessdb-exec --release --example reachability_screen
       - name: Run paired screen
         run: |
-          python3 ci/reachability-screen.py --a "$RUNNER_TEMP/target-a/release/examples/reachability_screen" --a2 "$RUNNER_TEMP/target-a2/release/examples/reachability_screen" --b "$RUNNER_TEMP/target-b/release/examples/reachability_screen" --out "$RUNNER_TEMP/reachability" --samples 30
+          python3 ci/reachability-screen.py --a "$RUNNER_TEMP/target-a/release/examples/reachability_screen" --a2 "$RUNNER_TEMP/target-a2/release/examples/reachability_screen" --b "$RUNNER_TEMP/target-b/release/examples/reachability_screen" --g "$RUNNER_TEMP/target-g/release/examples/reachability_screen" --r "$RUNNER_TEMP/target-r/release/examples/reachability_screen" --out "$RUNNER_TEMP/reachability" --samples 25
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: reachability-screen
+          name: reachability-proof-ablation
           path: |
             ${{ runner.temp }}/reachability/identities.json
             ${{ runner.temp }}/reachability/raw.jsonl
