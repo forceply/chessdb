@@ -1,7 +1,7 @@
 name: ChessDB additive event SPI native regression
 on:
   push:
-    branches: [research/event-spi-native-regression]
+    branches: [research/event-spi-native-regression-completed]
   workflow_dispatch:
 permissions:
   contents: read
