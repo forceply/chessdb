@@ -1,7 +1,7 @@
 name: Accepted execution and annotation consumer qualification
 on:
   push:
-    branches: [research/accepted-annotation-integration]
+    branches: [research/accepted-annotation-integration, qualification/combined-annotation-evidence-isolation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,25 +34,26 @@ jobs:
           RUSTUP_TOOLCHAIN: 1.97.1
         run: |
           set -euo pipefail
-          mkdir evidence
-          { git rev-parse HEAD; git -C consumer rev-parse HEAD; rustc -vV; } > evidence/identity.txt
-          cp consumer/Cargo.lock evidence/original.lock
+          evidence_dir="$RUNNER_TEMP/chessdb-combined-annotation-evidence"
+          mkdir "$evidence_dir"
+          { git rev-parse HEAD; git -C consumer rev-parse HEAD; rustc -vV; } > "$evidence_dir/identity.txt"
+          cp consumer/Cargo.lock "$evidence_dir/original.lock"
           python3 ci/qualify-combined-annotation.py "${{ matrix.name }}" consumer
-          git -C consumer diff > evidence/consumer.patch
+          git -C consumer diff > "$evidence_dir/consumer.patch"
           cd consumer
           cargo update --workspace
-          cargo metadata --locked --all-features --format-version 1 > ../evidence/metadata.json
-          python3 ../ci/verify-combined-annotation-lock.py ../evidence/original.lock Cargo.lock ../evidence/metadata.json
-          cp Cargo.lock ../evidence/consumer.lock
+          cargo metadata --locked --all-features --format-version 1 > "$evidence_dir/metadata.json"
+          python3 ../ci/verify-combined-annotation-lock.py "$evidence_dir/original.lock" Cargo.lock "$evidence_dir/metadata.json"
+          cp Cargo.lock "$evidence_dir/consumer.lock"
           if [ "${{ matrix.name }}" = cbvault ]; then
-            cargo test --locked -p cbvault-cli annotations::tests 2>&1 | tee ../evidence/notation.log
-            cargo test --locked -p cbvault --test query_annotations_shared --test query_position --test query_material_shared 2>&1 | tee ../evidence/native.log
+            cargo test --locked -p cbvault-cli annotations::tests 2>&1 | tee "$evidence_dir/notation.log"
+            cargo test --locked -p cbvault --test query_annotations_shared --test query_position --test query_material_shared 2>&1 | tee "$evidence_dir/native.log"
           else
-            cargo test --locked -p plybyte-core shared_symbol_adoption 2>&1 | tee ../evidence/notation.log
-            cargo test --locked -p plybyte --features native,cbvault,research --test canonical_native 2>&1 | tee ../evidence/native.log
+            cargo test --locked -p plybyte-core shared_symbol_adoption 2>&1 | tee "$evidence_dir/notation.log"
+            cargo test --locked -p plybyte --features native,cbvault,research --test canonical_native 2>&1 | tee "$evidence_dir/native.log"
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: combined-annotation-${{ matrix.name }}
-          path: evidence/
+          path: ${{ runner.temp }}/chessdb-combined-annotation-evidence/
