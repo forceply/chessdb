@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.4.0 — Native performance recovery and prepared opening explorer (candidate)
+## 0.5.0 — GigaChess 0.6.0, irreversible reachability epochs, and annotation query consolidation
+
+- Upgrade core dependency to published `gigachess 0.6.0` (`default-features = false`, SHA-256 `3b09ff077ebd66cddb3a28e73fc522fce514b41f7322c371d50dd74d60deca77`).
+- Integrate independently accepted execution and contributor annotation foundations (`b6749bc`):
+  - Irreversible reachability epoch pruning and active-lane execution with first-hit probe.
+  - Additive post-move event SPI across all special transition classes.
+  - Exact move-quality notation extraction and golden annotation page conformance checks.
+
+## 0.4.0 — Native performance recovery and prepared opening explorer (published)
 
 - Add optional owned, snapshot-bound prepared opening exploration (`Profile::PreparedOpeningExplorer`, `read::OpeningPreparationLimits`, `read::PreparedOpening`, `read::PreparedOpeningExplorer`), reusable checked storage (`chessdb_exec::query::{PreparedOpeningRows, PreparedOpeningRowsBuilder}`), and cross-session conformance checks (`chessdb_conformance::{GoldenPreparedOpening, check_prepared_opening}`).
 - Advance `SupportedProfile::experimental` standard profile revision to `0.4.0`.

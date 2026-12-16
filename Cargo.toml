@@ -1,6 +1,6 @@
 [package]
 name = "chessdb"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -15,7 +15,7 @@ categories = ["games", "algorithms", "data-structures"]
 include = ["/src/**", "/examples/**", "/tests/**", "/docs/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/NOTICE", "/README.md", "/CHANGELOG.md"]
 
 [dependencies]
-gigachess = { version = "0.5.1", default-features = false }
+gigachess = { version = "0.6.0", default-features = false }
 unicode-normalization = "0.1.26"
 serde = { version = "1", features = ["derive"], optional = true }
 

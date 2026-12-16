@@ -20,8 +20,8 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-GIGA_SHA = "76dab009047e4e852b204f230fa4eb25ac49e82c"
-GIGA_HASH = "22c969da2e614fc4d78290ac210ccd406aa9c7d739896bdca9e9d16819118c5c"
+GIGA_SHA = "a3059a2fa81316e9c7fec5fb15c30c68adf66e0c"
+GIGA_HASH = "3b09ff077ebd66cddb3a28e73fc522fce514b41f7322c371d50dd74d60deca77"
 
 def run(*args, cwd=ROOT, env=None):
     subprocess.run([str(a) for a in args], cwd=cwd, env=env, check=True)
@@ -180,7 +180,7 @@ def main():
         tree=capture("cargo","tree","-e","normal,build",cwd=consumer,env=env)
         (evidence/"core-tree.txt").write_text(tree)
         assert not re.search(r"rayon|crossbeam|chessdb-exec|chessdb-conformance",tree),tree
-        assert "gigachess v0.5.1" in tree,tree
+        assert "gigachess v0.6.0" in tree,tree
         # Install both optional packages by actual registry identity.
         with cargo.open("a") as f:f.write(f'chessdb-exec="={version}"\nchessdb-conformance="={version}"\n')
         with tarfile.open(payloads["chessdb-conformance",version]) as t:
