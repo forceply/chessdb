@@ -230,3 +230,56 @@ impl Demand {
         }
     }
 }
+
+/** Convert exactly one of the six standard PGN move-quality glyph spellings
+ * to its numeric annotation glyph (NAG). No whitespace, numeric tokens,
+ * evaluation symbols or aliases are accepted. */
+pub fn move_quality_nag(spelling: &str) -> Option<u16> {
+    match spelling {
+        "!" => Some(1),
+        "?" => Some(2),
+        "!!" => Some(3),
+        "??" => Some(4),
+        "!?" => Some(5),
+        "?!" => Some(6),
+        _ => None,
+    }
+}
+
+/// Render NAG 1 through 6 as the exact standard move-quality spelling.
+pub const fn move_quality_spelling(nag: u16) -> Option<&'static str> {
+    match nag {
+        1 => Some("!"),
+        2 => Some("?"),
+        3 => Some("!!"),
+        4 => Some("??"),
+        5 => Some("!?"),
+        6 => Some("?!"),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod move_quality_tests {
+    use super::*;
+    #[test]
+    fn exact_spelling_and_inverse() {
+        for (s, n) in [
+            ("!", 1),
+            ("?", 2),
+            ("!!", 3),
+            ("??", 4),
+            ("!?", 5),
+            ("?!", 6),
+        ] {
+            assert_eq!(move_quality_nag(s), Some(n));
+            assert_eq!(move_quality_spelling(n), Some(s));
+        }
+        for s in ["", " !", "! ", "!!!", "??!", "$1", "1", "=", "∞", "！", "⁇"] {
+            assert_eq!(move_quality_nag(s), None, "{s}");
+        }
+        for n in 0..=u16::MAX {
+            assert_eq!(move_quality_spelling(n).is_some(), (1..=6).contains(&n));
+        }
+    }
+}
