@@ -83,9 +83,23 @@ def patch_scid_manifest(path):
         tomllib.loads(text)
         path.write_text(text)
     else:
-        if "[patch.crates-io]" not in text:
-            text += "\n[patch.crates-io]\n"
-            path.write_text(text)
+        # ScidVault 0.2.0 is deliberately still on the previous published
+        # foundation. This is an explicit forward-compatibility probe on the
+        # disposable checkout, not a migration or edit of the released driver.
+        baseline = PINS["scidvault_registry_baseline"]
+        for name, old, new in [
+            ("chessdb", baseline["chessdb"], COMMON_VERSION),
+            ("chessdb-exec", baseline["chessdb"], COMMON_VERSION),
+            ("chessdb-conformance", baseline["chessdb"], COMMON_VERSION),
+            ("gigachess", baseline["gigachess"], PINS["gigachess"]),
+        ]:
+            assert source[name]["version"] == "=" + old, (name, source[name])
+            pattern = (r"(?m)^(" + re.escape(name) + r' = \{[^\n]*?version = ")='
+                       + re.escape(old) + r'(".*)$')
+            text, count = re.subn(pattern, lambda m: m[1] + "=" + new + m[2], text)
+            assert count == 1, (name, count)
+        tomllib.loads(text)
+        path.write_text(text)
         patch_manifest(path)
 
 def resolve(manifest):
@@ -100,6 +114,11 @@ def resolve(manifest):
     if execution:
         assert execution[0]["version"] == COMMON_VERSION
         assert pathlib.Path(execution[0]["manifest_path"]).resolve() == ROOT/"crates/chessdb-exec/Cargo.toml"
+    conformance = [p for p in meta["packages"] if p["name"] == "chessdb-conformance"]
+    assert len(conformance) <= 1, conformance
+    if conformance:
+        assert conformance[0]["version"] == COMMON_VERSION
+        assert pathlib.Path(conformance[0]["manifest_path"]).resolve() == ROOT/"crates/chessdb-conformance/Cargo.toml"
     gc = [p for p in meta["packages"] if p["name"]=="gigachess"]
     assert len(gc)==1 and gc[0]["version"]==PINS["gigachess"],gc
     if STAGED_GIGA is None:
@@ -125,7 +144,7 @@ def main():
         STAGED_GIGA=scratch/"gigachess"
         STAGED_GIGA.mkdir()
         run("git","init","-q",STAGED_GIGA)
-        run("git","-C",STAGED_GIGA,"fetch","--depth=1","https://github.com/itshak/gigachess-rs.git",PINS["gigachess_revision"])
+        run("git","-C",STAGED_GIGA,"fetch","--depth=1","https://github.com/forceply/gigachess-rs.git",PINS["gigachess_revision"])
         run("git","-C",STAGED_GIGA,"checkout","--detach","FETCH_HEAD")
         assert subprocess.check_output(["git","-C",str(STAGED_GIGA),"rev-parse","HEAD"],text=True).strip()==PINS["gigachess_revision"]
     cb = checkout("cbvault", scratch)
@@ -161,6 +180,7 @@ def main():
     run("cargo","test","--locked","--manifest-path",manifest,"--test","annotation_pair","--test","direct_native")
     run("cargo","test","--locked","--manifest-path",scid/"Cargo.toml","--all-features")
     (scratch/"receipt.json").write_text(json.dumps({"passed":True,"pins":PINS,"common_and_gigachess_ids":ids,
+        "scidvault_qualification":"disposable manifest forward-compatibility probe; no published driver migration",
         "registry_gigachess":STAGED_GIGA is None,"chessdb_revision":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()},indent=2)+"\n")
 
 if __name__ == "__main__":
