@@ -1,15 +1,28 @@
 <p align="center">
-  <img src="./assets/logo.png" width="220" alt="ChessDB logo — layered chess-data architecture" />
+  <img src="https://raw.githubusercontent.com/forceply/chessdb/main/assets/logo.png" width="220" alt="ChessDB logo" />
 </p>
 
-# ChessDB
+<h1 align="center">ChessDB</h1>
 
-[![CI](https://github.com/forceply/chessdb/actions/workflows/ci.yml/badge.svg)](https://github.com/forceply/chessdb/actions/workflows/ci.yml)
-[![crates.io](https://img.shields.io/crates/v/chessdb.svg)](https://crates.io/crates/chessdb)
-[![docs.rs](https://docs.rs/chessdb/badge.svg)](https://docs.rs/chessdb)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <strong>A storage-independent Rust API for chess databases.</strong><br />
+  Typed queries · precise game semantics · native execution primitives · driver conformance.
+</p>
 
-**The storage-independent Rust chess database API for the ForcePly ecosystem.**
+<p align="center">
+  <a href="https://github.com/forceply/chessdb/actions/workflows/ci.yml"><img src="https://github.com/forceply/chessdb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://crates.io/crates/chessdb"><img src="https://img.shields.io/crates/v/chessdb?style=flat-square&color=blue" alt="crates.io version"></a>
+  <a href="https://docs.rs/chessdb"><img src="https://img.shields.io/docsrs/chessdb?style=flat-square" alt="API documentation"></a>
+  <a href="https://github.com/forceply/chessdb/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://forceply.com/libraries/chessdb"><strong>Project website</strong></a> · <a href="https://forceply.com/developers">Developer recipes</a> · <a href="https://forceply.com/benchmarks">Benchmarks</a>
+</p>
+
+---
+
+The latest published contract family is [0.5.0](https://docs.rs/chessdb/0.5.0/chessdb/). The versioned 0.4 guides below remain historical; consult the matching API documentation for 0.5.0.
 
 ChessDB is the common Rust foundation for interoperable chess database
 readers and search engines. It defines typed queries, precise occurrence
@@ -19,19 +32,19 @@ while accepting the very same Rust query types.
 
 ## ForcePly ecosystem
 
-| Project | Responsibility |
-| --- | --- |
-| [GigaChess](https://github.com/itshak/gigachess-rs) | Board96, moves2, rules, legal moves, Chess960, geometry and static exchange evaluation |
-| **ChessDB** | Shared game identities, query semantics, matching, capabilities and execution contracts |
-| [CBVault](https://github.com/itshak/cbvault) | Native read-only ChessBase formats, decoding, search and opening books |
-| [PlyByte](https://github.com/forceply/plybyte) | Native transactional and reference database storage and search |
-| [ScidVault](https://github.com/forceply/scidvault) | Native SCID database driver (development; publication status is independent) |
+ChessDB defines the contracts; storage engines retain their own native execution.
 
-ChessDB depends on GigaChess, not on any database backend. Native backends can use ChessDB and GigaChess directly. There is no mandatory
-wrapper layer, dynamic dispatch, intermediate game conversion or database
-engine bundled into the crate.
+- [GigaChess Rust](https://github.com/forceply/gigachess-rs) — Shared chess rules, compact positions and moves2.
+- [CBVault](https://github.com/itshak/cbvault) — Read ChessBase databases, opening books and archives directly.
+- [ScidVault](https://github.com/forceply/scidvault) — Read SCID v3/v4/v5 and export fresh SI4 databases.
+- [PgnVault](https://github.com/forceply/pgnvault) — Parse, validate, stream and edit PGN; optional native ChessDB driver.
+- [PlyByte (experimental)](https://github.com/forceply/plybyte) — Writable transactional database engine; not yet published, with no stable format guarantee.
 
-## The 0.4 contract family
+ChessDB depends on GigaChess, not on any driver. There is no mandatory wrapper layer or intermediate conversion. Choose only the libraries you need. Each is independently distributed; check the compatibility matrix before combining different published Rust versions.
+
+[Explore ForcePly](https://forceply.com/libraries) · [Architecture and compatibility](https://forceply.com/developers#compatibility)
+
+## The 0.4 contract family (historical guide)
 
 The 0.4 architecture separates three independently selectable crates:
 
