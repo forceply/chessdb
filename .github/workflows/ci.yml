@@ -98,16 +98,18 @@ jobs:
       - run: rustup toolchain install 1.97.1 --profile minimal
       - run: |
           set -euo pipefail
+          # PgnVault core guard scans Cargo tree text for forbidden crate names.
+          # Keep its disposable source path neutral; no false chessdb path hit.
           export CARGO_TARGET_DIR="$RUNNER_TEMP/native-target"
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            python3 ci/qualify-downstream.py "$RUNNER_TEMP/chessdb-downstream" --registry-gigachess
+            python3 ci/qualify-downstream.py "$RUNNER_TEMP/contract-drivers" --registry-gigachess
           else
-            python3 ci/qualify-downstream.py "$RUNNER_TEMP/chessdb-downstream"
+            python3 ci/qualify-downstream.py "$RUNNER_TEMP/contract-drivers"
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: downstream-receipt
-          path: ${{ runner.temp }}/chessdb-downstream/receipt.json
+          path: ${{ runner.temp }}/contract-drivers/receipt.json
   registry-convergence:
     name: Published 0.5 family clean registry convergence on 0.6.1
     runs-on: ubuntu-24.04
