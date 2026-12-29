@@ -85,7 +85,7 @@ jobs:
             target/package/receipt.json
   downstream:
     if: github.ref != 'refs/heads/research/accepted-annotation-integration'
-    name: Current pinned CBVault, PlyByte and ScidVault integration
+    name: Current published CBVault, PlyByte, ScidVault and PgnVault integration (driver pins)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -108,4 +108,67 @@ jobs:
         with:
           name: downstream-receipt
           path: ${{ runner.temp }}/chessdb-downstream/receipt.json
-  # Versioned 0.3 publication is handled by publish-foundation.yml.
+  registry-convergence:
+    name: Published 0.5 family clean registry convergence on 0.6.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        rust: ["1.88.0", "1.97.1"]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal
+      - name: Verify exact workspace lock and clean registry-only external consumer
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import tomllib
+          rows=[r for r in tomllib.load(open("Cargo.lock","rb"))["package"] if r["name"]=="gigachess"]
+          assert len(rows)==1 and rows[0]["version"]=="0.6.1" and rows[0]["checksum"]=="5f9ff3718e0c56f3d515cf0902da08e223bf465470cbab7373160b65adad9e7f",rows
+          PY
+          root=$PWD; mkdir -p "$RUNNER_TEMP/chessdb-registry/src"
+          cd "$RUNNER_TEMP/chessdb-registry"
+          cat > Cargo.toml <<'MANIFEST'
+          [package]
+          name = "chessdb-registry-convergence"
+          version = "0.0.0"
+          edition = "2024"
+          rust-version = "1.88"
+          [dependencies]
+          chessdb = "=0.5.0"
+          chessdb-exec = "=0.5.0"
+          chessdb-conformance = "=0.5.0"
+          MANIFEST
+          cp "$root/examples/typed_query.rs" src/main.rs
+          cargo generate-lockfile
+          python3 - <<'PY'
+          import tomllib
+          wanted={
+            "gigachess":("0.6.1","5f9ff3718e0c56f3d515cf0902da08e223bf465470cbab7373160b65adad9e7f"),
+            "chessdb":("0.5.0","24e2f57de6b29ffaa7cb43b5bca9afb8718a28c8cc5dbad07f354d1e3bb84682"),
+            "chessdb-exec":("0.5.0","7fd47a9470be60814ac747e17b1b5e9159c1db768ea7efa244cede871b01855a"),
+            "chessdb-conformance":("0.5.0","1ef69a871808918c4cbe0e649ad4010666a0bbf509579be7f9f5565f4b48362c")
+          }
+          rows=tomllib.load(open("Cargo.lock","rb"))["package"]
+          for name,(version,checksum) in wanted.items():
+            r=[x for x in rows if x["name"]==name]
+            assert len(r)==1 and r[0]["version"]==version and r[0]["checksum"]==checksum and r[0]["source"].startswith("registry+"),(name,r)
+          PY
+          cargo run --locked --release
+          cp "$root/crates/chessdb-conformance/examples/minimal_driver.rs" src/main.rs
+          cargo run --locked --release
+          cargo tree --locked -i gigachess > tree.txt
+          rustc -V > rustc.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: registry-convergence-${{ matrix.rust }}
+          path: |
+            ${{ runner.temp }}/chessdb-registry/Cargo.lock
+            ${{ runner.temp }}/chessdb-registry/tree.txt
+            ${{ runner.temp }}/chessdb-registry/rustc.txt
+  # Versioned publication is handled by publish-foundation.yml.

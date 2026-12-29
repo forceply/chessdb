@@ -1,8 +1,13 @@
 {
-  "cbvault": "1833ee88e2c6ceab53e8ad470e2fe2abadc0e4a9",
-  "plybyte": "144ceb4d46cb33a58144737b9460dc2b31a4d612",
-  "gigachess": "0.5.1",
-  "gigachess_revision": "76dab009047e4e852b204f230fa4eb25ac49e82c",
-  "common_baseline": "e129543eaa1038871066cfd609203b9af9990a0f",
-  "scidvault": "689aedfc2c05d72fe569c0195e309b586d9c8fd4"
+  "cbvault": "08fa0cf8f1d7eaada9ae72ccc33d017c790daeac",
+  "plybyte": "da84f5590278d0792b5e335bf960f4269cb5936f",
+  "scidvault": "9247fbd815bf5724dac5075be89b1d36fabe5253",
+  "pgnvault": "9e63e018fe5be55bae7132c815b9a9462a278155",
+  "gigachess": "0.6.0",
+  "gigachess_revision": "a3059a2fa81316e9c7fec5fb15c30c68adf66e0c",
+  "gigachess_archive_sha256": "3b09ff077ebd66cddb3a28e73fc522fce514b41f7322c371d50dd74d60deca77",
+  "workspace_gigachess": "0.6.1",
+  "workspace_gigachess_archive_sha256": "5f9ff3718e0c56f3d515cf0902da08e223bf465470cbab7373160b65adad9e7f",
+  "common_baseline": "2a74b52f05875c183d76fad8fdcc6e0647fd59b0",
+  "qualification_note": "Published driver sources currently pin GigaChess 0.6.0 exactly; root ChessDB workspace and fresh published 0.5.0 family registry consumers converge on 0.6.1. Update pinned driver releases in lockstep once new actual registry versions are available."
 }

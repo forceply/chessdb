@@ -24,7 +24,7 @@ def checkout(name, scratch):
     dst = scratch / name
     dst.mkdir()
     run("git", "init", "-q", dst)
-    run("git", "-C", dst, "fetch", "--depth=1", "https://github.com/" + ("forceply/" if name in ("plybyte", "scidvault") else "itshak/") + name + ".git", PINS[name])
+    run("git", "-C", dst, "fetch", "--depth=1", "https://github.com/" + ("itshak/" if name == "cbvault" else "forceply/") + name + ".git", PINS[name])
     run("git", "-C", dst, "checkout", "--detach", "FETCH_HEAD")
     assert subprocess.check_output(["git", "-C", str(dst), "rev-parse", "HEAD"], text=True).strip() == PINS[name]
     return dst
@@ -100,10 +100,18 @@ def resolve(manifest):
     if execution:
         assert execution[0]["version"] == COMMON_VERSION
         assert pathlib.Path(execution[0]["manifest_path"]).resolve() == ROOT/"crates/chessdb-exec/Cargo.toml"
+    conformance = [p for p in meta["packages"] if p["name"] == "chessdb-conformance"]
+    assert len(conformance) <= 1, conformance
+    if conformance:
+        assert conformance[0]["version"] == COMMON_VERSION
+        assert pathlib.Path(conformance[0]["manifest_path"]).resolve() == ROOT/"crates/chessdb-conformance/Cargo.toml"
     gc = [p for p in meta["packages"] if p["name"]=="gigachess"]
     assert len(gc)==1 and gc[0]["version"]==PINS["gigachess"],gc
     if STAGED_GIGA is None:
         assert gc[0]["source"]=="registry+https://github.com/rust-lang/crates.io-index"
+        lock = tomllib.loads((pathlib.Path(manifest).parent/"Cargo.lock").read_text())["package"]
+        locked = [p for p in lock if p["name"]=="gigachess"]
+        assert len(locked)==1 and locked[0]["version"]==PINS["gigachess"] and locked[0]["checksum"]==PINS["gigachess_archive_sha256"],locked
     else:
         assert pathlib.Path(gc[0]["manifest_path"]).resolve()==STAGED_GIGA/"Cargo.toml"
     return common[0]["id"], gc[0]["id"]
@@ -125,13 +133,15 @@ def main():
         STAGED_GIGA=scratch/"gigachess"
         STAGED_GIGA.mkdir()
         run("git","init","-q",STAGED_GIGA)
-        run("git","-C",STAGED_GIGA,"fetch","--depth=1","https://github.com/itshak/gigachess-rs.git",PINS["gigachess_revision"])
+        run("git","-C",STAGED_GIGA,"fetch","--depth=1","https://github.com/forceply/gigachess-rs.git",PINS["gigachess_revision"])
         run("git","-C",STAGED_GIGA,"checkout","--detach","FETCH_HEAD")
         assert subprocess.check_output(["git","-C",str(STAGED_GIGA),"rev-parse","HEAD"],text=True).strip()==PINS["gigachess_revision"]
     cb = checkout("cbvault", scratch)
     pb = checkout("plybyte", scratch)
     scid = checkout("scidvault", scratch)
+    pgn = checkout("pgnvault", scratch)
     patch_scid_manifest(scid/"Cargo.toml")
+    patch_manifest(pgn/"Cargo.toml")
     # Use the exact current common checkout and the coordinated native revisions.
     # Fixtures are private to the test workspace and must share the same source.
     patch_manifest(cb/"Cargo.toml")
@@ -149,6 +159,7 @@ def main():
         "plybyte": resolve(pb/"Cargo.toml"),
         "paired": resolve(manifest),
         "scidvault": resolve(scid/"Cargo.toml"),
+        "pgnvault": resolve(pgn/"Cargo.toml"),
     }
     assert len(set(ids.values())) == 1, ids
     if a.resolve_only:
@@ -160,8 +171,9 @@ def main():
         "--features","native,cbvault,research","--test","native_preview","--test","canonical_native")
     run("cargo","test","--locked","--manifest-path",manifest,"--test","annotation_pair","--test","direct_native")
     run("cargo","test","--locked","--manifest-path",scid/"Cargo.toml","--all-features")
+    run("cargo","test","--locked","--manifest-path",pgn/"Cargo.toml","--workspace","--all-features")
     (scratch/"receipt.json").write_text(json.dumps({"passed":True,"pins":PINS,"common_and_gigachess_ids":ids,
-        "registry_gigachess":STAGED_GIGA is None,"chessdb_revision":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()},indent=2)+"\n")
+        "registry_gigachess":STAGED_GIGA is None,"scope":PINS["qualification_note"],"chessdb_revision":subprocess.check_output(["git","-C",str(ROOT),"rev-parse","HEAD"],text=True).strip()},indent=2)+"\n")
 
 if __name__ == "__main__":
     main()

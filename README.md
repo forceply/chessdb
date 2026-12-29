@@ -57,30 +57,32 @@ The 0.4 architecture separates three independently selectable crates:
 Core does not depend on either other crate. Native consumers use their own
 execution or opt into the reusable algorithms. Existing 0.2.0 and 0.3.0 users must use their version-matched documentation.
 
-## Installation (0.4)
+## Installation (0.5)
 
-Use the version-matched 0.4 contract family from crates.io (see [releases](https://github.com/forceply/chessdb/releases) for availability):
+Use the version-matched 0.5 contract family from crates.io (see [releases](https://github.com/forceply/chessdb/releases) for availability):
 
 ```toml
 [dependencies]
-chessdb = "0.4.0"
+chessdb = "0.5.0"
 # Optional native execution helpers:
-# chessdb-exec = "0.4.0"
+# chessdb-exec = "0.5.0"
 
 [dev-dependencies]
 # Optional independent conformance checks:
-# chessdb-conformance = "0.4.0"
+# chessdb-conformance = "0.5.0"
 ```
 
-The 0.4 API advances the experimental pre-1.0 contract from published 0.3.0. No compatibility
-aliases are provided. The 0.4 packages use
-GigaChess 0.5.1 with default features disabled in the common contract.
-The 0.4 packages are qualified as a coordinated family; a driver must
-independently qualify its adoption of the new API.
+The 0.5 API advances the experimental pre-1.0 contract. The published 0.5.0 family uses
+GigaChess ^0.6.0 with default features disabled in the common contract. Fresh
+compatible resolution selects GigaChess 0.6.1; existing applications pinned to
+0.6.0 must update their lock/pins together with their native drivers. The
+workspace lock uses 0.6.1; older currently published drivers retain their
+explicit 0.6.0 pin until their own qualified releases. No new ChessDB release
+is required for the semver-compatible GigaChess patch.
 
-## Quick start (0.4 contract)
+## Quick start (0.5 contract)
 
-This example targets the 0.4 contract, not earlier 0.x APIs.
+This example targets the 0.5 contract, not earlier 0.x APIs.
 For the published release, use the documentation at the matching release tag.
 
 Build a typed record query combining rating and annotation constraints.
