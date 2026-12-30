@@ -3,7 +3,7 @@
 // corrections and bitboard optimization by Alexey Streltsov.
 // Extracted from cbvault 252ea14d50392a7daf08a700238a60d17b584730; see LICENSE.
 //! Compiled material matching and conservative bounds.
-use chessdb::material::{Count, MaterialCondition, PawnFlags};
+use chessdb::material::{Count, MaterialCondition, PawnFlags, TABLEBASE_MEN};
 use chessdb::query::QueryError;
 use gigachess::{Board, Color, Role};
 /// Conservative all-position count and square coverage. Never establishes membership.
@@ -34,8 +34,10 @@ impl MaterialBounds {
     }
 }
 const FILE_A: u64 = 0x0101_0101_0101_0101;
-const QUEEN_SIDE: u64 = 0x0f0f_0f0f_0f0f_0f0f;
-const KING_SIDE: u64 = !QUEEN_SIDE;
+/// Files a-c.
+const QUEEN_WING: u64 = 0x0707_0707_0707_0707;
+/// Files f-h.
+const KING_WING: u64 = 0xe0e0_e0e0_e0e0_e0e0;
 const DARK: u64 = 0xaa55_aa55_aa55_aa55;
 /// Index of a colour in the per-side arrays: White 0, Black 1.
 const W: usize = 0;
@@ -83,25 +85,59 @@ fn pawn_attacks(pawns: u64, white: bool) -> u64 {
     }
 }
 
+/// The squares with a pawn of `pawns` strictly ahead on their file, seen by the
+/// side that moves north when `white`.
+#[inline]
+fn behind(pawns: u64, white: bool) -> u64 {
+    fill_files(if white { pawns >> 8 } else { pawns << 8 }, !white)
+}
+
+/// The whole files of `pawns`.
+#[inline]
+fn whole_files(pawns: u64) -> u64 {
+    fill_files(pawns, true) | fill_files(pawns, false)
+}
+
+/// Whether two or more pawns stand one per file, on files without a gap.
+#[inline]
+fn one_chain(pawns: u64) -> bool {
+    let files = u16::from(files(pawns));
+    let lowest = files & files.wrapping_neg();
+    pawns.count_ones() >= 2
+        && pawns.count_ones() == files.count_ones()
+        && (files + lowest) & files == 0
+}
+
+/// How many white pawns face a black one with neither able to capture a pawn.
+/// Pawn captures are mutual: a pawn attacked by a pawn also attacks it.
+#[inline]
+fn locked_pawns(white: u64, black: u64) -> u32 {
+    let free_to_take = |own: u64, enemy: u64, enemy_white| own & pawn_attacks(enemy, enemy_white);
+    let still_white = white & !free_to_take(white, black, false);
+    let still_black = black & !free_to_take(black, white, true);
+    (still_white & (still_black >> 8)).count_ones()
+}
+
 /// Evaluate only requested pawn facts, with board-wide bit operations.
 /// Geometry is independently checked against a square-coordinate oracle.
 #[inline]
 fn pawn_flags_hold(own: u64, enemy: u64, white: bool, flags: &PawnFlags) -> bool {
-    let own_files = files(own);
     if let Some(want) = flags.doubled
-        && (own.count_ones() > own_files.count_ones()) != want
+        && (own.count_ones() > files(own).count_ones()) != want
     {
         return false;
     }
-    if flags.connected.is_some() || flags.isolated.is_some() {
-        let adjacent = (own_files << 1) | (own_files >> 1);
-        if flags
-            .connected
-            .is_some_and(|want| want != (own_files & adjacent != 0))
-            || flags
-                .isolated
-                .is_some_and(|want| want != (own_files & !adjacent != 0))
-        {
+    if let Some(want) = flags.connected
+        && (own.count_ones() < 2 || one_chain(own) != want)
+    {
+        return false;
+    }
+    if let Some(want) = flags.isolated {
+        // An enemy pawn on the square in front does not count: move the enemy
+        // pawns one rank nearer before looking ahead.
+        let nearer = if white { enemy >> 8 } else { enemy << 8 };
+        let alone = own & !neighbours(whole_files(own));
+        if (alone & !behind(nearer, white) != 0) != want {
             return false;
         }
     }
@@ -109,19 +145,18 @@ fn pawn_flags_hold(own: u64, enemy: u64, white: bool, flags: &PawnFlags) -> bool
         // For White, enemy pawns strictly north of us exclude our square;
         // project enemy pawns south, then include adjacent files. Reverse
         // the directions for Black. The first shift excludes equal ranks.
-        let ahead = if white { enemy >> 8 } else { enemy << 8 };
-        let blocked = fill_files(ahead, !white);
+        let blocked = behind(enemy, white);
         if (own & !(blocked | neighbours(blocked)) != 0) != want {
             return false;
         }
     }
     if let Some(want) = flags.backward {
-        // A neighbouring friendly pawn on the same rank or behind may
-        // defend us. Project that support forward, excluding our own file.
-        let support = neighbours(fill_files(own, white));
-        let attacks = pawn_attacks(enemy, !white);
-        let attacked_stop = if white { attacks >> 8 } else { attacks << 8 };
-        if (own & !support & attacked_stop != 0) != want {
+        // Only the front pawn of each file counts, for us and the neighbours.
+        // A neighbour beside or behind may defend us: project it forward.
+        let front = own & !behind(own, white);
+        let support = neighbours(fill_files(front, white));
+        let backward = front & neighbours(whole_files(own)) & !support & !whole_files(enemy);
+        if (backward != 0) != want {
             return false;
         }
     }
@@ -170,6 +205,8 @@ impl Material {
         self.shapes
             || q.good_bishop
             || q.bad_bishop
+            || q.blocked
+            || q.not_blocked
             || q.symmetric
             || q.not_symmetric
             || q.one_wing
@@ -248,6 +285,18 @@ impl Material {
                 return false;
             }
         }
+        if q.blocked || q.not_blocked {
+            let locked = locked_pawns(pawns[W], pawns[B]);
+            let others = pawns.map(|p| p.count_ones() - locked);
+            let ok = if q.blocked {
+                locked != 0 && others.contains(&0)
+            } else {
+                locked == 0 || others.iter().all(|&n| n > locked)
+            };
+            if !ok {
+                return false;
+            }
+        }
         if q.symmetric || q.not_symmetric {
             let symmetric = (0..8).all(|f| {
                 let column = FILE_A << f;
@@ -259,8 +308,8 @@ impl Material {
         }
         if q.both_wings || q.one_wing {
             let all = pawns[W] | pawns[B];
-            let both = all & QUEEN_SIDE != 0 && all & KING_SIDE != 0;
-            if (q.both_wings && !both) || (q.one_wing && (all == 0 || both)) {
+            let both = all & QUEEN_WING != 0 && all & KING_WING != 0;
+            if both != q.both_wings {
                 return false;
             }
         }
@@ -279,7 +328,8 @@ impl Material {
     }
 }
 
-/// Whether one of `bishops` is good / bad, by the majority rule of the help.
+/// Whether one of `bishops` is good / bad: which square colour carries more
+/// enemy pawns, own pawns on the favoured colour weighing two against it.
 fn bishop_kinds(bishops: u64, own: u64, enemy: u64) -> (bool, bool) {
     let mut good = false;
     let mut bad = false;
@@ -287,12 +337,10 @@ fn bishop_kinds(bishops: u64, own: u64, enemy: u64) -> (bool, bool) {
         if bishops & colour == 0 {
             continue;
         }
-        let (own_on, own_n) = ((own & colour).count_ones(), own.count_ones());
-        let (enemy_on, enemy_n) = ((enemy & colour).count_ones(), enemy.count_ones());
-        // A strict majority of own pawns off / on the bishop's colour, and of
-        // the enemy's on / off it.
-        good |= 2 * (own_n - own_on) > own_n && 2 * enemy_on > enemy_n;
-        bad |= 2 * own_on > own_n && 2 * (enemy_n - enemy_on) > enemy_n;
+        let on = |pawns: u64| (pawns & colour).count_ones();
+        let off = |pawns: u64| (pawns & !colour).count_ones();
+        good |= on(enemy) > off(enemy) + 2 * on(own);
+        bad |= off(enemy) > on(enemy) + 2 * off(own);
     }
     (good, bad)
 }
@@ -300,6 +348,9 @@ fn bishop_kinds(bishops: u64, own: u64, enemy: u64) -> (bool, bool) {
 impl Material {
     #[inline]
     pub fn holds(&self, board: &Board) -> bool {
+        if self.query.tablebases && board.occupied().count_ones() > TABLEBASE_MEN {
+            return false;
+        }
         let counts = [counts(board, Color::White), counts(board, Color::Black)];
         let matches = |us: usize| {
             if !self.count_boxes(us, &counts) {
@@ -353,16 +404,18 @@ impl Material {
                 }
             }
             // A positive pawn predicate implies at least one pawn;
-            // doubled/connected imply at least two. Nothing is inferred
-            // from an uncertain negative pawn property.
+            // doubled, backward and either form of connected at least two.
+            // Nothing else is inferred from a negative pawn property.
             let pawns = |side: usize, f: PawnFlags| {
-                let need = if f.doubled == Some(true) || f.connected == Some(true) {
-                    2
-                } else if [f.passed, f.isolated, f.backward].contains(&Some(true)) {
-                    1
-                } else {
-                    0
-                };
+                let need =
+                    if f.doubled == Some(true) || f.backward == Some(true) || f.connected.is_some()
+                    {
+                        2
+                    } else if [f.passed, f.isolated].contains(&Some(true)) {
+                        1
+                    } else {
+                        0
+                    };
                 b.max[side * 6] >= need
             };
             pawns(us, q.white.pawn_flags) && pawns(1 - us, q.black.pawn_flags)
@@ -389,19 +442,26 @@ impl Material {
                 return false;
             }
         }
+        // A good or bad bishop needs an enemy pawn; own pawns are optional.
         if (q.good_bishop || q.bad_bishop)
-            && (b.max[0] == 0 || b.max[6] == 0 || b.max[2] + b.max[8] == 0)
+            && (b.max[2] == 0 || b.max[6] == 0)
+            && (b.max[8] == 0 || b.max[0] == 0)
         {
             return false;
         }
+        if q.tablebases && b.min.iter().map(|&n| i32::from(n)).sum::<i32>() > TABLEBASE_MEN as i32 {
+            return false;
+        }
+        if q.blocked && b.ever[0] & (b.ever[6] >> 8) == 0 {
+            return false;
+        }
         let pawns = b.ever[0] | b.ever[6];
-        const LEFT: u64 = 0x0f0f_0f0f_0f0f_0f0f;
-        if q.both_wings && (pawns & LEFT == 0 || pawns & !LEFT == 0) {
+        if q.both_wings && (pawns & QUEEN_WING == 0 || pawns & KING_WING == 0) {
             return false;
         }
         if q.one_wing {
             let a = b.always[0] | b.always[6];
-            if pawns == 0 || a & LEFT != 0 && a & !LEFT != 0 {
+            if a & QUEEN_WING != 0 && a & KING_WING != 0 {
                 return false;
             }
         }
@@ -552,7 +612,7 @@ mod tests {
             }),
             "4k3/8/8/8/8/8/PP6/4K3 w - - 0 1"
         ));
-        // d3 behind c4 and e4, d4 attacked by the black pawn on c5: backward.
+        // d3 behind c4 and e4, no black pawn on its file: backward.
         let backward = "4k3/8/8/2p5/2P1P3/3P4/8/4K3 w - - 0 1";
         assert!(holds(
             &side(PawnFlags {
@@ -643,17 +703,32 @@ mod tests {
             let enemy = squares(enemy);
             let d = if white { 1 } else { -1 };
             let mut out = [false; 5];
+            let on = |set: &[(i32, i32)], f: i32| set.iter().any(|&(x, _)| x == f);
+            // The most advanced pawn of a file, by relative rank.
+            let front = |f: i32| {
+                own.iter()
+                    .filter(|&&(x, _)| x == f)
+                    .map(|&(_, y)| d * y)
+                    .max()
+            };
+            let mut columns: Vec<i32> = own.iter().map(|&(x, _)| x).collect();
+            columns.sort_unstable();
+            out[2] = columns.windows(2).all(|w| w[1] == w[0] + 1);
             for &(f, r) in &own {
                 let adjacent = |x: i32| (x - f).abs() == 1;
-                let connected = own.iter().any(|&(x, _)| adjacent(x));
+                let alone = !own.iter().any(|&(x, _)| adjacent(x));
                 out[0] |= own.iter().filter(|&&(x, _)| x == f).count() > 1;
                 out[1] |= !enemy
                     .iter()
                     .any(|&(x, y)| (x - f).abs() <= 1 && d * (y - r) > 0);
-                out[2] |= connected;
-                out[3] |= !connected;
-                out[4] |= !own.iter().any(|&(x, y)| adjacent(x) && d * (y - r) <= 0)
-                    && enemy.iter().any(|&(x, y)| adjacent(x) && y == r + 2 * d);
+                out[3] |= alone && !enemy.iter().any(|&(x, y)| x == f && d * (y - r) > 1);
+                out[4] |= !alone
+                    && !on(&enemy, f)
+                    && front(f) == Some(d * r)
+                    && [f - 1, f + 1]
+                        .into_iter()
+                        .filter_map(front)
+                        .all(|y| y > d * r);
             }
             out
         }
@@ -665,9 +740,12 @@ mod tests {
             seed
         };
         for _ in 0..4096 {
-            let own = random() & random() & 0x00ff_ffff_ffff_ff00;
-            let enemy = random() & random() & !own & 0x00ff_ffff_ffff_ff00;
+            let own = random() & random() & random() & 0x00ff_ffff_ffff_ff00;
+            let enemy = random() & random() & random() & !own & 0x00ff_ffff_ffff_ff00;
             for (own, enemy, white) in [(own, enemy, true), (enemy, own, false)] {
+                if own.count_ones() < 2 {
+                    continue; // Both forms of Connected fail; tested apart.
+                }
                 let facts = reference(own, enemy, white);
                 let flags = |mask: u8, invert: bool| {
                     let want = |i: usize| (mask & (1 << i) != 0).then_some(facts[i] ^ invert);
@@ -762,24 +840,234 @@ mod tests {
         assert!(q.validate().is_ok());
         q.white.rooks = Some(Count { min: 2, max: 1 });
         assert!(q.validate().is_err());
-        for refused in [
-            MaterialCondition {
-                tablebases: true,
-                ..MaterialCondition::default()
-            },
+        assert!(matches!(
             MaterialCondition {
                 blocked: true,
-                ..MaterialCondition::default()
-            },
-            MaterialCondition {
                 not_blocked: true,
                 ..MaterialCondition::default()
-            },
+            }
+            .validate(),
+            Err(QueryError::Invalid(_))
+        ));
+    }
+
+    /// The boxes of the right column that hold on `fen`, by name.
+    fn boxes(fen: &str) -> Vec<&'static str> {
+        type Tick = fn(&mut MaterialCondition);
+        const BOXES: [(&str, Tick); 7] = [
+            ("tablebases", |q| q.tablebases = true),
+            ("good", |q| q.good_bishop = true),
+            ("bad", |q| q.bad_bishop = true),
+            ("blocked", |q| q.blocked = true),
+            ("not blocked", |q| q.not_blocked = true),
+            ("both wings", |q| q.both_wings = true),
+            ("one wing", |q| q.one_wing = true),
+        ];
+        let ticked = |tick: Tick| {
+            let mut q = MaterialCondition::default();
+            tick(&mut q);
+            holds(&q, fen)
+        };
+        BOXES
+            .into_iter()
+            .filter_map(|(name, tick)| ticked(tick).then_some(name))
+            .collect()
+    }
+
+    /// `pawns` with a king each, clear of every pawn used below.
+    fn with_kings(pawns: &str) -> String {
+        format!("4k3/{pawns}/4K3 w - - 0 1")
+    }
+
+    #[test]
+    fn blocked_and_not_blocked() {
+        let state = |pawns: &str| {
+            boxes(&with_kings(pawns))
+                .into_iter()
+                .filter(|b| b.contains("blocked"))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(state("8/8/8/8/8/8"), ["not blocked"], "no pawns");
+        assert_eq!(state("8/8/3p4/3P4/8/8"), ["blocked"]);
+        // White has a pawn more, Black none but the locked one: and reversed.
+        assert_eq!(state("8/8/3p4/3P4/8/7P"), ["blocked"]);
+        assert_eq!(state("7p/8/3p4/3P4/8/8"), ["blocked"]);
+        // One locked and one other pawn each: neither box.
+        assert!(state("7p/8/3p4/3P4/8/P7").is_empty());
+        // One locked and two others each: not blocked.
+        assert_eq!(state("6pp/8/3p4/3P4/8/PP6"), ["not blocked"]);
+        // The pawns on the d-file face each other, but may be taken.
+        assert_eq!(state("8/8/3pp3/3P4/8/8"), ["not blocked"]);
+        assert_eq!(state("8/8/3p4/3PP3/8/8"), ["not blocked"]);
+    }
+
+    #[test]
+    fn tablebases_count_every_man() {
+        assert!(boxes("4k3/pp6/8/8/8/8/PP6/R3K3 w - - 0 1").contains(&"tablebases"));
+        assert!(!boxes("4k3/ppp5/8/8/8/8/PP6/R3K3 w - - 0 1").contains(&"tablebases"));
+    }
+
+    #[test]
+    fn wings_leave_the_centre_files_out() {
+        let wings = |pawns: &str| {
+            boxes(&with_kings(pawns))
+                .into_iter()
+                .filter(|b| b.contains("wing"))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(wings("8/8/8/8/8/P4P2"), ["both wings"]);
+        assert_eq!(wings("5p2/8/8/8/8/2P5"), ["both wings"], "either colour");
+        assert_eq!(wings("8/8/8/8/8/P3P3"), ["one wing"]);
+        assert_eq!(wings("8/8/8/8/8/3P3P"), ["one wing"]);
+        assert_eq!(wings("8/8/8/8/8/8"), ["one wing"], "no pawns");
+    }
+
+    #[test]
+    fn bishops_weigh_own_pawns_twice() {
+        let kind = |fen: &str| {
+            boxes(fen)
+                .into_iter()
+                .filter(|b| ["good", "bad"].contains(b))
+                .collect::<Vec<_>>()
+        };
+        // A dark-squared bishop on c1; b4, d4, f4, a3 are dark, c4, e4 light.
+        assert_eq!(kind("4k3/8/8/8/1p6/8/8/2B1K3 w - - 0 1"), ["good"]);
+        assert_eq!(kind("4k3/8/8/8/2p5/8/8/2B1K3 w - - 0 1"), ["bad"]);
+        // Two enemy pawns on its colour, one own pawn there: even.
+        assert!(kind("4k3/8/8/8/1p1p4/P7/8/2B1K3 w - - 0 1").is_empty());
+        assert_eq!(kind("4k3/8/8/8/1p1p1p2/P7/8/2B1K3 w - - 0 1"), ["good"]);
+        // Black's bishop is judged the same way.
+        assert_eq!(kind("2b1k3/8/8/8/2P5/8/8/4K3 w - - 0 1"), ["good"]);
+        // Own pawns alone say nothing.
+        assert!(kind("4k3/8/8/8/1P1P4/8/8/2B1K3 w - - 0 1").is_empty());
+    }
+
+    #[test]
+    fn connected_isolated_and_backward() {
+        let white = |set: fn(&mut PawnFlags), pawns: &str| {
+            let mut q = MaterialCondition::default();
+            set(&mut q.white.pawn_flags);
+            holds(&q, &with_kings(pawns))
+        };
+        let connected = |p| white(|f| f.connected = Some(true), p);
+        let apart = |p| white(|f| f.connected = Some(false), p);
+        assert!(connected("8/8/8/8/2P5/PP6"), "one chain, any ranks");
+        for pawns in ["8/8/8/8/8/PP5P", "8/8/8/8/1P6/PP6", "8/8/8/8/8/P1P5"] {
+            assert!(!connected(pawns) && apart(pawns), "{pawns}");
+        }
+        for pawns in ["8/8/8/8/8/P7", "8/8/8/8/8/8"] {
+            assert!(!connected(pawns) && !apart(pawns), "{pawns}: too few");
+        }
+        let isolated = |p| white(|f| f.isolated = Some(true), p);
+        assert!(isolated("8/8/8/3P4/8/8"));
+        assert!(isolated("8/8/8/3P4/3p4/8"), "the enemy is behind");
+        assert!(isolated("8/8/3p4/3P4/8/8"), "the enemy is right in front");
+        assert!(!isolated("8/3p4/8/3P4/8/8"), "the enemy is further ahead");
+        assert!(!isolated("8/8/8/3P4/8/2P5"));
+        let backward = |p| white(|f| f.backward = Some(true), p);
+        assert!(backward("8/8/8/2P5/3P4/8"));
+        assert!(!backward("8/8/8/3P4/8/8"), "an isolated pawn is not");
+        assert!(!backward("3p4/8/8/2P5/3P4/8"), "a closed file");
+        assert!(!backward("8/8/2PP4/8/3P4/8"), "a pawn of its own ahead");
+        assert!(!backward("8/8/8/2P5/3PP3/8"), "e4 stands beside");
+        assert!(
+            backward("8/8/4P3/2P5/3PP3/8"),
+            "only e6 counts on the e-file"
+        );
+    }
+
+    #[test]
+    fn both_colours_follow_the_same_rules() {
+        // The right column gives a position and its colour-swapped mirror the
+        // same answer.
+        for (fen, mirror) in [
+            (
+                "4k3/7p/8/3p4/3P4/8/PP6/2B1K3 w - - 0 1",
+                "2b1k3/pp6/8/3p4/3P4/8/7P/4K3 b - - 0 1",
+            ),
+            (
+                "4k3/8/8/8/1p1p1p2/P7/8/2B1K3 w - - 0 1",
+                "2b1k3/8/p7/1P1P1P2/8/8/8/4K3 b - - 0 1",
+            ),
+            (
+                "4k3/8/8/8/8/3p4/3P4/4K3 w - - 0 1",
+                "4k3/3p4/3P4/8/8/8/8/4K3 b - - 0 1",
+            ),
         ] {
-            assert!(matches!(
-                refused.validate(),
-                Err(chessdb::query::QueryError::Unsupported(_))
-            ));
+            assert_eq!(boxes(fen), boxes(mirror), "{fen}");
+        }
+    }
+
+    #[test]
+    fn bounds_never_reject_a_match() {
+        // One position is its own exact bound.
+        let bounds = |board: &Board| {
+            let roles = [
+                Role::Pawn,
+                Role::Knight,
+                Role::Bishop,
+                Role::Rook,
+                Role::Queen,
+                Role::King,
+            ];
+            let bb: [u64; 12] = std::array::from_fn(|i| {
+                let color = if i < 6 { Color::White } else { Color::Black };
+                board.piece_bb(color, roles[i % 6])
+            });
+            let n = bb.map(|b| b.count_ones() as i16);
+            MaterialBounds {
+                min: n,
+                max: n,
+                ever: bb,
+                always: bb,
+            }
+        };
+        let mut queries = Vec::new();
+        for i in 0..8 {
+            let mut q = MaterialCondition::default();
+            *[
+                &mut q.tablebases,
+                &mut q.good_bishop,
+                &mut q.bad_bishop,
+                &mut q.blocked,
+                &mut q.not_blocked,
+                &mut q.both_wings,
+                &mut q.one_wing,
+                &mut q.ignore_colours,
+            ][i] = true;
+            queries.push(q);
+        }
+        for want in [Some(true), Some(false)] {
+            for i in 0..5 {
+                let mut q = MaterialCondition::default();
+                let f = &mut q.white.pawn_flags;
+                *[
+                    &mut f.doubled,
+                    &mut f.passed,
+                    &mut f.connected,
+                    &mut f.isolated,
+                    &mut f.backward,
+                ][i] = want;
+                queries.push(q);
+            }
+        }
+        for fen in [
+            "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+            "4k3/8/8/3p4/3P4/8/8/4K3 w - - 0 1",
+            "4k3/8/8/8/8/8/P7/4K3 w - - 0 1",
+            "4k3/8/8/2P5/3P4/8/8/4K3 w - - 0 1",
+            "4k3/8/8/8/1p6/8/8/2B1K3 w - - 0 1",
+            "2b1k3/8/8/8/2P5/8/8/4K3 w - - 0 1",
+            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        ] {
+            let board = parse_fen(fen).unwrap();
+            for q in &queries {
+                let m = Material::new(q).unwrap();
+                assert!(
+                    !m.holds(&board) || m.may_match_bounds(&bounds(&board)),
+                    "{q:?} {fen}"
+                );
+            }
         }
     }
 }
