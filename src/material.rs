@@ -14,33 +14,44 @@
 //!   counts the king and the pieces, pawns not included (as ChessBase counts
 //!   it: "No pieces" with Total 1-1 finds the games without pieces). A box left empty accepts any
 //!   number.
-//! - **Per side, the pawn boxes** Doubled, Passed, Connected, Isolated and
-//!   Backward: at least one pawn of the side is so, and their "!" forms: none
-//!   is. Several boxes must all hold.
+//! - **Per side, the pawn boxes** Doubled, Passed, Isolated and Backward: at
+//!   least one pawn of the side is so, and their "!" forms: none is. Connected
+//!   describes all the pawns of the side at once: two or more of them, one per
+//!   file, on files that touch; its "!" form also needs two pawns. Several
+//!   boxes must all hold.
 //! - **Ignore colours**: the sides may be swapped, pawn boxes included.
 //! - **Difference**: Black's boxes hold Black's count minus White's.
 //! - **Total**: White's boxes hold both sides together; Black's are unused.
 //! - **Opposite / Even bishops**: each side has a single bishop, on squares of
 //!   different / the same colour.
-//! - **Good / Bad bishop**: a side has a bishop with most of its own pawns on
-//!   the other colour and most of the enemy's on its own (good), or the
-//!   reverse (bad). Both boxes: one side has a good bishop, the other a bad
-//!   one.
+//! - **Good bishop**: a side has a bishop whose square colour carries more
+//!   enemy pawns than the other colour does, even after adding two for every
+//!   own pawn on the bishop's colour. **Bad bishop**: the same with the two
+//!   colours exchanged. Both boxes: one side has a good bishop, the other a
+//!   bad one.
+//! - **Tablebases**: at most [`TABLEBASE_MEN`] men on the board, kings and
+//!   pawns included.
+//! - **Blocked / Not blocked**: two pawns facing each other are locked when
+//!   neither can capture a pawn. Blocked: some are locked, and one side has no
+//!   other pawn. Not blocked: none is locked, or both sides have more other
+//!   pawns than locked ones. A position can be neither.
 //! - **Symmetric / Not symmetric**: the two sides have as many pawns on every
 //!   file, or not.
-//! - **Both wings / One wing**: there are pawns on files a-d and on e-h, or all
-//!   pawns stand on one half.
+//! - **Both wings / One wing**: there are pawns, of either colour, on files a-c
+//!   and on f-h, or not. The d- and e-files belong to neither wing.
 //!
 //! Temporal windows and persistence belong to PositionSearch, not this board predicate.
 //!
-//! "Tablebases", "Blocked" and "Not blocked" are refused: what ChessBase finds
-//! with them is not established. For "Blocked", every reading tried (one side,
-//! both sides, with captures, by any man) missed ChessBase's count on the Mega
-//! Database 2026 by 7% or more.
+//! The definitions were measured on ChessBase 27 with synthetic positions.
+//! They treat both colours alike, which ChessBase itself does not always do:
+//! for Isolated and Backward, its rule for White holds here for both.
 
 use gigachess::{Board, Color, Role};
 
 use crate::query::QueryError;
+
+/// The most men a "Tablebases" position has, kings and pawns included.
+pub const TABLEBASE_MEN: u32 = 7;
 
 /// A minimum and a maximum, both inclusive. Negative values are meaningful
 /// only for Black's boxes under [`MaterialCondition::difference`].
@@ -66,18 +77,21 @@ impl Count {
 
 /// The pawn boxes of one side: `Some(true)` for the box ("at least one pawn
 /// is"), `Some(false)` for its "!" form ("no pawn is"), `None` for neither.
+/// `connected` is the exception: it describes all the pawns of the side.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PawnFlags {
     /// Two pawns of the side on one file.
     pub doubled: Option<bool>,
     /// A pawn no enemy pawn can stop: none ahead on its file or the next ones.
     pub passed: Option<bool>,
-    /// A pawn with a pawn of the side on a neighbouring file.
+    /// All the pawns of the side make one chain of files: two or more, one per
+    /// file, with no gap. `Some(false)`: two or more that do not.
     pub connected: Option<bool>,
-    /// A pawn with no pawn of the side on the neighbouring files.
+    /// A pawn with no pawn of the side on the neighbouring files and no enemy
+    /// pawn further ahead on its own than the square in front.
     pub isolated: Option<bool>,
-    /// A pawn no pawn of its side beside or behind can defend, whose square
-    /// in front an enemy pawn attacks.
+    /// The front pawn of its side on a file without enemy pawns, when the front
+    /// pawns of the neighbouring files, one at least, are all ahead of it.
     pub backward: Option<bool>,
 }
 
@@ -137,7 +151,7 @@ pub struct MaterialCondition {
     pub difference: bool,
     /// "Total": White's boxes hold both sides together.
     pub total: bool,
-    /// "Tablebases": refused, its meaning is not established.
+    /// "Tablebases": at most [`TABLEBASE_MEN`] men.
     pub tablebases: bool,
     /// "Opposite bishops".
     pub opposite_bishops: bool,
@@ -147,9 +161,9 @@ pub struct MaterialCondition {
     pub good_bishop: bool,
     /// "Bad bishop".
     pub bad_bishop: bool,
-    /// "Blocked": refused, no reading measured matches ChessBase.
+    /// "Blocked": one side has locked pawns only.
     pub blocked: bool,
-    /// "Not blocked": refused, ChessBase's two descriptions disagree.
+    /// "Not blocked": no locked pawns, or fewer than the others on both sides.
     pub not_blocked: bool,
     /// "Symmetric".
     pub symmetric: bool,
@@ -184,22 +198,7 @@ impl MaterialCondition {
 
     /// Checks the page is answerable, before any database I/O.
     pub fn validate(&self) -> Result<(), QueryError> {
-        use QueryError::{Invalid, Unsupported};
-        if self.tablebases {
-            return Err(Unsupported(
-                "\"Tablebases\": what ChessBase finds with it is not established",
-            ));
-        }
-        if self.blocked {
-            return Err(Unsupported(
-                "\"Blocked\": no reading measured matches what ChessBase finds",
-            ));
-        }
-        if self.not_blocked {
-            return Err(Unsupported(
-                "\"Not blocked\": ChessBase's descriptions of it disagree",
-            ));
-        }
+        use QueryError::Invalid;
         if self.total && self.difference {
             return Err(Invalid("Total and Difference exclude each other"));
         }
@@ -232,6 +231,11 @@ impl MaterialCondition {
                 self.opposite_bishops,
                 self.even_bishops,
                 "\"Opposite bishops\" and \"Even bishops\" exclude each other",
+            ),
+            (
+                self.blocked,
+                self.not_blocked,
+                "\"Blocked\" and \"Not blocked\" exclude each other",
             ),
             (
                 self.symmetric,

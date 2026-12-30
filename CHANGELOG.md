@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Material: Tablebases, Blocked and Not blocked are answered instead of refused.
+
+### Breaking
+- Material: Connected, Isolated, Backward, Good and Bad bishop, Both and One wing follow the meanings measured in ChessBase 27, one rule for both colours. Searches with these boxes return different games. See the `correct-material-definitions` change.
+
 ## 0.5.0 — GigaChess 0.6.0, irreversible reachability epochs, and annotation query consolidation
 
 - Upgrade core dependency to published `gigachess 0.6.0` (`default-features = false`, SHA-256 `3b09ff077ebd66cddb3a28e73fc522fce514b41f7322c371d50dd74d60deca77`).

@@ -1,0 +1,5 @@
+- [x] Measure each box in ChessBase 27 over synthetic positions.
+- [x] Implement the rules and their conservative bounds.
+- [x] Test every box, the independent coordinate reference and the bounds.
+- [x] Update the module documentation and the changelog.
+- [ ] Qualify with both native drivers.
