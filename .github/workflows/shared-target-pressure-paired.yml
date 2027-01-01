@@ -1,0 +1,63 @@
+name: Shared target-pressure finite-path qualification
+on:
+  push:
+    branches: [research/shared-target-pressure]
+    paths: [.github/workflows/shared-target-pressure-paired.yml]
+permissions:
+  contents: read
+jobs:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      BASE: 2a74b52f05875c183d76fad8fdcc6e0647fd59b0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Same compiler and immutable baseline
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.97.1 --profile minimal
+          mkdir -p evidence "$RUNNER_TEMP/bin"
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          [[ "$(git -C "$RUNNER_TEMP/base" rev-parse HEAD)" == "$BASE" ]]
+          { rustc +1.97.1 -Vv; uname -a; lscpu; git rev-parse HEAD; git rev-parse HEAD^{tree}; echo "base=$BASE"; git -C "$RUNNER_TEMP/base" rev-parse HEAD^{tree}; } > evidence/environment.txt
+          mkdir -p "$RUNNER_TEMP/base/crates/chessdb-exec/examples/support"
+          cp crates/chessdb-exec/examples/pressure_finite_guard.rs "$RUNNER_TEMP/base/crates/chessdb-exec/examples/"
+          cp crates/chessdb-exec/examples/support/pressure_guard.rs "$RUNNER_TEMP/base/crates/chessdb-exec/examples/support/"
+          sha256sum crates/chessdb-exec/examples/pressure_finite_guard.rs crates/chessdb-exec/examples/support/pressure_guard.rs > evidence/benchmark-source-SHA256.txt
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/pressure-target" >> "$GITHUB_ENV"
+      - name: Build old and new exact locked release benchmark entry points
+        run: |
+          set -euo pipefail
+          [[ "$(df -Pk "$RUNNER_TEMP" | awk 'END {print $4}')" -ge 5242880 ]]
+          cargo +1.97.1 build --locked --release -p chessdb-exec --example pressure_finite_guard --manifest-path "$RUNNER_TEMP/base/Cargo.toml"
+          cp "$CARGO_TARGET_DIR/release/examples/pressure_finite_guard" "$RUNNER_TEMP/bin/base"
+          cargo +1.97.1 build --locked --release -p chessdb-exec --example pressure_finite_guard --example pressure_whole_guard
+          cp "$CARGO_TARGET_DIR/release/examples/pressure_finite_guard" "$RUNNER_TEMP/bin/candidate"
+          cp "$CARGO_TARGET_DIR/release/examples/pressure_whole_guard" "$RUNNER_TEMP/bin/whole"
+          sha256sum "$RUNNER_TEMP/bin/"* > evidence/binary-SHA256.txt
+      - name: Matched finite workload and separately scoped new whole-record observations
+        run: |
+          set -euo pipefail
+          timeout 15m python3 scripts/pressure-paired.py --base "$RUNNER_TEMP/bin/base" --candidate "$RUNNER_TEMP/bin/candidate" --whole "$RUNNER_TEMP/bin/whole" --output evidence/results.json
+      - name: Long observation and exact cursor/whole-record witness tests
+        run: |
+          set -euo pipefail
+          cargo +1.97.1 test --locked -p chessdb-exec whole_record -- --nocapture | tee evidence/whole-record-tests.txt
+          cargo +1.97.1 test --locked -p chessdb old_finite_binding_is_unchanged_and_pressure_whole_record_is_distinct | tee evidence/cursor-test.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pressure-paired-${{ matrix.os }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
