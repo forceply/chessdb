@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — shared target pressure (qualification pending)
+
+- Add typed geometric target-man attackers/defenders, minimum/exact distinct forces and explicit transparent batteries, with original semantic contribution credited to [Tulio Vianna (CBVault #32)](https://github.com/forceply/cbvault/pull/32). GigaChess remains the rules/geometry owner.
+- Add separately advertised whole-record positional existence without altering finite Window or CDBCUR04 bindings for existing queries. Backend qualification remains pending; this does not advertise new support in any published driver.
+
 ## 0.5.0 — GigaChess 0.6.0, irreversible reachability epochs, and annotation query consolidation
 
 - Upgrade core dependency to published `gigachess 0.6.0` (`default-features = false`, SHA-256 `3b09ff077ebd66cddb3a28e73fc522fce514b41f7322c371d50dd74d60deca77`).

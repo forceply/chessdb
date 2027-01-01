@@ -1,6 +1,7 @@
 //! Optional independently usable execution algorithms for native drivers.
 #![forbid(unsafe_code)]
 pub mod annotation;
+pub mod attack;
 pub mod matcher;
 pub mod material;
 pub mod query;

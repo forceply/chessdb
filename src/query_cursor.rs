@@ -356,6 +356,25 @@ impl Encoder {
     }
     fn board(&mut self, atom: &BoardAtom) -> Result<()> {
         match atom {
+            BoardAtom::Attack(a) => {
+                use crate::attack::{AttackGeometry, ForceCount};
+                self.byte(5)?;
+                self.color(a.color())?;
+                self.role(a.role())?;
+                self.option(a.square(), |e, s| e.byte(s.index() as u8))?;
+                for force in [a.attackers(), a.defenders()] {
+                    self.put(&force.men())?;
+                    self.byte(force.additional())?;
+                }
+                self.byte(match a.count() {
+                    ForceCount::Minimum => 0,
+                    ForceCount::Exact => 1,
+                })?;
+                self.byte(match a.geometry() {
+                    AttackGeometry::Direct => 0,
+                    AttackGeometry::TransparentBattery => 1,
+                })
+            }
             BoardAtom::Exact(p) => {
                 self.byte(0)?;
                 self.put(&p.key())
@@ -496,6 +515,14 @@ impl Encoder {
                     VariationScope::AllVariations => 1,
                 })?;
                 self.expr(expression, Self::board)
+            }
+            RecordAtom::ExistsWholeRecord(p) => {
+                self.byte(5)?;
+                self.byte(match p.scope {
+                    VariationScope::Mainline => 0,
+                    VariationScope::AllVariations => 1,
+                })?;
+                self.expr(&p.expression, Self::board)
             }
             RecordAtom::Extension(p) => {
                 self.byte(4)?;
@@ -685,6 +712,74 @@ impl Cursor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn old_finite_binding_is_unchanged_and_pressure_whole_record_is_distinct() {
+        use crate::attack::{AttackForce, AttackGeometry, AttackPattern, ForceCount};
+        let snapshot = Snapshot {
+            source: [8; 16],
+            generation: 1,
+        };
+        let make = |query: Query| Cursor {
+            snapshot,
+            query,
+            opening: None,
+            after: SortKey {
+                missing: false,
+                value: 0,
+                tie: 0,
+                id: GameId(1),
+            },
+        };
+        let finite = Query::new(Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(
+                Expr::True,
+                Window::new(1, 40, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap(),
+            )
+            .unwrap(),
+        )));
+        let old = make(finite.clone()).encode().unwrap();
+        assert_eq!(&old[..8], b"CDBCUR04");
+        // Golden binding derived from the unchanged 0.5.0 finite encoder:
+        // opening/eligibility/sort/projection, atom/exists, three u16 fields,
+        // numbering/scope/true expression, u16 extension count.
+        assert_eq!(
+            &old[HEADER..],
+            &[0, 0, 0, 0, 2, 1, 1, 0, 40, 0, 1, 0, 1, 0, 0, 0, 0]
+        );
+        assert_eq!(
+            Cursor::decode(&old, snapshot, &finite, None).unwrap(),
+            make(finite.clone())
+        );
+        let pressure = |geometry, scope| {
+            let a = AttackPattern::new(
+                Color::White,
+                Role::Pawn,
+                None,
+                AttackForce::new([0, 1, 0, 0, 0, 0], 0).unwrap(),
+                AttackForce::default(),
+                ForceCount::Minimum,
+                geometry,
+            )
+            .unwrap();
+            Query::new(Expr::atom(RecordAtom::ExistsWholeRecord(
+                WholePositionSearch::new(Expr::atom(BoardAtom::Attack(a)), scope).unwrap(),
+            )))
+        };
+        let direct = pressure(AttackGeometry::Direct, VariationScope::Mainline);
+        let battery = pressure(AttackGeometry::TransparentBattery, VariationScope::Mainline);
+        let branches = pressure(AttackGeometry::Direct, VariationScope::AllVariations);
+        let new = make(direct.clone()).encode().unwrap();
+        assert_eq!(
+            Cursor::decode(&new, snapshot, &direct, None).unwrap(),
+            make(direct)
+        );
+        for query in [finite, battery, branches] {
+            assert_eq!(
+                Cursor::decode(&new, snapshot, &query, None),
+                Err(QueryError::CursorQueryMismatch)
+            );
+        }
+    }
     #[test]
     fn rating_and_eco_cursor_bindings_are_distinct() {
         let snapshot = Snapshot {

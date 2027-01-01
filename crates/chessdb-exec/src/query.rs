@@ -23,6 +23,7 @@ fn add(v: &mut u64, n: u64) -> Result<()> {
 }
 #[derive(Clone, Debug)]
 enum BoardOp {
+    Attack(Box<crate::attack::CompiledAttack>),
     Exact(Box<CompiledExact>),
     Material(Box<crate::material::Material>, usize),
     Fragment(matcher::Pattern),
@@ -205,6 +206,9 @@ impl CompiledBoard {
         let mut exact_bounds = false;
         let compiled = expr.compile(&mut |a| {
             Ok(match a {
+                BoardAtom::Attack(a) => {
+                    BoardOp::Attack(Box::new(crate::attack::CompiledAttack::new(a)?))
+                }
                 BoardAtom::Exact(p) => {
                     exact_bounds = true;
                     BoardOp::Exact(Box::new(CompiledExact::new(p)))
@@ -287,6 +291,7 @@ impl CompiledBoard {
             .evaluate(&mut |a| {
                 Ok(Truth::known(match a {
                     BoardOp::Material(m, slot) => cache[*slot].holds(m, board, epochs),
+                    BoardOp::Attack(a) => a.holds(board),
                     BoardOp::Exact(p) => p.holds(board),
                     BoardOp::Fragment(p) => p.holds(board),
                     BoardOp::RoleCount(c, r, min, max) => {
@@ -330,6 +335,7 @@ impl CompiledBoard {
         self.0
             .evaluate(&mut |a| {
                 Ok(Truth::known(match a {
+                    BoardOp::Attack(a) => a.holds(board),
                     BoardOp::Exact(p) => p.holds(board),
                     BoardOp::Material(m, _) => m.holds(board),
                     BoardOp::Fragment(p) => p.holds(board),
@@ -1221,9 +1227,62 @@ enum ReplayOp {
     Exists(usize),
     Terminal(chessdb::metadata::Ending),
 }
+#[derive(Clone, Copy)]
+enum ClauseScope {
+    Finite(Window),
+    WholeRecord(VariationScope),
+}
+impl ClauseScope {
+    fn scope(self) -> VariationScope {
+        match self {
+            Self::Finite(w) => w.scope(),
+            Self::WholeRecord(scope) => scope,
+        }
+    }
+    fn finite(self) -> Option<Window> {
+        match self {
+            Self::Finite(w) => Some(w),
+            Self::WholeRecord(_) => None,
+        }
+    }
+    #[inline]
+    fn expired(self, labels: MoveLabels, ply: u32) -> bool {
+        self.finite()
+            .is_some_and(|w| labels.at(ply, w.numbering()) > u32::from(w.last()))
+    }
+    #[inline]
+    fn allows(self, labels: MoveLabels, ply: u32) -> bool {
+        self.finite().is_none_or(|w| {
+            (u32::from(w.first())..=u32::from(w.last())).contains(&labels.at(ply, w.numbering()))
+        })
+    }
+    #[inline]
+    fn single_position(self) -> bool {
+        self.finite().is_none_or(|w| w.length() == 1)
+    }
+    #[inline]
+    fn observe(
+        self,
+        run: &mut Persistence,
+        labels: MoveLabels,
+        ply: u32,
+        matched: bool,
+    ) -> Option<u32> {
+        match self {
+            Self::Finite(w) => run.observe(w, ply, labels.at(ply, w.numbering()), matched),
+            Self::WholeRecord(_) => run.observe_whole_record(ply, matched),
+        }
+    }
+    fn witness_at(self, run: Persistence, ply: u32) -> Option<u32> {
+        match self {
+            Self::Finite(w) => run.witness_at(w, ply),
+            Self::WholeRecord(_) => run.whole_record_witness_at(ply),
+        }
+    }
+}
 struct Clause {
     board: CompiledBoard,
-    window: Window,
+    window: ClauseScope,
     positive: bool,
 }
 
@@ -1417,7 +1476,19 @@ impl ReplayPlan {
                     let i = clauses.len();
                     clauses.push(Clause {
                         board: CompiledBoard::new(&p.expression)?,
-                        window: p.window,
+                        window: ClauseScope::Finite(p.window),
+                        positive,
+                    });
+                    Expr::Atom(ReplayOp::Exists(i))
+                }
+                Expr::Atom(RecordAtom::ExistsWholeRecord(p)) => {
+                    if clauses.len() >= 64 {
+                        return Err(QueryError::ResourceLimit);
+                    }
+                    let i = clauses.len();
+                    clauses.push(Clause {
+                        board: CompiledBoard::new(&p.expression)?,
+                        window: ClauseScope::WholeRecord(p.scope),
                         positive,
                     });
                     Expr::Atom(ReplayOp::Exists(i))
@@ -1540,33 +1611,33 @@ impl ReplayPlan {
     }
     fn single_clause_kernel(&self, idx: usize) -> Option<MainlineKernel<'_>> {
         let c = self.clauses.get(idx)?;
-        if c.window.scope() != VariationScope::Mainline {
+        let window = c.window.finite()?;
+        if window.scope() != VariationScope::Mainline {
             return None;
         }
         match &c.board.0 {
             Expr::Atom(BoardOp::Material(m, _)) => {
                 Some(MainlineKernel::Material(MaterialExistence {
                     material: m,
-                    window: c.window,
+                    window,
                 }))
             }
             Expr::Atom(BoardOp::Fragment(p)) => Some(MainlineKernel::Fragment(FragmentExistence {
                 pattern: p,
-                window: c.window,
+                window,
             })),
-            Expr::Atom(BoardOp::Exact(target)) => Some(MainlineKernel::Exact(ExactExistence {
-                target,
-                window: c.window,
-            })),
+            Expr::Atom(BoardOp::Exact(target)) => {
+                Some(MainlineKernel::Exact(ExactExistence { target, window }))
+            }
             _ => None,
         }
     }
     fn pair_clause_kernel(&self, a: usize, b: usize) -> Option<MainlineKernel<'_>> {
         let ca = self.clauses.get(a)?;
         let cb = self.clauses.get(b)?;
-        if ca.window.scope() != VariationScope::Mainline
-            || cb.window.scope() != VariationScope::Mainline
-        {
+        let wa = ca.window.finite()?;
+        let wb = cb.window.finite()?;
+        if wa.scope() != VariationScope::Mainline || wb.scope() != VariationScope::Mainline {
             return None;
         }
         match (&ca.board.0, &cb.board.0) {
@@ -1576,9 +1647,9 @@ impl ReplayPlan {
             ) => Some(MainlineKernel::CombinedFragmentMaterial(
                 CombinedFragmentMaterial {
                     pattern,
-                    fragment_window: ca.window,
+                    fragment_window: wa,
                     material,
-                    material_window: cb.window,
+                    material_window: wb,
                 },
             )),
             (
@@ -1587,9 +1658,9 @@ impl ReplayPlan {
             ) => Some(MainlineKernel::CombinedFragmentMaterial(
                 CombinedFragmentMaterial {
                     pattern,
-                    fragment_window: cb.window,
+                    fragment_window: wb,
                     material,
-                    material_window: ca.window,
+                    material_window: wa,
                 },
             )),
             _ => None,
@@ -1839,14 +1910,16 @@ impl ReplayPlan {
         self.clauses.iter().enumerate().fold(0, |mask, (i, c)| {
             let excluded = c.board.material_impossible(full)
                 || early.is_some_and(|(fen, b, labels)| {
-                    let start = if c.window.numbering() == MoveNumbering::Relative {
+                    let Some(w) = c.window.finite() else {
+                        return false;
+                    };
+                    let start = if w.numbering() == MoveNumbering::Relative {
                         1
                     } else {
                         u32::from(fen)
                     };
-                    u32::from(c.window.last()) < start
-                        || (u32::from(c.window.last()) < start + labels
-                            && c.board.material_impossible(b))
+                    u32::from(w.last()) < start
+                        || (u32::from(w.last()) < start + labels && c.board.material_impossible(b))
                 });
             if excluded { mask | (1u64 << i) } else { mask }
         })
@@ -1980,7 +2053,7 @@ impl ReplayState<'_> {
             let bit = 1u64 << i;
             pending &= pending - 1;
             let w = self.plan.clauses[i].window;
-            if labels.at(ply, w.numbering()) > u32::from(w.last()) {
+            if w.expired(labels, ply) {
                 remaining &= !bit;
             }
         }
@@ -2187,9 +2260,7 @@ impl ReplayState<'_> {
             let bit = 1u64 << i;
             active &= active - 1;
             let c = &self.plan.clauses[i];
-            let label = labels.at(ply, c.window.numbering());
-            let matched = label >= u32::from(c.window.first())
-                && label <= u32::from(c.window.last())
+            let matched = c.window.allows(labels, ply)
                 && if reuse {
                     c.board
                         .holds_cached(board, &mut self.material_cache[i], self.material_epochs)
@@ -2210,11 +2281,11 @@ impl ReplayState<'_> {
             {
                 self.impossible |= bit;
             }
-            let hit = if c.window.length() == 1 {
+            let hit = if c.window.single_position() {
                 matched
             } else {
-                self.runs[i]
-                    .observe(c.window, ply, label, matched)
+                c.window
+                    .observe(&mut self.runs[i], labels, ply, matched)
                     .is_some()
             };
             if hit {
@@ -2261,9 +2332,7 @@ impl ReplayState<'_> {
             let bit = 1u64 << i;
             active &= active - 1;
             let clause = &self.plan.clauses[i];
-            let label = labels.at(endpoint.ply, clause.window.numbering());
-            let matched = label >= u32::from(clause.window.first())
-                && label <= u32::from(clause.window.last())
+            let matched = clause.window.allows(labels, endpoint.ply)
                 && if reuse {
                     clause.board.holds_cached(
                         board,
@@ -2291,7 +2360,11 @@ impl ReplayState<'_> {
             {
                 self.impossible |= bit;
             }
-            if let Some(start) = self.runs[i].observe(clause.window, endpoint.ply, label, matched) {
+            if let Some(start) =
+                clause
+                    .window
+                    .observe(&mut self.runs[i], labels, endpoint.ply, matched)
+            {
                 self.hit(i, endpoint, start)?;
             }
         }
@@ -2313,7 +2386,7 @@ impl ReplayState<'_> {
                 continue;
             }
             let run = self.runs[i];
-            if let Some(start) = run.witness_at(clause.window, endpoint.ply) {
+            if let Some(start) = clause.window.witness_at(run, endpoint.ply) {
                 self.hit(i, endpoint, start)?;
             }
         }
@@ -2984,6 +3057,192 @@ mod tests {
         fn sort(&self, _: Sort) -> bool {
             true
         }
+    }
+    #[test]
+    fn whole_record_clause_keeps_finite_clause_storage_budget() {
+        // Relative check against the existing finite-clause layout on each
+        // platform, without relying on field-order ABI or a fixed word size.
+        #[allow(dead_code)]
+        struct PriorClause {
+            board: CompiledBoard,
+            window: Window,
+            positive: bool,
+        }
+        assert_eq!(
+            std::mem::size_of::<Clause>(),
+            std::mem::size_of::<PriorClause>()
+        );
+        println!(
+            "clause bytes {}, window bytes {}, scope bytes {}",
+            std::mem::size_of::<Clause>(),
+            std::mem::size_of::<Window>(),
+            std::mem::size_of::<ClauseScope>()
+        );
+    }
+
+    #[test]
+    fn whole_record_requires_explicit_capability_and_never_expires() {
+        use chessdb::attack::{AttackForce, AttackGeometry, AttackPattern, ForceCount};
+        use gigachess::Square;
+        struct WholeCaps;
+        impl Capabilities for WholeCaps {
+            fn field(&self, f: Field) -> bool {
+                Caps.field(f)
+            }
+            fn eligibility(&self, e: Eligibility) -> bool {
+                Caps.eligibility(e)
+            }
+            fn sort(&self, s: Sort) -> bool {
+                Caps.sort(s)
+            }
+            fn variation_scope(&self, _: VariationScope) -> bool {
+                true
+            }
+            fn record_atom(&self, _: &RecordAtom) -> bool {
+                true
+            }
+            fn board_atom(&self, _: &BoardAtom) -> bool {
+                true
+            }
+            fn projection(&self, _: Projection) -> bool {
+                true
+            }
+            fn whole_record(&self) -> bool {
+                true
+            }
+        }
+        let pressure = AttackPattern::new(
+            Color::Black,
+            Role::Knight,
+            Some(Square::from_alg("e5").unwrap()),
+            AttackForce::new([0, 0, 0, 1, 0, 0], 0).unwrap(),
+            AttackForce::default(),
+            ForceCount::Minimum,
+            AttackGeometry::Direct,
+        )
+        .unwrap();
+        let atom = Expr::atom(RecordAtom::ExistsWholeRecord(
+            WholePositionSearch::new(
+                Expr::atom(BoardAtom::Attack(pressure)),
+                VariationScope::AllVariations,
+            )
+            .unwrap(),
+        ));
+        let q = Query::new(atom.clone()).with_projection(Projection::AllWitnesses);
+        assert!(matches!(
+            ReplayPlan::new(&q, &Caps),
+            Err(QueryError::Unsupported("whole-record position execution"))
+        ));
+        assert!(ReplayPlan::new(&Query::new(Expr::False.and(atom.clone())), &Caps).is_err());
+        let plan = ReplayPlan::new(&q, &WholeCaps).unwrap();
+        assert!(plan.needs_replay() && plan.needs_variations() && !plan.needs_checkers());
+        assert!(plan.mainline_kernel().is_none());
+        let root = Board::startpos();
+        let match_board = gigachess::fen::parse_fen("7k/8/8/4n3/8/8/4R3/7K w - - 0 1").unwrap();
+        let labels = MoveLabels::new(&root);
+        let mut state = plan.state();
+        let endpoint = |ply| OccurrenceRef {
+            game: GameId(1),
+            variation: &[],
+            ply,
+            next: None,
+        };
+        state.observe(&root, labels, endpoint(0)).unwrap();
+        assert!(!state.line_exhausted(labels, 140_000, false));
+        // Synthetic authoritative observation coordinate beyond the old u16 move label;
+        // native driver tests must separately verify decoded long-game support.
+        state
+            .observe(&match_board, labels, endpoint(140_000))
+            .unwrap();
+        state
+            .observe(&match_board, labels, endpoint(140_001))
+            .unwrap();
+        let view = View {
+            event: Fact::Missing,
+            site: Fact::Missing,
+            year: Fact::Missing,
+        };
+        let (truth, witnesses) = state.finish(&view, &mut String::new()).unwrap();
+        assert_eq!(truth, Truth::Yes);
+        assert_eq!(
+            witnesses
+                .iter()
+                .map(|w| (w.ply, w.start_ply))
+                .collect::<Vec<_>>(),
+            [(140_000, 140_000), (140_001, 140_001)]
+        );
+        state.reset();
+        // A matched ancestor board can have a distinct outgoing branch edge
+        // witness, without falsely carrying a nonmatching sibling's state.
+        state
+            .observe(
+                &match_board,
+                labels,
+                OccurrenceRef {
+                    game: GameId(1),
+                    variation: &[],
+                    ply: 0,
+                    next: Some(11),
+                },
+            )
+            .unwrap();
+        let mut checkpoint = Vec::new();
+        state.save_prefix(&mut checkpoint);
+        state
+            .branch_root(OccurrenceRef {
+                game: GameId(1),
+                variation: &[0, 0],
+                ply: 0,
+                next: Some(12),
+            })
+            .unwrap();
+        state
+            .observe(
+                &root,
+                labels,
+                OccurrenceRef {
+                    game: GameId(1),
+                    variation: &[0, 0],
+                    ply: 1,
+                    next: None,
+                },
+            )
+            .unwrap();
+        state.restore_prefix(&checkpoint).unwrap();
+        state
+            .branch_root(OccurrenceRef {
+                game: GameId(1),
+                variation: &[0, 1],
+                ply: 0,
+                next: Some(13),
+            })
+            .unwrap();
+        let (truth, witnesses) = state.finish(&view, &mut String::new()).unwrap();
+        assert_eq!(truth, Truth::Yes);
+        assert_eq!(
+            witnesses
+                .iter()
+                .map(|w| (w.variation.as_slice(), w.ply, w.start_ply))
+                .collect::<Vec<_>>(),
+            [(&[][..], 0, 0), (&[0, 0][..], 0, 0), (&[0, 1][..], 0, 0)]
+        );
+
+        let q = Query::new(Expr::Not(Box::new(atom)));
+        let plan = ReplayPlan::new(&q, &WholeCaps).unwrap();
+        let mut state = plan.state();
+        state.observe(&root, labels, endpoint(0)).unwrap();
+        assert!(!state.decided());
+        assert_eq!(
+            state.finish(&view, &mut String::new()).unwrap().0,
+            Truth::Yes
+        );
+        state.reset();
+        state.observe(&match_board, labels, endpoint(0)).unwrap();
+        assert!(state.decided());
+        assert_eq!(
+            state.finish(&view, &mut String::new()).unwrap(),
+            (Truth::No, &[][..])
+        );
     }
     struct View<'a> {
         event: Fact<&'a str>,
@@ -4826,10 +5085,8 @@ mod tests {
                                     || (0..plan.clauses.len()).all(settled));
                             assert_eq!(state.decided(), decided);
                             for ply in 0..16 {
-                                let expired = |i: usize| {
-                                    labels.at(ply, plan.clauses[i].window.numbering())
-                                        > u32::from(plan.clauses[i].window.last())
-                                };
+                                let expired =
+                                    |i: usize| plan.clauses[i].window.expired(labels, ply);
                                 for variation in [false, true] {
                                     let line = if !variation && plan.terminal && ending.is_none() {
                                         false

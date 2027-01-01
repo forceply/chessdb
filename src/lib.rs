@@ -129,6 +129,7 @@ pub trait BorrowedMainline: read::Session {
 pub mod parse;
 
 pub mod annotation;
+pub mod attack;
 pub mod events;
 pub mod material;
 pub mod query;

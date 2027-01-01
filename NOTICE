@@ -10,3 +10,11 @@ Historical backend benchmark receipts remain in the original repositories.
 
 GigaChess is an independent MIT-licensed dependency. Unicode normalization
 is provided by unicode-normalization under MIT OR Apache-2.0.
+
+Shared target-pressure semantics and the transparent-battery iterative
+occupancy approach / independent square-walk oracle are adapted from Tulio
+Vianna's original MIT CBVault contribution:
+https://github.com/forceply/cbvault/pull/32
+Exact original commit: 84af41a98aaab2ed933565342848e5229a664012.
+ChessDB's typed whole-record query, cursor and replay integration are
+independently authored. GigaChess supplies the existing geometric primitives.

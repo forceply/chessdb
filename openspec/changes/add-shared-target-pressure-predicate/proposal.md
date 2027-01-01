@@ -8,7 +8,7 @@ CBVault contributor Tulio Vianna's attack/defence page is a position predicate, 
 
 - Add a validated typed target-man attack/defence condition to the existing board expression.
 - Support explicit ordinary direct geometric pressure and transparent-battery pressure, with minimum/exact force counts and additional arbitrary distinct men.
-- Widen the existing canonical move window bounds to u32 and add explicit whole-record existence, preserving starting/final positions and avoiding a silent 65535 cutoff. Existing published versions remain unchanged. Adapt consumers in a separate coordinated minor migration; version the cursor binding and explicitly admit wide windows/capabilities.
+- Add explicit whole-record position existence as a separate record atom, preserving starting/final positions and avoiding a silent 65535 cutoff without changing the existing finite Window or cursor encoding. Existing published versions remain unchanged. Consumers must explicitly qualify whole-record capability; distinct new cursor tags bind its exact query.
 - Implement the one shared allocation-free compiled-board evaluator in chessdb-exec using existing GigaChess geometry. No unsupported pruning or backend-specific index.
 - Qualify independent predicate, replay and cursor/capability evidence before any driver opts in.
 

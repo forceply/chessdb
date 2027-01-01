@@ -24,19 +24,19 @@ A typed board atom SHALL test a named non-king target's own-side defenders and o
 
 ### Requirement: Whole-record and bounded search
 
-Position search SHALL use checked u32-inclusive move-window bounds without truncating historic positions or silently changing previous valid smaller bounds.
+Position search SHALL provide a distinct whole-record existence atom with no move-label cutoff and preserve the existing finite Window contract.
 
 #### Scenario: Whole record
 - **WHEN** a caller requests whole-record existence
-- **THEN** relative numbering and a full u32 bound include start and final positions without a u16 cutoff; the backend must explicitly admit wide-window execution
+- **THEN** all positions of the requested line scope include start and final positions without a u16 cutoff; the backend must explicitly admit whole-record execution
 
 #### Scenario: Unsupported capability
-- **WHEN** a reader cannot execute pressure or a requested wide window
-- **THEN** capability validation refuses the atom or window before record I/O, even under negation, unreachable Boolean branches and empty databases
+- **WHEN** a reader cannot execute pressure or whole-record existence
+- **THEN** capability validation refuses the atom or whole-record scope before record I/O, even under negation, unreachable Boolean branches and empty databases
 
 #### Scenario: Cursor binding
 - **WHEN** a pressure parameter or move-window scope changes
-- **THEN** a prior cursor cannot bind to the different exact query; obsolete wire versions are refused
+- **THEN** a prior cursor cannot bind to the different exact query; previous supported finite-query cursor bytes remain unchanged
 
 ### Requirement: Shared replay and ownership
 

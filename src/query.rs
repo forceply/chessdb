@@ -576,6 +576,7 @@ impl ExactPosition {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum BoardAtom {
+    Attack(crate::attack::AttackPattern),
     Exact(ExactPosition),
     Material(MaterialCondition),
     Fragment(FragmentCondition),
@@ -593,6 +594,7 @@ pub enum BoardAtom {
 impl BoardAtom {
     pub fn validate(&self) -> Result<()> {
         match self {
+            Self::Attack(a) => a.validate(),
             Self::Fragment(f) => f.validate(),
             Self::Material(m) => m.validate(),
             Self::RoleCount { min, max, .. } if min > max || *max > 64 => {
@@ -672,17 +674,32 @@ impl Persistence {
         move_number: u32,
         matched: bool,
     ) -> Option<u32> {
+        let matched =
+            matched && (u32::from(window.first)..=u32::from(window.last)).contains(&move_number);
+        self.observe_run(ply, matched, window.length)
+    }
+    /// Observe a single-position existential without a move-number bound.
+    pub fn observe_whole_record(&mut self, ply: u32, matched: bool) -> Option<u32> {
+        self.last_ply = Some(ply);
+        self.run = u16::from(matched);
+        self.start = ply;
+        matched.then_some(ply)
+    }
+    /// A whole-record branch root can retain a hit at its already observed parent.
+    pub fn whole_record_witness_at(&self, ply: u32) -> Option<u32> {
+        (self.last_ply == Some(ply) && self.run >= 1).then_some(self.start)
+    }
+    #[inline]
+    fn observe_run(&mut self, ply: u32, matched: bool, length: u16) -> Option<u32> {
         if self.last_ply.and_then(|n| n.checked_add(1)) != Some(ply) {
             self.run = 0;
         }
         self.last_ply = Some(ply);
-        let matched =
-            matched && (u32::from(window.first)..=u32::from(window.last)).contains(&move_number);
         if matched && self.run == 0 {
             self.start = ply;
         }
         self.run = matcher::persistence(self.run, matched);
-        (self.run >= window.length).then_some(self.start)
+        (self.run >= length).then_some(self.start)
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -696,6 +713,20 @@ impl PositionSearch {
         Ok(Self { expression, window })
     }
 }
+/// Single-position existential over all positions in the requested line scope,
+/// including the starting and final positions. No move-number bound or run length.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct WholePositionSearch {
+    pub expression: Expr<BoardAtom>,
+    pub scope: VariationScope,
+}
+impl WholePositionSearch {
+    pub fn new(expression: Expr<BoardAtom>, scope: VariationScope) -> Result<Self> {
+        expression.validate(BoardAtom::validate)?;
+        Ok(Self { expression, scope })
+    }
+}
 /// Exists(A) AND Exists(B) is independent record-level existence.
 /// Exists(A AND B) tests a simultaneous board and one persistence run.
 /// NOT Exists(A) means no qualifying witness, not Exists(NOT A).
@@ -705,6 +736,7 @@ pub enum RecordAtom {
     Annotation(crate::annotation::Predicate),
     Metadata(MetadataAtom),
     Exists(PositionSearch),
+    ExistsWholeRecord(WholePositionSearch),
     Terminal(crate::metadata::Ending),
     Extension(crate::extension::Predicate),
 }
@@ -900,6 +932,7 @@ impl Query {
             RecordAtom::Annotation(a) => a.validate(),
             RecordAtom::Metadata(m) => m.validate(),
             RecordAtom::Exists(p) => p.expression.validate(BoardAtom::validate),
+            RecordAtom::ExistsWholeRecord(p) => p.expression.validate(BoardAtom::validate),
             RecordAtom::Terminal(_) => Ok(()),
             RecordAtom::Extension(p) => p.validate(),
         })?;
@@ -954,6 +987,11 @@ pub trait Capabilities {
     fn board_atom(&self, _atom: &BoardAtom) -> bool {
         false
     }
+    /// Whole-record pressure/existence has no finite move-window cutoff.
+    /// Old drivers must explicitly opt in after qualifying this execution.
+    fn whole_record(&self) -> bool {
+        false
+    }
     /// Validate the exact version, schema and canonical parameters, not just a name.
     fn extension_predicate(&self, _predicate: &crate::extension::Predicate) -> bool {
         false
@@ -1001,6 +1039,21 @@ pub fn validate_capabilities(query: &Query, caps: &impl Capabilities) -> Result<
                 }
                 _ => Ok(()),
             },
+            RecordAtom::ExistsWholeRecord(p) => {
+                if !caps.whole_record() {
+                    return Err(QueryError::Unsupported("whole-record position execution"));
+                }
+                if !caps.variation_scope(p.scope) {
+                    return Err(QueryError::Unsupported("variation execution"));
+                }
+                p.expression.validate(|b| {
+                    if caps.board_atom(b) {
+                        Ok(())
+                    } else {
+                        Err(QueryError::Unsupported("board predicate"))
+                    }
+                })
+            }
             RecordAtom::Exists(p) => {
                 if !caps.variation_scope(p.window.scope()) {
                     return Err(QueryError::Unsupported("variation execution"));
