@@ -1,0 +1,16 @@
+# Design
+
+## Typed semantics
+An AttackPattern requires one non-king target of a named color/role, optionally on one validated square; its attacker force is opposing color and defender force is target color. Role totals and wildcard additional men count distinct origin squares. Minimum means all role requirements and total minimum are satisfied; exact means all role requirements and total equals requested named + additional. A force can be empty, both cannot be empty; at most sixteen requested men per side. Constructors refuse invalid inputs.
+
+DirectGeometric means GigaChess ordinary target geometry, pins and hypothetical king captures not filtered by move legality. TransparentBattery follows the CBVault contributor's measured rule: remove already-aiming pawn/bishop/rook/queen origins of either color to reveal sliders behind them; king/knight/non-aiming blockers never open a ray. No same-side-only x-ray assumption. Bounded iterative occupancy reduction; no target counted as its own attacker/defender, no promotion multiplicity, no empty target nor EP capture conflation. No checkers/Zobrist cache needed; no false material/index impossibility proof. Shared CompiledBoard is the single execution owner, no competing rules implementation. GigaChess owns geometry.
+
+## Existing query and witness model
+BoardAtom composes with existing Expr and PositionSearch. Attackers/defenders refer to one target within a board atom. Separate independent record Exists may hold at different positions; simultaneous conjunction uses one board, and each atom has its own named target. Existing persistence tracks a run of matching boards, not target identity persistence: if length >1 a different appropriate target may satisfy each board. Mainline/all-variation and existing attributable endpoint/run witness semantics remain. Valid starting position can prove an existential without consuming unused corrupt suffix; unresolved needed data fails typed.
+
+Window's first/last bounds become u32, length remains u16; explicit whole_record uses relative first1,last u32::MAX,length1. This avoids silently mapping the existing native CBVault full-record behavior to 65535 or 40. MoveLabels use canonical just-played label (independent of board cache). Existing smaller bounds retain meaning. Cursor wire version changes; old wire is refused, per strategy. Capability includes a default-deny admission of windows beyond earlier u16 bounds, plus board atom existing default false. A backend opts in only after actual native parity and must still reject unsupported leaves under negation, unreachable Boolean branches or empty DB.
+
+## Adoption
+CBVault native replay, ScidVault codecs, PlyByte profiles/LMDB/postings and PgnVault parser/storage stay respective owners. A driver may choose checked, filtered native replay only when capability is explicit; no app fallback scan, no persisted-index/profile requirement. No exact position/index inference of broad pressure. Existing header-only, exact position, material/fragment and annotation paths unchanged. Tighten PgnVault's existing blanket board capability on repin.
+
+Follow separately with existing events.rs-based typed sequence execution; do not overload BoardAtom with move sequences or introduce tactic semantics in this change.
