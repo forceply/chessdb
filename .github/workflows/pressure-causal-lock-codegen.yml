@@ -1,0 +1,71 @@
+name: Shared pressure lock and codegen causal study
+on:
+  push:
+    branches: [research/pressure-causal-lock-codegen]
+    paths: [.github/workflows/pressure-causal-lock-codegen.yml]
+permissions:
+  contents: read
+jobs:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact source, isolated targets and matched compiler
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.97.1 --profile minimal
+          mkdir -p evidence "$RUNNER_TEMP/bin"
+          { rustc +1.97.1 -Vv; uname -a; lscpu; git rev-parse HEAD HEAD^{tree}; } > evidence/environment.txt
+          sha256sum crates/chessdb-exec/examples/pressure_finite_guard.rs crates/chessdb-exec/examples/support/pressure_guard.rs > evidence/benchmark-SHA256.txt
+          for variant in published main original dispatch; do
+            case "$variant" in
+              published) rev=2a74b52f05875c183d76fad8fdcc6e0647fd59b0 ;;
+              main) rev=1615ffff7db38cc7a5f42589ebc79cc99b69e2e6 ;;
+              original) rev=295bbbfec24ac65d04c74b4cabe98b68b2978e9a ;;
+              dispatch) rev=f35a3f79c1aa1408ae28cc58127807a69753054d ;;
+            esac
+            [[ "$(df -Pk "$RUNNER_TEMP" | awk 'END {print $4}')" -ge 5242880 ]]
+            src="$RUNNER_TEMP/$variant"
+            target="$RUNNER_TEMP/target-$variant"
+            [[ ! -e "$target" ]]
+            git worktree add --detach "$src" "$rev"
+            [[ "$(git -C "$src" rev-parse HEAD)" == "$rev" ]]
+            mkdir -p "$src/crates/chessdb-exec/examples/support"
+            cp crates/chessdb-exec/examples/pressure_finite_guard.rs "$src/crates/chessdb-exec/examples/"
+            cp crates/chessdb-exec/examples/support/pressure_guard.rs "$src/crates/chessdb-exec/examples/support/"
+            git -C "$src" diff --quiet HEAD --
+            sha256sum "$src/Cargo.lock" >> evidence/lock-SHA256.txt
+            python3 -c 'import sys,tomllib; p=tomllib.load(open(sys.argv[1],"rb"))["package"]; print(sys.argv[2],[(v["version"],v.get("checksum")) for v in p if v["name"]=="gigachess"])' "$src/Cargo.lock" "$variant" >> evidence/foundation.txt
+            CARGO_TARGET_DIR="$target" cargo +1.97.1 build --locked --release -p chessdb-exec --example pressure_finite_guard --manifest-path "$src/Cargo.toml" 2>&1 | tee "evidence/build-$variant.txt"
+            git -C "$src" diff --quiet HEAD --
+            cp "$target/release/examples/pressure_finite_guard" "$RUNNER_TEMP/bin/$variant"
+            printf '%s\t%s\t%s\t%s\n' "$variant" "$rev" "$(git -C "$src" rev-parse HEAD^{tree})" "$(sha256sum "$RUNNER_TEMP/bin/$variant" | cut -d' ' -f1)" >> evidence/source-binary.tsv
+            python3 scripts/pressure-codegen-receipt.py "$RUNNER_TEMP/bin/$variant" "evidence/$variant-codegen.txt"
+          done
+          # Main/original/dispatch contain known differing reachable execution
+          # code. Published/main may legitimately match if the lock-only change
+          # is eliminated by optimization; separate targets and logs still
+          # establish their identities. Explicit A/A reuses main only.
+          [[ "$(grep -v '^published[[:space:]]' evidence/source-binary.tsv | cut -f4 | sort -u | wc -l)" -eq 3 ]]
+      - name: Bounded five-arm paired diagnostic
+        run: |
+          set -euo pipefail
+          timeout 10m python3 scripts/pressure-causal-lock.py "$RUNNER_TEMP/bin" evidence/results.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pressure-causal-${{ matrix.os }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
