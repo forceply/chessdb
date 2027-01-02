@@ -576,7 +576,6 @@ impl ExactPosition {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum BoardAtom {
-    Attack(crate::attack::AttackPattern),
     Exact(ExactPosition),
     Material(MaterialCondition),
     Fragment(FragmentCondition),
@@ -590,6 +589,7 @@ pub enum BoardAtom {
         color: Color,
         mask: u64,
     },
+    Attack(crate::attack::AttackPattern),
 }
 impl BoardAtom {
     pub fn validate(&self) -> Result<()> {
@@ -736,9 +736,9 @@ pub enum RecordAtom {
     Annotation(crate::annotation::Predicate),
     Metadata(MetadataAtom),
     Exists(PositionSearch),
-    ExistsWholeRecord(WholePositionSearch),
     Terminal(crate::metadata::Ending),
     Extension(crate::extension::Predicate),
+    ExistsWholeRecord(WholePositionSearch),
 }
 /// Witnesses are attributed to a compiled existential clause; no arbitrary
 /// board is returned for a record-level Boolean expression. Absence and

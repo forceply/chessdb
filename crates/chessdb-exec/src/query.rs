@@ -23,12 +23,12 @@ fn add(v: &mut u64, n: u64) -> Result<()> {
 }
 #[derive(Clone, Debug)]
 enum BoardOp {
-    Attack(Box<crate::attack::CompiledAttack>),
     Exact(Box<CompiledExact>),
     Material(Box<crate::material::Material>, usize),
     Fragment(matcher::Pattern),
     RoleCount(Color, Role, u8, u8),
     PawnMask(Color, u64),
+    Attack(Box<crate::attack::CompiledAttack>),
 }
 // An exact atom's immutable forward proof. The logical target remains the
 // authority for equality; the signature can only reject.
