@@ -1227,56 +1227,59 @@ enum ReplayOp {
     Exists(usize),
     Terminal(chessdb::metadata::Ending),
 }
+// Finite-only plans read the original Window directly. The additional
+// flag occupies existing Clause padding. A whole-record lane stores a
+// valid placeholder solely for its variation scope; never interpret
+// that placeholder as a finite range or persistence bound.
 #[derive(Clone, Copy)]
-enum ClauseScope {
-    Finite(Window),
-    WholeRecord(VariationScope),
+struct ClauseScope {
+    window: Window,
+    whole: bool,
 }
 impl ClauseScope {
     fn scope(self) -> VariationScope {
-        match self {
-            Self::Finite(w) => w.scope(),
-            Self::WholeRecord(scope) => scope,
-        }
+        self.window.scope()
     }
     fn finite(self) -> Option<Window> {
-        match self {
-            Self::Finite(w) => Some(w),
-            Self::WholeRecord(_) => None,
-        }
+        (!self.whole).then_some(self.window)
     }
     #[inline]
-    fn expired(self, labels: MoveLabels, ply: u32) -> bool {
-        self.finite()
-            .is_some_and(|w| labels.at(ply, w.numbering()) > u32::from(w.last()))
+    fn expired<const MIXED: bool>(self, labels: MoveLabels, ply: u32) -> bool {
+        !(MIXED && self.whole)
+            && labels.at(ply, self.window.numbering()) > u32::from(self.window.last())
     }
     #[inline]
-    fn allows(self, labels: MoveLabels, ply: u32) -> bool {
-        self.finite().is_none_or(|w| {
-            (u32::from(w.first())..=u32::from(w.last())).contains(&labels.at(ply, w.numbering()))
-        })
+    fn label(self, labels: MoveLabels, ply: u32) -> u32 {
+        labels.at(ply, self.window.numbering())
     }
     #[inline]
-    fn single_position(self) -> bool {
-        self.finite().is_none_or(|w| w.length() == 1)
+    fn allows<const MIXED: bool>(self, label: u32) -> bool {
+        (MIXED && self.whole)
+            || (label >= u32::from(self.window.first()) && label <= u32::from(self.window.last()))
     }
     #[inline]
-    fn observe(
+    fn single_position<const MIXED: bool>(self) -> bool {
+        (MIXED && self.whole) || self.window.length() == 1
+    }
+    #[inline]
+    fn observe<const MIXED: bool>(
         self,
         run: &mut Persistence,
-        labels: MoveLabels,
         ply: u32,
+        label: u32,
         matched: bool,
     ) -> Option<u32> {
-        match self {
-            Self::Finite(w) => run.observe(w, ply, labels.at(ply, w.numbering()), matched),
-            Self::WholeRecord(_) => run.observe_whole_record(ply, matched),
+        if MIXED && self.whole {
+            run.observe_whole_record(ply, matched)
+        } else {
+            run.observe(self.window, ply, label, matched)
         }
     }
     fn witness_at(self, run: Persistence, ply: u32) -> Option<u32> {
-        match self {
-            Self::Finite(w) => run.witness_at(w, ply),
-            Self::WholeRecord(_) => run.whole_record_witness_at(ply),
+        if self.whole {
+            run.whole_record_witness_at(ply)
+        } else {
+            run.witness_at(self.window, ply)
         }
     }
 }
@@ -1420,6 +1423,7 @@ pub struct ReplayPlan {
     has_material_bounds: bool,
     has_exact_bounds: bool,
     has_non_board_ops: bool,
+    has_whole_record: bool,
     annotation_demand: Option<chessdb::annotation::Demand>,
     bool_program: Vec<BoolInstr>,
     metadata_prefix_count: Option<usize>,
@@ -1476,7 +1480,10 @@ impl ReplayPlan {
                     let i = clauses.len();
                     clauses.push(Clause {
                         board: CompiledBoard::new(&p.expression)?,
-                        window: ClauseScope::Finite(p.window),
+                        window: ClauseScope {
+                            window: p.window,
+                            whole: false,
+                        },
                         positive,
                     });
                     Expr::Atom(ReplayOp::Exists(i))
@@ -1488,7 +1495,10 @@ impl ReplayPlan {
                     let i = clauses.len();
                     clauses.push(Clause {
                         board: CompiledBoard::new(&p.expression)?,
-                        window: ClauseScope::WholeRecord(p.scope),
+                        window: ClauseScope {
+                            window: Window::new(1, 1, 1, MoveNumbering::Relative, p.scope)?,
+                            whole: true,
+                        },
                         positive,
                     });
                     Expr::Atom(ReplayOp::Exists(i))
@@ -1548,6 +1558,7 @@ impl ReplayPlan {
             &mut has_non_board_ops,
             &mut annotation_demand,
         )?;
+        let has_whole_record = clauses.iter().any(|c| c.window.whole);
         let needs_checkers = terminal || clauses.iter().any(|c| c.board.needs_checkers());
         let needs_variation_checkers = clauses
             .iter()
@@ -1600,6 +1611,7 @@ impl ReplayPlan {
             has_material_bounds,
             has_exact_bounds,
             has_non_board_ops,
+            has_whole_record,
             annotation_demand,
             bool_program,
             metadata_prefix_count,
@@ -2046,6 +2058,14 @@ impl ReplayState<'_> {
     // own record truth and never need an additional window calculation.
     #[inline]
     fn unexpired(&self, active: u64, labels: MoveLabels, ply: u32) -> u64 {
+        if self.plan.has_whole_record {
+            self.unexpired_impl::<true>(active, labels, ply)
+        } else {
+            self.unexpired_impl::<false>(active, labels, ply)
+        }
+    }
+    #[inline]
+    fn unexpired_impl<const MIXED: bool>(&self, active: u64, labels: MoveLabels, ply: u32) -> u64 {
         let mut pending = active;
         let mut remaining = active;
         while pending != 0 {
@@ -2053,7 +2073,7 @@ impl ReplayState<'_> {
             let bit = 1u64 << i;
             pending &= pending - 1;
             let w = self.plan.clauses[i].window;
-            if w.expired(labels, ply) {
+            if w.expired::<MIXED>(labels, ply) {
                 remaining &= !bit;
             }
         }
@@ -2253,6 +2273,20 @@ impl ReplayState<'_> {
     }
     #[inline]
     fn observe_id_board(&mut self, board: &Board, labels: MoveLabels, ply: u32, reuse: bool) {
+        if self.plan.has_whole_record {
+            self.observe_id_board_impl::<true>(board, labels, ply, reuse);
+        } else {
+            self.observe_id_board_impl::<false>(board, labels, ply, reuse);
+        }
+    }
+    #[inline]
+    fn observe_id_board_impl<const MIXED: bool>(
+        &mut self,
+        board: &Board,
+        labels: MoveLabels,
+        ply: u32,
+        reuse: bool,
+    ) {
         let check_exact = self.check_exact_epoch(board, true);
         let mut active = self.active_mask();
         while active != 0 {
@@ -2260,7 +2294,8 @@ impl ReplayState<'_> {
             let bit = 1u64 << i;
             active &= active - 1;
             let c = &self.plan.clauses[i];
-            let matched = c.window.allows(labels, ply)
+            let label = c.window.label(labels, ply);
+            let matched = c.window.allows::<MIXED>(label)
                 && if reuse {
                     c.board
                         .holds_cached(board, &mut self.material_cache[i], self.material_epochs)
@@ -2281,11 +2316,11 @@ impl ReplayState<'_> {
             {
                 self.impossible |= bit;
             }
-            let hit = if c.window.single_position() {
+            let hit = if c.window.single_position::<MIXED>() {
                 matched
             } else {
                 c.window
-                    .observe(&mut self.runs[i], labels, ply, matched)
+                    .observe::<MIXED>(&mut self.runs[i], ply, label, matched)
                     .is_some()
             };
             if hit {
@@ -2322,6 +2357,20 @@ impl ReplayState<'_> {
             self.observe_id_board(board, labels, endpoint.ply, reuse);
             return Ok(());
         }
+        if self.plan.has_whole_record {
+            self.observe_witness_impl::<true>(board, labels, endpoint, reuse, native)
+        } else {
+            self.observe_witness_impl::<false>(board, labels, endpoint, reuse, native)
+        }
+    }
+    fn observe_witness_impl<const MIXED: bool>(
+        &mut self,
+        board: &Board,
+        labels: MoveLabels,
+        endpoint: OccurrenceRef<'_>,
+        reuse: bool,
+        native: bool,
+    ) -> Result<()> {
         let check_exact = self.check_exact_epoch(board, native);
         let mut active = self.active_mask();
         if !endpoint.variation.is_empty() {
@@ -2332,7 +2381,8 @@ impl ReplayState<'_> {
             let bit = 1u64 << i;
             active &= active - 1;
             let clause = &self.plan.clauses[i];
-            let matched = clause.window.allows(labels, endpoint.ply)
+            let label = clause.window.label(labels, endpoint.ply);
+            let matched = clause.window.allows::<MIXED>(label)
                 && if reuse {
                     clause.board.holds_cached(
                         board,
@@ -2363,7 +2413,7 @@ impl ReplayState<'_> {
             if let Some(start) =
                 clause
                     .window
-                    .observe(&mut self.runs[i], labels, endpoint.ply, matched)
+                    .observe::<MIXED>(&mut self.runs[i], endpoint.ply, label, matched)
             {
                 self.hit(i, endpoint, start)?;
             }
@@ -3226,6 +3276,38 @@ mod tests {
                 .collect::<Vec<_>>(),
             [(&[][..], 0, 0), (&[0, 0][..], 0, 0), (&[0, 1][..], 0, 0)]
         );
+
+        // Mixed plans must keep the finite range and the unbounded lane
+        // independent. Both projections traverse the same admitted input.
+        let finite = Expr::atom(RecordAtom::Exists(
+            PositionSearch::new(
+                Expr::True,
+                Window::new(1, 1, 1, MoveNumbering::Relative, VariationScope::Mainline).unwrap(),
+            )
+            .unwrap(),
+        ));
+        for projection in [Projection::Ids, Projection::AllWitnesses] {
+            let q = Query::new(finite.clone().and(atom.clone())).with_projection(projection);
+            let mixed = ReplayPlan::new(&q, &WholeCaps).unwrap();
+            assert!(mixed.has_whole_record);
+            let mut state = mixed.state();
+            state.observe(&root, labels, endpoint(0)).unwrap();
+            assert!(!state.line_exhausted(labels, 140_000, false));
+            state
+                .observe(&match_board, labels, endpoint(140_000))
+                .unwrap();
+            let (truth, witnesses) = state.finish(&view, &mut String::new()).unwrap();
+            assert_eq!(truth, Truth::Yes);
+            if projection == Projection::AllWitnesses {
+                assert_eq!(
+                    witnesses
+                        .iter()
+                        .map(|w| (w.clause, w.ply))
+                        .collect::<Vec<_>>(),
+                    [(0, 0), (1, 140_000)]
+                );
+            }
+        }
 
         let q = Query::new(Expr::Not(Box::new(atom)));
         let plan = ReplayPlan::new(&q, &WholeCaps).unwrap();
@@ -5086,7 +5168,7 @@ mod tests {
                             assert_eq!(state.decided(), decided);
                             for ply in 0..16 {
                                 let expired =
-                                    |i: usize| plan.clauses[i].window.expired(labels, ply);
+                                    |i: usize| plan.clauses[i].window.expired::<true>(labels, ply);
                                 for variation in [false, true] {
                                     let line = if !variation && plan.terminal && ending.is_none() {
                                         false

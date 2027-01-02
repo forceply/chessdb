@@ -2,7 +2,9 @@ name: Shared target-pressure finite-path qualification
 on:
   push:
     branches: [research/shared-target-pressure]
-    paths: [.github/workflows/shared-target-pressure-paired.yml]
+    paths:
+      - .github/workflows/shared-target-pressure-paired.yml
+      - crates/chessdb-exec/src/query.rs
 permissions:
   contents: read
 jobs:
